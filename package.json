@@ -1,0 +1,21 @@
+{
+  "name": "super-buzzer",
+  "version": "0.1.0",
+  "description": "Jeu télévisé multijoueur à 6 inspiré de Super Buzzer 2",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node test/engine.test.js",
+    "import": "node scripts/import-csv.js",
+    "build:demo": "node scripts/build-demo.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "ws": "^8.23.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Buzzer — Administration</title>
+<style>
+  :root { --bg: #f6f5fb; --card: #fff; --line: #e4e1f0; --ink: #1d1838; --muted: #6d6890; --accent: #5b3fd6; --ok: #15934a; --warn: #c27a00; --bad: #c72c2c; }
+  * { box-sizing: border-box; } body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: #1d1838; color: #fff; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; } header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  header nav button { background: transparent; color: #cfc9f5; border: 0; padding: 8px 12px; border-radius: 8px; font: inherit; cursor: pointer; }
+  header nav button.on { background: rgba(255,255,255,.14); color: #fff; }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  textarea { width: 100%; min-height: 70px; }
+  button.b { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.p { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.ok { background: var(--ok); color: #fff; border-color: var(--ok); } button.no { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
+  td .orig { color: var(--muted); font-size: 12px; } td .wr { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; background: #eee; white-space: nowrap; }
+  .valide { background: #dcf5e6; color: var(--ok); } .importee { background: #e7e4fb; color: var(--accent); } .a_verifier { background: #fff1d6; color: var(--warn); } .rejetee { background: #fde0e0; color: var(--bad); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .kpi b { display: block; font-size: 26px; } .kpi small { color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .muted { color: var(--muted); }
+  dialog { border: 0; border-radius: 14px; padding: 0; width: min(720px, 96vw); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+  dialog form { padding: 20px; display: grid; gap: 10px; } dialog label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #login { max-width: 360px; margin: 80px auto; }
+  .bar { height: 8px; background: #eee; border-radius: 9px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); }
+</style>
+</head>
+<body>
+<div id="login" class="card"><h2>Administration</h2><p class="muted">Mot de passe défini par la variable ADMIN_PASSWORD du serveur.</p>
+  <div class="row"><input id="pw" type="password" placeholder="Mot de passe" style="flex:1"><button class="b p" id="go">Entrer</button></div></div>
+<div id="appAdmin" hidden>
+<header><h1>Super Buzzer · Admin</h1><nav id="tabs">
+  <button data-t="questions" class="on">Questions</button><button data-t="stats">Statistiques</button><button data-t="import">Importer</button>
+  <button data-t="doublons">Doublons</button><button data-t="categories">Catégories</button><button data-t="langues">Langues</button></nav></header>
+<main>
+  <section data-s="questions">
+    <div class="card">
+      <div class="filters">
+        <input id="fq" placeholder="Rechercher (intitulé ou réponse)" style="flex:1;min-width:200px">
+        <select id="fstatut"><option value="">Tous statuts</option><option value="a_verifier">À vérifier</option><option value="importee">Importée (non vérifiée)</option><option value="valide">Validée</option><option value="rejetee">Rejetée</option></select>
+        <select id="fcat"><option value="">Toutes catégories</option></select>
+        <select id="fdiff"><option value="">Toutes difficultés</option></select>
+        <select id="ftri"><option value="recent">Plus récentes</option><option value="id">Plus anciennes</option><option value="utilisees">Plus utilisées</option><option value="difficiles">Plus ratées</option></select>
+        <button class="b p" id="newQ">+ Nouvelle question</button>
+      </div>
+      <div class="row muted" id="qinfo"></div>
+      <table><thead><tr><th>#</th><th>Question</th><th>Catégorie</th><th>Niv.</th><th>Statut</th><th>Jouée</th><th></th></tr></thead><tbody id="qrows"></tbody></table>
+      <div class="row" style="margin-top:12px"><button class="b" id="prev">← Précédent</button><span id="pageInfo" class="muted"></span><button class="b" id="next">Suivant →</button></div>
+    </div>
+  </section>
+  <section data-s="stats" hidden><div id="statsBody"></div></section>
+  <section data-s="import" hidden><div class="card">
+    <h3>Importer un fichier CSV</h3>
+    <p class="muted">Séparateur « ; ». Deux formats acceptés :<br>
+    <code>intitule;reponse;mauvaises;categorie;sous_categorie;difficulte;langue;explication;source_verification;reponses_acceptees</code> (mauvaises réponses séparées par « | », difficulté 1 à 5)<br>
+    ou l’ancien format <code>categorie;question;choix1;choix2;choix3;choix4;reponse;question_originale</code>.<br>
+    Les doublons sont ignorés automatiquement. Les questions importées arrivent avec le statut choisi.</p>
+    <div class="row"><input type="file" id="csv" accept=".csv,text/csv"><select id="istatut"><option value="a_verifier">À vérifier</option><option value="importee">Jouables tout de suite (importée)</option><option value="valide">Validées</option></select>
+    <select id="iorig"><option value="import">Origine : import</option><option value="ia">Origine : IA</option></select><button class="b p" id="doImport">Importer</button></div>
+    <pre id="importRes"></pre></div></section>
+  <section data-s="doublons" hidden><div class="card"><h3>Doublons probables (même intitulé normalisé)</h3><table><tbody id="dupRows"></tbody></table></div></section>
+  <section data-s="categories" hidden><div class="card"><h3>Catégories et sous-catégories</h3>
+    <div class="row"><input id="catName" placeholder="Nom"><select id="catParent"><option value="">— catégorie principale —</option></select><button class="b p" id="addCat">Ajouter</button></div>
+    <table><tbody id="catRows"></tbody></table></div></section>
+  <section data-s="langues" hidden><div class="card"><h3>Langues</h3>
+    <div class="row"><input id="lgCode" placeholder="Code (nl, en, ar…)" size="10"><input id="lgName" placeholder="Nom (Nederlands…)"><button class="b p" id="addLg">Ajouter</button></div>
+    <table><tbody id="lgRows"></tbody></table></div></section>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="qform">
+  <h3 id="dlgTitle" style="margin:0">Question</h3>
+  <label>Intitulé</label><textarea name="intitule" required></textarea>
+  <div class="two"><div><label>Bonne réponse</label><input name="reponse" required style="width:100%"></div><div><label>Réponses alternatives acceptées (séparées par |)</label><input name="reponses_acceptees" style="width:100%"></div></div>
+  <label>Mauvaises réponses (3 pour un QCM, séparées par |)</label><input name="mauvaises" required>
+  <div class="three"><div><label>Catégorie</label><select name="categorie_id" style="width:100%"></select></div><div><label>Sous-catégorie</label><input name="sous_categorie" style="width:100%"></div><div><label>Difficulté</label><select name="difficulte" style="width:100%"></select></div></div>
+  <div class="three"><div><label>Langue</label><select name="langue" style="width:100%"></select></div><div><label>Statut</label><select name="statut" style="width:100%"><option value="a_verifier">À vérifier</option><option value="importee">Importée</option><option value="valide">Validée</option><option value="rejetee">Rejetée</option></select></div><div><label>Dernière vérification</label><input name="date_verification" disabled style="width:100%"></div></div>
+  <label>Source de vérification (lien ou référence)</label><input name="source_verification">
+  <label>Explication (facultative)</label><textarea name="explication"></textarea>
+  <p class="muted" id="dlgOrig"></p>
+  <div class="row" style="justify-content:flex-end"><button class="b no" value="del" id="delBtn">Supprimer</button><span style="flex:1"></span><button class="b" value="cancel" formnovalidate>Annuler</button><button class="b p" value="save">Enregistrer</button></div>
+</form></dialog>
+
+<script>
+const DIFFS = ['Débutant', 'Classique', 'Confirmé', 'Expert', 'All Stars'];
+const STAT = { valide: 'Validée', importee: 'Importée', a_verifier: 'À vérifier', rejetee: 'Rejetée' };
+let PW = sessionStorage.getItem('sbpw') || ''; let page = 0; let cats = []; let langs = []; let rows = [];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function api(path, opt = {}) {
+  const r = await fetch('/api/admin/' + path, { ...opt, headers: { Authorization: 'Bearer ' + PW, ...(opt.body && typeof opt.body === 'string' && opt.body[0] === '{' ? { 'Content-Type': 'application/json' } : {}) } });
+  const d = await r.json(); if (r.status === 401) { sessionStorage.removeItem('sbpw'); location.reload(); } if (!r.ok) throw new Error(d.error || 'Erreur'); return d;
+}
+$('#go').onclick = async () => { PW = $('#pw').value; try { await api('stats'); sessionStorage.setItem('sbpw', PW); boot(); } catch { alert('Mot de passe incorrect'); } };
+$('#pw').onkeydown = (e) => e.key === 'Enter' && $('#go').click();
+document.getElementById('tabs').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('[data-s]').forEach((s) => (s.hidden = s.dataset.s !== t)); ({ stats: loadStats, doublons: loadDup, categories: loadCats, langues: loadLangs, questions: loadQ })[t]?.(); };
+
+async function boot() {
+  $('#login').hidden = true; $('#appAdmin').hidden = false;
+  cats = await api('categories'); langs = await api('langues');
+  const main = cats.filter((c) => !c.parent_id);
+  $('#fcat').innerHTML += main.map((c) => `<option value="${c.id}">${esc(c.nom)} (${c.n})</option>`).join('');
+  $('#fdiff').innerHTML += DIFFS.map((d, i) => `<option value="${i + 1}">${d}</option>`).join('');
+  document.querySelector('[name=categorie_id]').innerHTML = main.map((c) => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+  document.querySelector('[name=difficulte]').innerHTML = DIFFS.map((d, i) => `<option value="${i + 1}">${d}</option>`).join('');
+  document.querySelector('[name=langue]').innerHTML = langs.map((l) => `<option value="${l.code}">${esc(l.nom)}</option>`).join('');
+  loadQ();
+}
+async function loadQ() {
+  const p = new URLSearchParams({ q: $('#fq').value, statut: $('#fstatut').value, categorie: $('#fcat').value, difficulte: $('#fdiff').value, tri: $('#ftri').value, page });
+  const d = await api('questions?' + p); rows = d.rows;
+  $('#qinfo').textContent = d.total.toLocaleString('fr-BE') + ' question(s)';
+  $('#pageInfo').textContent = `page ${page + 1} / ${Math.max(1, Math.ceil(d.total / 50))}`;
+  $('#qrows').innerHTML = d.rows.map((r) => `<tr data-id="${r.id}"><td>${r.id}</td><td><b>${esc(r.intitule)}</b><div>✅ ${esc(r.reponse)} <span class="wr">· ✗ ${r.mauvaises.map(esc).join(' · ✗ ')}</span></div>${r.texte_original ? `<div class="orig">VO : ${esc(r.texte_original)}</div>` : ''}${r.motif_signalement ? `<div class="orig" style="color:var(--warn)">⚠ ${esc(r.motif_signalement)}</div>` : ''}</td>
+    <td>${esc(r.categorie)}<div class="orig">${esc(r.sous_categorie || '')}</div></td><td>${DIFFS[r.difficulte - 1]}<div class="orig">${r.difficulte_source}</div></td><td><span class="pill ${r.statut}">${STAT[r.statut]}</span></td>
+    <td>${r.nb_utilisations}×${r.nb_reponses ? `<div class="orig">${Math.round(100 * r.nb_correctes / r.nb_reponses)} % justes</div>` : ''}</td>
+    <td class="row"><button class="b ok" data-a="valide" title="Valider">✓</button><button class="b no" data-a="rejetee" title="Rejeter">✗</button><button class="b" data-a="edit">Modifier</button></td></tr>`).join('');
+}
+['fq', 'fstatut', 'fcat', 'fdiff', 'ftri'].forEach((id) => { $('#' + id).oninput = () => { page = 0; clearTimeout(window._t); window._t = setTimeout(loadQ, 250); }; });
+$('#prev').onclick = () => { page = Math.max(0, page - 1); loadQ(); }; $('#next').onclick = () => { page++; loadQ(); };
+$('#qrows').onclick = async (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const id = Number(b.closest('tr').dataset.id);
+  if (b.dataset.a === 'edit') return openQ(rows.find((r) => r.id === id));
+  let source = null;
+  if (b.dataset.a === 'valide') { source = prompt('Source de vérification (lien ou référence) — facultatif'); if (source === null) return; }
+  await api(`questions/${id}/statut`, { method: 'POST', body: JSON.stringify({ statut: b.dataset.a, source: source || null }) }); loadQ();
+};
+function openQ(r) {
+  const f = $('#qform'); f.reset(); f.dataset.id = r ? r.id : '';
+  $('#dlgTitle').textContent = r ? 'Question #' + r.id : 'Nouvelle question'; $('#delBtn').hidden = !r;
+  if (r) {
+    f.intitule.value = r.intitule; f.reponse.value = r.reponse; f.mauvaises.value = r.mauvaises.join(' | ');
+    f.reponses_acceptees.value = (r.reponses_acceptees || []).join(' | '); f.categorie_id.value = r.categorie_id; f.sous_categorie.value = r.sous_categorie || '';
+    f.difficulte.value = r.difficulte; f.langue.value = r.langue; f.statut.value = r.statut; f.source_verification.value = r.source_verification || '';
+    f.explication.value = r.explication || ''; f.date_verification.value = r.date_verification || '—';
+    $('#dlgOrig').textContent = r.texte_original ? 'Texte d’origine : ' + r.texte_original : '';
+  } else { f.statut.value = 'a_verifier'; f.difficulte.value = 2; $('#dlgOrig').textContent = ''; }
+  $('#dlg').showModal();
+}
+$('#newQ').onclick = () => openQ(null);
+$('#dlg').addEventListener('close', async () => {
+  const f = $('#qform'); const v = $('#dlg').returnValue; const id = f.dataset.id;
+  try {
+    if (v === 'del' && id && confirm('Supprimer définitivement cette question ?')) { await api('questions/' + id, { method: 'DELETE' }); }
+    if (v === 'save') {
+      const split = (s) => s.split('|').map((x) => x.trim()).filter(Boolean);
+      const d = { intitule: f.intitule.value, reponse: f.reponse.value, mauvaises: split(f.mauvaises.value), reponses_acceptees: split(f.reponses_acceptees.value),
+        categorie_id: f.categorie_id.value, sous_categorie: f.sous_categorie.value.trim() || null, difficulte: f.difficulte.value, langue: f.langue.value,
+        statut: f.statut.value, source_verification: f.source_verification.value, explication: f.explication.value };
+      await api(id ? 'questions/' + id : 'questions', { method: id ? 'PUT' : 'POST', body: JSON.stringify(d) });
+    }
+    loadQ();
+  } catch (e) { alert(e.message); }
+});
+async function loadStats() {
+  const s = await api('stats'); const max = Math.max(...s.parCategorie.map((c) => c.n), 1);
+  $('#statsBody').innerHTML = `<div class="grid">
+    <div class="card kpi"><b>${s.total.toLocaleString('fr-BE')}</b><small>questions</small></div>
+    ${s.parStatut.map((x) => `<div class="card kpi"><b>${x.n.toLocaleString('fr-BE')}</b><small>${STAT[x.statut]}</small></div>`).join('')}
+    <div class="card kpi"><b>${s.jamaisUtilisees.toLocaleString('fr-BE')}</b><small>jamais posées</small></div>
+    <div class="card kpi"><b>${s.joueurs}</b><small>joueurs</small></div><div class="card kpi"><b>${s.parties}</b><small>parties jouées</small></div>
+    <div class="card kpi"><b>${s.enLigne.connectes}</b><small>connectés · ${s.enLigne.salons} salons</small></div></div>
+    <div class="card"><h3>Questions jouables par niveau</h3>${s.parDifficulte.map((d) => `<div class="row">${DIFFS[d.difficulte - 1]} — ${d.n.toLocaleString('fr-BE')}</div>`).join('')}</div>
+    <div class="card"><h3>Par catégorie</h3><table>${s.parCategorie.map((c) => `<tr><td style="width:200px">${esc(c.nom)}</td><td><div class="bar"><i style="width:${100 * c.n / max}%"></i></div></td><td>${c.n.toLocaleString('fr-BE')}</td><td class="muted">${c.valides || 0} validées</td></tr>`).join('')}</table></div>
+    <div class="card"><h3>Questions trop souvent posées</h3>${s.tropUtilisees.length ? `<table>${s.tropUtilisees.map((q) => `<tr><td>#${q.id}</td><td>${esc(q.intitule)}</td><td>${q.nb_utilisations}×</td></tr>`).join('')}</table>` : '<p class="muted">Aucune pour l’instant.</p>'}</div>
+    <div class="card"><h3>Les plus ratées (à revérifier ?)</h3>${s.plusRatees.length ? `<table>${s.plusRatees.map((q) => `<tr><td>#${q.id}</td><td>${esc(q.intitule)}</td><td>${q.nb_correctes}/${q.nb_reponses}</td></tr>`).join('')}</table>` : '<p class="muted">Pas encore assez de parties.</p>'}</div>`;
+}
+$('#doImport').onclick = async () => {
+  const file = $('#csv').files[0]; if (!file) return alert('Choisis un fichier');
+  $('#importRes').textContent = 'Import en cours…';
+  try { const r = await api(`import?statut=${$('#istatut').value}&origine=${$('#iorig').value}`, { method: 'POST', body: await file.text() }); $('#importRes').textContent = JSON.stringify(r, null, 2); }
+  catch (e) { $('#importRes').textContent = e.message; }
+};
+async function loadDup() {
+  const d = await api('doublons');
+  $('#dupRows').innerHTML = d.map((x) => `<tr><td>${esc(x.intitule)}</td><td>${x.n}×</td><td>${x.ids.split(',').map((i) => `<button class="b" data-dup="${i}">#${i}</button>`).join(' ')}</td></tr>`).join('') || '<tr><td>Aucun doublon détecté</td></tr>';
+}
+$('#dupRows').onclick = async (e) => { const b = e.target.closest('[data-dup]'); if (!b) return; const d = await api('questions?id=' + b.dataset.dup); rows = d.rows; if (d.rows[0]) openQ(d.rows[0]); };
+async function loadCats() {
+  cats = await api('categories'); const main = cats.filter((c) => !c.parent_id);
+  $('#catParent').innerHTML = '<option value="">— catégorie principale —</option>' + main.map((c) => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+  $('#catRows').innerHTML = main.map((c) => `<tr><td><b>${esc(c.nom)}</b> <span class="muted">(${c.n})</span><div class="muted">${cats.filter((s) => s.parent_id === c.id).map((s) => esc(s.nom) + ' (' + s.n + ')').join(' · ') || '—'}</div></td><td><button class="b" data-ren="${c.id}">Renommer</button></td></tr>`).join('');
+}
+$('#addCat').onclick = async () => { const nom = $('#catName').value.trim(); if (!nom) return; await api('categories', { method: 'POST', body: JSON.stringify({ nom, parent_id: $('#catParent').value || null }) }); $('#catName').value = ''; loadCats(); };
+$('#catRows').onclick = async (e) => { const b = e.target.closest('[data-ren]'); if (!b) return; const nom = prompt('Nouveau nom'); if (nom) { await api('categories', { method: 'POST', body: JSON.stringify({ id: b.dataset.ren, nom }) }); loadCats(); } };
+async function loadLangs() { langs = await api('langues'); $('#lgRows').innerHTML = langs.map((l) => `<tr><td>${l.code}</td><td>${esc(l.nom)}</td><td>${l.n.toLocaleString('fr-BE')} questions</td></tr>`).join(''); }
+$('#addLg').onclick = async () => { try { await api('langues', { method: 'POST', body: JSON.stringify({ code: $('#lgCode').value.trim(), nom: $('#lgName').value.trim() }) }); loadLangs(); } catch (e) { alert(e.message); } };
+if (PW) api('stats').then(boot).catch(() => {});
+</script>
+</body>
+</html>

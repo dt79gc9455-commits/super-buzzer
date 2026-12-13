@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Super Buzzer</title>
+<meta name="claude:search" content="Jeu télévisé de quiz de six à huit joueurs en trois manches : course aux points, sprint et combat final avec jauges de vie. On touche la bonne réponse le plus vite possible face à cinq ou sept adversaires. Plateau sombre aux projecteurs, podiums, boxeurs animés et K.O. Version démo solo de type Super Buzzer.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bungee@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/900.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div class="stage-bg"><i class="spot s1"></i><i class="spot s2"></i><i class="spot s3"></i><div class="floor"></div></div>
+
+  <!-- ACCUEIL -->
+  <section id="home" class="screen active">
+    <header class="logo"><span class="l1">SUPER</span><span class="l2">BUZZER</span><small>le jeu télévisé de 6 à 8</small></header>
+    <div class="me-card">
+      <button class="me-avatar" id="homeAvatar" aria-label="Personnaliser mon avatar"></button>
+      <div class="me-fields">
+        <label for="pseudo">Ton pseudo</label>
+        <input id="pseudo" maxlength="16" autocomplete="off" placeholder="Pseudo">
+        <button class="link" id="editAvatar">Personnaliser l’avatar</button>
+      </div>
+    </div>
+    <div class="diff-pick">
+      <span class="lbl">Niveau</span>
+      <div class="chips" id="diffChips"></div>
+    </div>
+    <div class="diff-pick">
+      <span class="lbl">Joueurs</span>
+      <div class="chips" id="sizeChips"></div>
+    </div>
+    <div class="menu">
+      <button class="btn big gold" id="btnQuick"><b>Partie rapide</b><small id="quickSub">6 joueurs en ligne</small></button>
+      <div class="row online-only">
+        <button class="btn" id="btnCreate">Créer un salon privé</button>
+        <button class="btn" id="btnJoin">Rejoindre</button>
+      </div>
+      <div class="row online-only">
+        <button class="btn ghost" id="btnProfile">Mon profil</button>
+        <button class="btn ghost" id="btnBoard">Classement</button>
+      </div>
+      <button class="btn ghost" id="btnRules">Règles du jeu</button>
+    </div>
+    <p class="net-status" id="netStatus"></p>
+  </section>
+
+  <!-- AVATAR -->
+  <section id="avatarScreen" class="screen">
+    <h2 class="title">Ton personnage</h2>
+    <div class="avatar-preview" id="avatarPreview"></div>
+    <div class="avatar-opts" id="avatarOpts"></div>
+    <button class="btn big gold" id="avatarDone"><b>C’est moi !</b></button>
+  </section>
+
+  <!-- SALON -->
+  <section id="lobby" class="screen">
+    <h2 class="title" id="lobbyTitle">Salon</h2>
+    <div class="code-box" id="codeBox"><span>Code</span><b id="roomCode">----</b><button class="btn small" id="btnShare">Inviter</button></div>
+    <p class="lobby-info" id="lobbyInfo"></p>
+    <div class="seats" id="seats"></div>
+    <div class="host-ctrl" id="hostCtrl">
+      <div class="chips" id="lobbyDiff"></div>
+      <button class="btn big gold" id="btnStart"><b>Lancer la partie</b><small>jusqu’à 8 joueurs — sous 6, des bots complètent</small></button>
+    </div>
+    <button class="btn ghost" id="btnLeaveLobby">Quitter</button>
+  </section>
+
+  <!-- JEU -->
+  <section id="game" class="screen">
+    <div class="topbar">
+      <span class="round-name" id="roundName">Manche 1</span>
+      <span class="qcount" id="qCount">1/5</span>
+      <span class="value-badge" id="valueBadge"></span>
+      <button class="quit" id="btnQuit" aria-label="Quitter la partie">✕</button>
+    </div>
+    <div class="podiums" id="podiums"></div>
+    <div class="fight-arena" id="arena">
+      <div class="hp-row">
+        <div class="hp left"><div class="hp-name" id="hpNameL"></div><div class="hp-bar"><i class="ghost"></i><i class="fill"></i></div><b class="hp-val">100%</b></div>
+        <div class="vs">VS</div>
+        <div class="hp right"><div class="hp-name" id="hpNameR"></div><div class="hp-bar"><i class="ghost"></i><i class="fill"></i></div><b class="hp-val">100%</b></div>
+      </div>
+      <div class="ring">
+        <div class="fighter left" id="fighterL"></div>
+        <div class="fighter right" id="fighterR"></div>
+        <div class="fx" id="fx"></div>
+      </div>
+    </div>
+    <div class="qcard" id="qcard">
+      <div class="qcat" id="qCat"></div>
+      <div class="qtext" id="qText"></div>
+      <div class="qexpl" id="qExpl"></div>
+      <div class="timer"><i id="timerFill"></i></div>
+    </div>
+    <div class="answers" id="answers"></div>
+    <div class="spectator" id="spectator"><span>Éliminé·e — tu regardes la suite en direct</span><button class="btn small" id="btnSpectLeave">Retour au menu</button></div>
+  </section>
+
+  <!-- SUPERPOSITIONS -->
+  <div class="overlay" id="splash"><div class="splash-in"><small id="splashSmall"></small><h1 id="splashTitle"></h1><p id="splashRules"></p></div></div>
+  <div class="overlay" id="standings"><div class="panel"><h2 id="standTitle"></h2><ol id="standList"></ol><div class="row stand-actions" id="standActions"><button class="btn ghost" id="btnStandLeave">Retour au menu</button><button class="btn" id="btnStandWatch">Regarder la suite</button></div></div></div>
+  <div class="overlay" id="victory"><canvas id="confetti"></canvas><div class="panel victory-panel">
+    <small id="winHow"></small><div class="trophy">🏆</div><div class="win-avatar" id="winAvatar"></div><h1 id="winName"></h1>
+    <ol class="final-rank" id="finalRank"></ol>
+    <div class="row"><button class="btn gold" id="btnAgain"><b>Rejouer</b></button><button class="btn ghost" id="btnHome">Accueil</button></div>
+  </div></div>
+  <div class="overlay modal" id="modal"><div class="panel"><button class="close" id="modalClose" aria-label="Fermer">×</button><div id="modalBody"></div></div></div>
+  <div class="banner" id="banner"></div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="shared/engine.js"></script>
+<script src="questions-demo.js" onerror="void 0"></script>
+<script src="app.js"></script>
+</body>
+</html>

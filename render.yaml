@@ -1,0 +1,12 @@
+# Déploiement en un clic sur Render : https://render.com → New → Blueprint → ce dépôt
+services:
+  - type: web
+    name: super-buzzer
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/sante
+    envVars:
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: FILL_BOTS_AFTER_MS
+        value: "20000"
