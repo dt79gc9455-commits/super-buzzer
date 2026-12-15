@@ -165,7 +165,27 @@ class Room {
     if (!res.aborted) {
       try { this.persist(res); } catch (e) { console.error('persist', e); }
     }
-    setTimeout(() => this.destroy(), 60000).unref();
+    this.prev = new Set(this.members.map((m) => m.dbId));
+    // le salon reste ouvert pour la revanche (mêmes joueurs, même code)
+    this.overTimer = setTimeout(() => this.state === 'over' && this.destroy(), 10 * 60000); this.overTimer.unref();
+  }
+  rematch(client) {
+    if (!this.prev || !this.prev.has(client.dbId)) return false;
+    if (this.state === 'over') {
+      // premier à demander : on repasse le salon en attente, les autres sont invités à le rejoindre
+      clearTimeout(this.overTimer);
+      const others = this.members.filter((m) => m.dbId !== client.dbId && m.client);
+      this.state = 'lobby'; this.game = null; this.startsAt = null; this.cancelStart(); clearTimeout(this.fillTimer);
+      this.members = this.members.filter((m) => m.dbId === client.dbId);
+      if (this.isPrivate) this.hostId = client.dbId;
+      this.lastInvite = client.pseudo;
+      for (const m of others) send(m.client.ws, 'rematch_open', { code: this.code, by: client.pseudo });
+      this.push();
+      if (!this.isPrivate) this.checkPublicStart();
+      return true;
+    }
+    if (this.state === 'lobby') { client.room = this; return this.add(client); }
+    return false;
   }
   persist(res) {
     const tx = db.transaction(() => {
@@ -253,6 +273,11 @@ function onMessage(client, msg) {
       const r = client.room; if (!r || r.state !== 'lobby') return;
       if (r.isPrivate && r.hostId !== client.dbId) return send(ws, 'error', { message: 'Seul l’hôte peut lancer' });
       return r.countdown(3000);
+    }
+    case 'rematch': {
+      const room = rooms.get(String(msg.code || '').toUpperCase().trim());
+      if (!room || !room.rematch(client)) return send(ws, 'rematch_failed', {});
+      return;
     }
     case 'leave': if (client.room) client.room.remove(client); return send(ws, 'left');
     case 'answer': {

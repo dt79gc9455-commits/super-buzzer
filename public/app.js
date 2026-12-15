@@ -143,6 +143,8 @@
       case 'sync': return onSync(m);
       case 'welcome': S.me = m.me.id; S.token = m.token; store.set('token', m.token); return;
       case 'room': return onRoom(m.room);
+      case 'rematch_open': S.rematchCode = m.code; return toast(m.by + ' veut rejouer — appuie sur Rejouer');
+      case 'rematch_failed': S.room = null; return play(S.lastMode === 'create' ? 'create' : 'quick');
       case 'fill_bots_at': S.fillAt = m.at; return;
       case 'ev': return onEvent(m.ev, m.data);
       case 'snapshot': return onSnapshot(m.state);
@@ -491,7 +493,12 @@
     const text = `Rejoins-moi sur Super Buzzer ! Code : ${S.room.code}`;
     try { if (navigator.share) await navigator.share({ title: 'Super Buzzer', text, url }); else { await navigator.clipboard.writeText(url); toast('Lien copié'); } } catch { /* annulé */ }
   };
-  $('#btnAgain').onclick = () => { overlay('victory', false); play(S.lastMode === 'create' && !DEMO ? 'create' : 'quick'); };
+  $('#btnAgain').onclick = () => {
+    overlay('victory', false);
+    const code = S.rematchCode || (S.room && S.room.code);
+    if (!DEMO && code) { Sound.init(); S.rematchCode = null; show('lobby'); $('#seats').innerHTML = ''; $('#lobbyInfo').textContent = 'Retour au salon…'; send({ type: 'rematch', code }); }
+    else play(S.lastMode === 'create' && !DEMO ? 'create' : 'quick');
+  };
   $('#btnHome').onclick = () => { send({ type: 'leave' }); goHome(); };
   const leaveGame = () => { send({ type: 'leave' }); goHome(); };
   $('#btnSpectLeave').onclick = leaveGame;
