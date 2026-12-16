@@ -1,0 +1,216 @@
+﻿id;categorie;theme;question;choix_1;choix_2;choix_3;choix_4;reponse;anecdote;belge;a_verifier;source
+3101;HISTOIRE;Révolution française;En quelle année la Bastille a-t-elle été prise ?;1776;1792;1804;1789;1789;Le 14 juillet est devenu fête nationale française en 1880.;0;1;Rédigé par Claude - à vérifier
+3102;HISTOIRE;Empire;Quel empereur a été définitivement vaincu à Waterloo en 1815 ?;Charlemagne;Louis XVIII;Napoléon Ier;Napoléon III;Napoléon Ier;;0;1;Rédigé par Claude - à vérifier
+3103;HISTOIRE;Ve République;Qui a été le premier président de la Ve République française ?;Georges Pompidou;Vincent Auriol;René Coty;Charles de Gaulle;Charles de Gaulle;Il a été élu en décembre 1958.;0;1;Rédigé par Claude - à vérifier
+3104;HISTOIRE;XXe siècle;En quelle année le mur de Berlin est-il tombé ?;1991;1985;1989;1987;1989;;0;1;Rédigé par Claude - à vérifier
+3105;HISTOIRE;Royaume-Uni;Quelle reine britannique a régné de 1837 à 1901 ?;Élisabeth Ire;Anne;Marie Tudor;Victoria;Victoria;;0;1;Rédigé par Claude - à vérifier
+3106;HISTOIRE;Amérique précolombienne;Quelle civilisation a construit le Machu Picchu ?;Les Mayas;Les Olmèques;Les Aztèques;Les Incas;Les Incas;;0;1;Rédigé par Claude - à vérifier
+3107;HISTOIRE;Conquête spatiale;Qui a été le premier homme à marcher sur la Lune ?;Youri Gagarine;Buzz Aldrin;Neil Armstrong;Alan Shepard;Neil Armstrong;C'était en juillet 1969, lors de la mission Apollo 11.;0;1;Rédigé par Claude - à vérifier
+3108;HISTOIRE;Ancien Régime;Quel roi de France était surnommé le Roi-Soleil ?;Louis XVI;Henri IV;Louis XIV;Louis XIII;Louis XIV;Il a régné 72 ans, de 1643 à 1715.;0;1;Rédigé par Claude - à vérifier
+3109;HISTOIRE;Guerres mondiales;En quelle année a débuté la Première Guerre mondiale ?;1914;1916;1912;1939;1914;;0;1;Rédigé par Claude - à vérifier
+3110;HISTOIRE;Moyen Âge;Quelle bataille de 1066 a vu Guillaume le Conquérant battre le roi Harold ?;Poitiers;Crécy;Hastings;Azincourt;Hastings;;0;1;Rédigé par Claude - à vérifier
+3111;HISTOIRE;Antiquité;Quelle cité romaine a été ensevelie par l'éruption du Vésuve en 79 ?;Troie;Carthage;Sparte;Pompéi;Pompéi;;0;1;Rédigé par Claude - à vérifier
+3112;HISTOIRE;Révolution française;Quelle reine de France a été guillotinée en 1793 ?;Anne d'Autriche;Aliénor d'Aquitaine;Catherine de Médicis;Marie-Antoinette;Marie-Antoinette;;0;1;Rédigé par Claude - à vérifier
+3113;HISTOIRE;Grandes découvertes;Quel navigateur a atteint l'Amérique en 1492 ?;Amerigo Vespucci;Magellan;Christophe Colomb;Vasco de Gama;Christophe Colomb;;0;1;Rédigé par Claude - à vérifier
+3114;HISTOIRE;Antiquité;Qui a été le premier empereur romain ?;Néron;Trajan;Jules César;Auguste;Auguste;;0;1;Rédigé par Claude - à vérifier
+3115;HISTOIRE;États-Unis;Comment s'appelle la guerre qui a opposé le Nord et le Sud des États-Unis de 1861 à 1865 ?;La guerre de Sécession;La guerre d'Indépendance;La guerre de Corée;La guerre de Sept Ans;La guerre de Sécession;;0;1;Rédigé par Claude - à vérifier
+3116;HISTOIRE;Égypte ancienne;Quel pharaon dont le tombeau intact a été découvert en 1922 est célèbre pour son masque d'or ?;Akhenaton;Toutânkhamon;Khéops;Ramsès II;Toutânkhamon;Le tombeau a été découvert par Howard Carter.;0;1;Rédigé par Claude - à vérifier
+3117;HISTOIRE;Moyen Âge;Dans quelle ville Jeanne d'Arc a-t-elle été brûlée en 1431 ?;Orléans;Paris;Reims;Rouen;Rouen;;0;1;Rédigé par Claude - à vérifier
+3118;HISTOIRE;Allemagne;Quel chancelier surnommé le « chancelier de fer » a réalisé l'unification allemande en 1871 ?;Metternich;Hindenburg;Bismarck;Adenauer;Bismarck;;0;1;Rédigé par Claude - à vérifier
+3119;HISTOIRE;Guerres mondiales;En quelle année la Seconde Guerre mondiale s'est-elle terminée en Europe ?;1943;1946;1944;1945;1945;;0;1;Rédigé par Claude - à vérifier
+3120;HISTOIRE;Guerres mondiales;Quel traité signé en 1919 a mis fin à la Première Guerre mondiale avec l'Allemagne ?;Le traité de Versailles;Le traité de Rome;Le traité de Vienne;Le traité d'Utrecht;Le traité de Versailles;;0;1;Rédigé par Claude - à vérifier
+3121;HISTOIRE;Seconde Guerre mondiale;Qui a lancé l'appel du 18 juin 1940 à la BBC ?;Charles de Gaulle;Winston Churchill;Jean Moulin;Philippe Pétain;Charles de Gaulle;;0;1;Rédigé par Claude - à vérifier
+3122;HISTOIRE;Russie;Quel chef bolchevique a dirigé la révolution russe de 1917 ?;Lénine;Khrouchtchev;Kerenski;Staline;Lénine;;0;1;Rédigé par Claude - à vérifier
+3123;HISTOIRE;Espagne;Quel dictateur a dirigé l'Espagne de 1939 à 1975 ?;Salazar;Mussolini;Primo de Rivera;Franco;Franco;;0;1;Rédigé par Claude - à vérifier
+3124;HISTOIRE;Renaissance;Quel roi de France a promulgué l'édit de Nantes en 1598 ?;François Ier;Charles IX;Henri IV;Louis XI;Henri IV;;0;1;Rédigé par Claude - à vérifier
+3125;HISTOIRE;Russie;Qui a été le dernier tsar de Russie ?;Pierre le Grand;Nicolas II;Alexandre III;Ivan le Terrible;Nicolas II;;0;1;Rédigé par Claude - à vérifier
+3126;HISTOIRE;XXe siècle;En quelle année le Titanic a-t-il coulé ?;1905;1898;1912;1920;1912;;0;1;Rédigé par Claude - à vérifier
+3127;HISTOIRE;Antiquité;Quel empereur romain a fait de Byzance sa nouvelle capitale, rebaptisée Constantinople ?;Hadrien;Dioclétien;Néron;Constantin Ier;Constantin Ier;;0;1;Rédigé par Claude - à vérifier
+3128;HISTOIRE;Moyen Âge;Quelle ville était la capitale de l'Empire byzantin ?;Rome;Alexandrie;Constantinople;Athènes;Constantinople;;0;1;Rédigé par Claude - à vérifier
+3129;HISTOIRE;Moyen Âge;Quels deux pays se sont affrontés pendant la guerre de Cent Ans ?;La France et l'Autriche;La France et l'Espagne;La France et l'Angleterre;L'Angleterre et l'Écosse;La France et l'Angleterre;Elle a en réalité duré 116 ans, de 1337 à 1453.;0;1;Rédigé par Claude - à vérifier
+3130;HISTOIRE;Inde;Quel leader de l'indépendance indienne est célèbre pour sa résistance non violente ?;Gandhi;Nehru;Tagore;Jinnah;Gandhi;;0;1;Rédigé par Claude - à vérifier
+3131;HISTOIRE;États-Unis;Quel président américain a mené le pays pendant la guerre de Sécession ?;Thomas Jefferson;Abraham Lincoln;Ulysses Grant;George Washington;Abraham Lincoln;;0;1;Rédigé par Claude - à vérifier
+3132;HISTOIRE;Égypte ancienne;De quelle dynastie la reine Cléopâtre VII faisait-elle partie ?;Les Ptolémées;Les Antigonides;Les Séleucides;Les Ramessides;Les Ptolémées;Les Ptolémées étaient d'origine grecque macédonienne.;0;1;Rédigé par Claude - à vérifier
+3133;HISTOIRE;France;En quelle année l'esclavage a-t-il été définitivement aboli en France ?;1848;1794;1815;1870;1848;Le décret est lié au nom de Victor Schœlcher.;0;1;Rédigé par Claude - à vérifier
+3134;HISTOIRE;Ancien Régime;Quel roi a fait construire le château de Versailles tel qu'on le connaît ?;Louis XV;Napoléon Ier;Louis XIV;François Ier;Louis XIV;;0;1;Rédigé par Claude - à vérifier
+3135;HISTOIRE;Chine;Quel dirigeant a proclamé la République populaire de Chine en 1949 ?;Sun Yat-sen;Deng Xiaoping;Mao Zedong;Tchang Kaï-chek;Mao Zedong;;0;1;Rédigé par Claude - à vérifier
+3136;HISTOIRE;Conquête spatiale;Quel pays a lancé le premier satellite artificiel, Spoutnik, en 1957 ?;Les États-Unis;La France;La Chine;L'URSS;L'URSS;;0;1;Rédigé par Claude - à vérifier
+3137;HISTOIRE;Conquête spatiale;Qui a été le premier homme dans l'espace en 1961 ?;Alan Shepard;Youri Gagarine;Neil Armstrong;Guerman Titov;Youri Gagarine;;0;1;Rédigé par Claude - à vérifier
+3138;HISTOIRE;XXe siècle;Quel conflit s'est déroulé entre 1950 et 1953 dans la péninsule coréenne ?;La guerre de Corée;La guerre du Golfe;La guerre du Vietnam;La guerre d'Algérie;La guerre de Corée;;0;1;Rédigé par Claude - à vérifier
+3139;HISTOIRE;Antiquité tardive;Quel chef des Huns était surnommé le « fléau de Dieu » ?;Alaric;Attila;Clovis;Genséric;Attila;;0;1;Rédigé par Claude - à vérifier
+3140;HISTOIRE;Moyen Âge;Quel roi des Francs s'est fait baptiser à Reims vers 496 ?;Hugues Capet;Charlemagne;Pépin le Bref;Clovis;Clovis;;0;1;Rédigé par Claude - à vérifier
+3141;HISTOIRE;Moyen Âge;Qui a été couronné empereur à Rome en l'an 800 ?;Louis le Pieux;Clovis;Charlemagne;Charles Martel;Charlemagne;;0;1;Rédigé par Claude - à vérifier
+3142;HISTOIRE;Seconde Guerre mondiale;Quelle ville portuaire du nord de la France a vu l'évacuation des troupes britanniques en 1940 ?;Boulogne-sur-Mer;Calais;Dunkerque;Le Havre;Dunkerque;;0;1;Rédigé par Claude - à vérifier
+3143;HISTOIRE;Seconde Guerre mondiale;Qui était Premier ministre britannique pendant la majeure partie de la Seconde Guerre mondiale ?;Anthony Eden;Neville Chamberlain;Clement Attlee;Winston Churchill;Winston Churchill;;0;1;Rédigé par Claude - à vérifier
+3144;HISTOIRE;États-Unis;Dans quelle ville le président Kennedy a-t-il été assassiné en 1963 ?;Washington;Dallas;Chicago;Houston;Dallas;;0;1;Rédigé par Claude - à vérifier
+3145;HISTOIRE;Ancien Régime;Quelle reine de France était la mère de Louis XIII ?;Catherine de Médicis;Marie de Médicis;Aliénor d'Aquitaine;Anne d'Autriche;Marie de Médicis;;0;1;Rédigé par Claude - à vérifier
+3146;HISTOIRE;Grandes découvertes;Quel explorateur portugais a ouvert la route maritime des Indes en 1498 ?;Christophe Colomb;Vasco de Gama;Pedro Cabral;Magellan;Vasco de Gama;;0;1;Rédigé par Claude - à vérifier
+3147;HISTOIRE;Empire;Sur quelle île Napoléon Ier a-t-il fini ses jours ?;Malte;L'île d'Elbe;La Corse;Sainte-Hélène;Sainte-Hélène;Il y est mort en 1821.;0;1;Rédigé par Claude - à vérifier
+3148;HISTOIRE;Seconde Guerre mondiale;Dans quelle ville allemande ont eu lieu les procès des dirigeants nazis en 1945-1946 ?;Berlin;Munich;Nuremberg;Francfort;Nuremberg;;0;1;Rédigé par Claude - à vérifier
+3149;HISTOIRE;Antiquité;Quel général carthaginois a traversé les Alpes avec des éléphants pour attaquer Rome ?;Spartacus;Hannibal;Hamilcar;Scipion;Hannibal;;0;1;Rédigé par Claude - à vérifier
+3150;HISTOIRE;Antiquité;Quel général romain a franchi le Rubicon en 49 avant J.-C. ?;Pompée;Marc Antoine;Auguste;Jules César;Jules César;;0;1;Rédigé par Claude - à vérifier
+3151;HISTOIRE;Guerres de Religion;Quel massacre de protestants a eu lieu à Paris en août 1572 ?;La Terreur;La Saint-Sylvestre;Les Vêpres siciliennes;La Saint-Barthélemy;La Saint-Barthélemy;;0;1;Rédigé par Claude - à vérifier
+3152;HISTOIRE;France;Quel est le nom du régime politique de la France de 1940 à 1944 ?;Le Directoire;La Régence;Le Consulat;Le régime de Vichy;Le régime de Vichy;;0;1;Rédigé par Claude - à vérifier
+3153;NATURE;Mammifères;Quel est le plus grand animal terrestre ?;L'éléphant d'Afrique;Le rhinocéros blanc;L'hippopotame;La girafe;L'éléphant d'Afrique;;0;1;Rédigé par Claude - à vérifier
+3154;NATURE;Arachnides;Combien de pattes possède une araignée ?;8;10;12;6;8;;0;1;Rédigé par Claude - à vérifier
+3155;NATURE;Botanique;Quel gaz les plantes absorbent-elles pour réaliser la photosynthèse ?;L'hydrogène;Le dioxyde de carbone;L'azote;L'oxygène;Le dioxyde de carbone;;0;1;Rédigé par Claude - à vérifier
+3156;NATURE;Géographie physique;Quel est le plus grand océan du monde ?;Le Pacifique;L'Arctique;L'Atlantique;L'océan Indien;Le Pacifique;;0;1;Rédigé par Claude - à vérifier
+3157;NATURE;Mammifères;Quel mammifère est capable de voler véritablement ?;La chauve-souris;L'écureuil volant;Le lémur;Le pangolin;La chauve-souris;;0;1;Rédigé par Claude - à vérifier
+3158;NATURE;Montagnes;Quel est le plus haut sommet du monde ?;Le K2;Le Mont Blanc;Le Kilimandjaro;L'Everest;L'Everest;Il culmine à environ 8 849 mètres.;0;1;Rédigé par Claude - à vérifier
+3159;NATURE;Arbres;Quel arbre produit des glands ?;Le châtaignier;Le noisetier;Le hêtre;Le chêne;Le chêne;;0;1;Rédigé par Claude - à vérifier
+3160;NATURE;Mammifères;Quel est l'animal terrestre le plus rapide ?;Le lévrier;Le guépard;L'antilope;Le lion;Le guépard;;0;1;Rédigé par Claude - à vérifier
+3161;NATURE;Oiseaux;Quel oiseau ne vole pas et vit sur les côtes de l'Antarctique ?;L'albatros;Le pélican;Le cormoran;Le manchot;Le manchot;;0;1;Rédigé par Claude - à vérifier
+3162;NATURE;Forêts;Quelle est la plus grande forêt tropicale du monde ?;La forêt de Daintree;Bornéo;L'Amazonie;Le bassin du Congo;L'Amazonie;;0;1;Rédigé par Claude - à vérifier
+3163;NATURE;Insectes;Quel insecte produit le miel ?;La guêpe;La fourmi;L'abeille;Le frelon;L'abeille;;0;1;Rédigé par Claude - à vérifier
+3164;NATURE;Animaux marins;Combien de cœurs possède une pieuvre ?;3;1;4;2;3;;0;1;Rédigé par Claude - à vérifier
+3165;NATURE;Mammifères;Quel est le plus grand félin du monde ?;Le léopard;Le tigre;Le jaguar;Le lion;Le tigre;;0;1;Rédigé par Claude - à vérifier
+3166;NATURE;Mammifères;De quoi se nourrit principalement le panda géant ?;De poisson;D'eucalyptus;De bambou;De feuilles de thé;De bambou;;0;1;Rédigé par Claude - à vérifier
+3167;NATURE;Marsupiaux;Quel animal australien se nourrit presque uniquement de feuilles d'eucalyptus ?;Le kangourou;Le wombat;Le koala;Le diable de Tasmanie;Le koala;;0;1;Rédigé par Claude - à vérifier
+3168;NATURE;Animaux marins;Quel est le plus grand mammifère marin ?;Le dauphin;Le cachalot;L'orque;La baleine bleue;La baleine bleue;;0;1;Rédigé par Claude - à vérifier
+3169;NATURE;Insectes;En quel insecte une chenille se transforme-t-elle ?;En papillon;En scarabée;En libellule;En coccinelle;En papillon;;0;1;Rédigé par Claude - à vérifier
+3170;NATURE;Géographie physique;Quelle est la plus grande île du monde ?;Madagascar;Le Groenland;Bornéo;La Nouvelle-Guinée;Le Groenland;;0;1;Rédigé par Claude - à vérifier
+3171;NATURE;Oiseaux;Quel est le plus grand oiseau du monde ?;Le condor;L'émeu;L'albatros;L'autruche;L'autruche;;0;1;Rédigé par Claude - à vérifier
+3172;NATURE;Botanique;Quelle partie d'une plante absorbe l'eau dans le sol ?;Les feuilles;La tige;Les racines;Les fleurs;Les racines;;0;1;Rédigé par Claude - à vérifier
+3173;NATURE;Botanique;Quel pays est célèbre pour ses champs de tulipes ?;La Suisse;La Pologne;Les Pays-Bas;Le Danemark;Les Pays-Bas;;0;1;Rédigé par Claude - à vérifier
+3174;NATURE;Animaux marins;Quel est le plus grand poisson du monde ?;Le requin-marteau;Le requin-baleine;Le requin-tigre;Le grand requin blanc;Le requin-baleine;;0;1;Rédigé par Claude - à vérifier
+3175;NATURE;Insectes;Quel animal produit la soie utilisée pour fabriquer des tissus ?;La mouche;Le ver à soie;L'araignée;L'abeille;Le ver à soie;;0;1;Rédigé par Claude - à vérifier
+3176;NATURE;Arbres;Quel arbre fournit la sève dont on tire le sirop d'érable ?;Le pin;Le chêne;Le bouleau;L'érable à sucre;L'érable à sucre;;0;1;Rédigé par Claude - à vérifier
+3177;NATURE;Reptiles;Quel reptile est célèbre pour sa capacité à changer de couleur ?;L'iguane;Le crocodile;Le gecko;Le caméléon;Le caméléon;;0;1;Rédigé par Claude - à vérifier
+3178;NATURE;Saisons;À quelle saison les feuilles des arbres caducs tombent-elles ?;En hiver;Au printemps;En été;En automne;En automne;;0;1;Rédigé par Claude - à vérifier
+3179;NATURE;Oiseaux;Quel oiseau est un symbole de paix ?;La colombe;L'hirondelle;L'aigle;Le cygne;La colombe;;0;1;Rédigé par Claude - à vérifier
+3180;NATURE;Reptiles;Quel est le plus grand reptile du monde ?;Le dragon de Komodo;Le crocodile marin;La tortue luth;L'anaconda;Le crocodile marin;;0;1;Rédigé par Claude - à vérifier
+3181;NATURE;Oiseaux;Quel oiseau effectue la plus longue migration, de l'Arctique à l'Antarctique ?;L'hirondelle rustique;La sterne arctique;L'oie cendrée;La cigogne blanche;La sterne arctique;;0;1;Rédigé par Claude - à vérifier
+3182;NATURE;Mammifères;Quel mammifère dort suspendu la tête en bas dans les grottes ?;La chauve-souris;Le singe;Le koala;L'écureuil;La chauve-souris;;0;1;Rédigé par Claude - à vérifier
+3183;NATURE;Insectes;Combien de pattes a un insecte adulte ?;6;10;4;8;6;;0;1;Rédigé par Claude - à vérifier
+3184;NATURE;Cascades;Quelle chute d'eau vénézuélienne est la plus haute du monde ?;Les chutes du Niagara;Les chutes d'Iguazú;Salto Ángel;Les chutes Victoria;Salto Ángel;;0;1;Rédigé par Claude - à vérifier
+3185;NATURE;Fleuves;Quel est le plus long fleuve d'Afrique ?;Le Zambèze;Le Niger;Le Nil;Le Congo;Le Nil;;0;1;Rédigé par Claude - à vérifier
+3186;NATURE;Lacs;Quel est le lac le plus profond du monde ?;Le lac Tanganyika;Le lac Titicaca;Le lac Baïkal;Le lac Victoria;Le lac Baïkal;;0;1;Rédigé par Claude - à vérifier
+3187;NATURE;Atmosphère;Quel gaz est le plus abondant dans l'atmosphère terrestre ?;L'oxygène;L'azote;L'argon;Le dioxyde de carbone;L'azote;Il représente environ 78 % de l'air.;0;1;Rédigé par Claude - à vérifier
+3188;NATURE;Oiseaux;Quel est le plus petit oiseau du monde ?;Le roitelet;Le moineau;La mésange;Le colibri d'Hélène;Le colibri d'Hélène;;0;1;Rédigé par Claude - à vérifier
+3189;NATURE;Arbres;Quel arbre détient le record de hauteur ?;Le sapin;Le chêne;Le séquoia à feuilles d'if;Le baobab;Le séquoia à feuilles d'if;;0;1;Rédigé par Claude - à vérifier
+3190;NATURE;Insectes;Quelle abeille pond les œufs dans la ruche ?;Le faux-bourdon;La reine;La nourrice;L'ouvrière;La reine;;0;1;Rédigé par Claude - à vérifier
+3191;NATURE;Botanique;Quelle partie de la fleur produit le pollen ?;Le pétale;L'étamine;Le sépale;Le pistil;L'étamine;;0;1;Rédigé par Claude - à vérifier
+3192;NATURE;Arbres;Quel arbre est l'emblème du Liban ?;Le cyprès;Le palmier;L'olivier;Le cèdre;Le cèdre;;0;1;Rédigé par Claude - à vérifier
+3193;NATURE;Animaux;Quel animal est le symbole du WWF ?;La baleine;Le tigre;Le panda géant;L'éléphant;Le panda géant;;0;1;Rédigé par Claude - à vérifier
+3194;NATURE;Poissons;Quel poisson remonte les rivières pour se reproduire ?;Le saumon;La morue;La sardine;Le thon;Le saumon;;0;1;Rédigé par Claude - à vérifier
+3195;NATURE;Mammifères;Quel animal est célèbre pour construire des barrages dans les cours d'eau ?;Le castor;Le blaireau;Le rat musqué;La loutre;Le castor;;0;1;Rédigé par Claude - à vérifier
+3196;NATURE;Montagnes;Quel est le plus haut sommet des Alpes ?;Le Mont Rose;Le Mont Blanc;Le Cervin;Le Grand Paradis;Le Mont Blanc;Il culmine à 4 806 mètres environ.;0;1;Rédigé par Claude - à vérifier
+3197;NATURE;Arbres;Quel arbre porte des marrons non comestibles appelés marrons d'Inde ?;Le noyer;Le tilleul;Le châtaignier;Le marronnier;Le marronnier;;0;1;Rédigé par Claude - à vérifier
+3198;NATURE;Animaux marins;Quel cétacé est surnommé « baleine tueuse » ?;Le cachalot;Le narval;Le béluga;L'orque;L'orque;;0;1;Rédigé par Claude - à vérifier
+3199;NATURE;Mammifères;Quel animal est connu pour sa longue trompe et ses grandes défenses d'ivoire ?;Le morse;Le tapir;L'éléphant;Le tamanoir;L'éléphant;;0;1;Rédigé par Claude - à vérifier
+3200;NATURE;Insectes;Quel insecte est célèbre pour vivre en colonie dans une fourmilière ?;Le scarabée;Le criquet;La libellule;La fourmi;La fourmi;;0;1;Rédigé par Claude - à vérifier
+3201;ARTS;Peinture;Qui a peint « La Joconde » ?;Botticelli;Raphaël;Léonard de Vinci;Michel-Ange;Léonard de Vinci;;0;1;Rédigé par Claude - à vérifier
+3202;ARTS;Peinture;Qui a peint « La Nuit étoilée » ?;Claude Monet;Vincent van Gogh;Paul Cézanne;Paul Gauguin;Vincent van Gogh;;0;1;Rédigé par Claude - à vérifier
+3203;ARTS;Musées;Dans quel musée parisien la Joconde est-elle exposée ?;Le musée d'Orsay;Le Louvre;Le Petit Palais;Le Centre Pompidou;Le Louvre;;0;1;Rédigé par Claude - à vérifier
+3204;ARTS;Sculpture;Quel sculpteur français a réalisé « Le Penseur » ?;Antoine Bourdelle;Auguste Rodin;Alberto Giacometti;Aristide Maillol;Auguste Rodin;;0;1;Rédigé par Claude - à vérifier
+3205;ARTS;Peinture;Quel peintre espagnol a réalisé « Guernica » ?;Salvador Dalí;Francisco de Goya;Joan Miró;Pablo Picasso;Pablo Picasso;Le tableau évoque le bombardement de la ville basque de Guernica en 1937.;0;1;Rédigé par Claude - à vérifier
+3206;ARTS;Peinture;Quel peintre catalan est célèbre pour ses « montres molles » ?;René Magritte;Salvador Dalí;Joan Miró;Pablo Picasso;Salvador Dalí;;0;1;Rédigé par Claude - à vérifier
+3207;ARTS;Peinture;Quel peintre norvégien est l'auteur du « Cri » ?;Vassily Kandinsky;Gustav Klimt;Edvard Munch;Egon Schiele;Edvard Munch;;0;1;Rédigé par Claude - à vérifier
+3208;ARTS;Sculpture;Quel sculpteur de la Renaissance a réalisé le « David » de Florence ?;Le Bernin;Michel-Ange;Donatello;Canova;Michel-Ange;;0;1;Rédigé par Claude - à vérifier
+3209;ARTS;Musées;Dans quelle ville se trouve le musée du Prado ?;Valence;Barcelone;Séville;Madrid;Madrid;;0;1;Rédigé par Claude - à vérifier
+3210;ARTS;Peinture;Qui a peint « La Jeune Fille à la perle » ?;Rembrandt;Rubens;Johannes Vermeer;Frans Hals;Johannes Vermeer;;0;1;Rédigé par Claude - à vérifier
+3211;ARTS;Architecture;Quel architecte a conçu la Sagrada Família à Barcelone ?;Oscar Niemeyer;Le Corbusier;Antoni Gaudí;Frank Gehry;Antoni Gaudí;Le chantier a commencé en 1882 et se poursuit toujours.;0;1;Rédigé par Claude - à vérifier
+3212;ARTS;Musées;Dans quelle ville se trouve la galerie des Offices ?;Florence;Milan;Venise;Rome;Florence;;0;1;Rédigé par Claude - à vérifier
+3213;ARTS;Peinture;Quel peintre est l'auteur d'« Impression, soleil levant », qui a donné son nom à l'impressionnisme ?;Pierre-Auguste Renoir;Claude Monet;Édouard Manet;Edgar Degas;Claude Monet;;0;1;Rédigé par Claude - à vérifier
+3214;ARTS;Peinture;Quel peintre autrichien a réalisé « Le Baiser » en utilisant des feuilles d'or ?;Egon Schiele;Edvard Munch;Henri Matisse;Gustav Klimt;Gustav Klimt;;0;1;Rédigé par Claude - à vérifier
+3215;ARTS;Peinture;Qui a peint « La Liberté guidant le peuple » ?;Jean-Auguste-Dominique Ingres;Jacques-Louis David;Théodore Géricault;Eugène Delacroix;Eugène Delacroix;;0;1;Rédigé par Claude - à vérifier
+3216;ARTS;Peinture;Qui a peint « Le Radeau de la Méduse » ?;Eugène Delacroix;Gustave Courbet;Théodore Géricault;Édouard Manet;Théodore Géricault;;0;1;Rédigé par Claude - à vérifier
+3217;ARTS;Architecture;Quel architecte a conçu la pyramide de verre du Louvre ?;Jean Nouvel;Ieoh Ming Pei;Norman Foster;Renzo Piano;Ieoh Ming Pei;;0;1;Rédigé par Claude - à vérifier
+3218;ARTS;Architecture;Quel architecte a conçu le musée Guggenheim de Bilbao ?;Zaha Hadid;Santiago Calatrava;Frank Gehry;Rem Koolhaas;Frank Gehry;;0;1;Rédigé par Claude - à vérifier
+3219;ARTS;Peinture;Quel peintre a fondé le cubisme avec Pablo Picasso ?;Robert Delaunay;Fernand Léger;Henri Matisse;Georges Braque;Georges Braque;;0;1;Rédigé par Claude - à vérifier
+3220;ARTS;Peinture;À quel courant artistique appartient Andy Warhol ?;L'expressionnisme;Le cubisme;Le pop art;Le surréalisme;Le pop art;;0;1;Rédigé par Claude - à vérifier
+3221;ARTS;Musées;Dans quelle ville se trouve le Rijksmuseum ?;Rotterdam;Amsterdam;Utrecht;La Haye;Amsterdam;;0;1;Rédigé par Claude - à vérifier
+3222;ARTS;Peinture;Qui a peint « La Ronde de nuit » ?;Rembrandt;Jérôme Bosch;Rubens;Vermeer;Rembrandt;;0;1;Rédigé par Claude - à vérifier
+3223;ARTS;Peinture;Quel peintre néerlandais a réalisé « Le Jardin des délices » ?;Pieter Bruegel;Jérôme Bosch;Jan van Eyck;Frans Hals;Jérôme Bosch;;0;1;Rédigé par Claude - à vérifier
+3224;ARTS;Sculpture;Qui a sculpté la « Pietà » de la basilique Saint-Pierre de Rome ?;Le Bernin;Canova;Michel-Ange;Donatello;Michel-Ange;;0;1;Rédigé par Claude - à vérifier
+3225;ARTS;Peinture;Quel peintre est l'auteur des « Demoiselles d'Avignon » ?;Georges Braque;Henri Matisse;Pablo Picasso;Amedeo Modigliani;Pablo Picasso;;0;1;Rédigé par Claude - à vérifier
+3226;ARTS;Peinture;À quel mouvement artistique appartient Salvador Dalí ?;Le fauvisme;Le futurisme;Le surréalisme;Le dadaïsme;Le surréalisme;;0;1;Rédigé par Claude - à vérifier
+3227;ARTS;Musées;Dans quelle ville se trouve la Tate Modern ?;Édimbourg;Londres;Manchester;Liverpool;Londres;;0;1;Rédigé par Claude - à vérifier
+3228;ARTS;Peinture;Qui a peint « La Naissance de Vénus » ?;Giotto;Raphaël;Sandro Botticelli;Titien;Sandro Botticelli;;0;1;Rédigé par Claude - à vérifier
+3229;ARTS;Peinture;Quel peintre a réalisé la série des « Nymphéas » ?;Claude Monet;Camille Pissarro;Pierre-Auguste Renoir;Alfred Sisley;Claude Monet;;0;1;Rédigé par Claude - à vérifier
+3230;ARTS;Peinture;Quel peintre était surnommé « le Douanier » ?;Paul Signac;Henri Matisse;Paul Gauguin;Henri Rousseau;Henri Rousseau;;0;1;Rédigé par Claude - à vérifier
+3231;ARTS;Peinture;Quel peintre impressionniste est célèbre pour ses danseuses ?;Edgar Degas;Paul Cézanne;Georges Seurat;Henri de Toulouse-Lautrec;Edgar Degas;;0;1;Rédigé par Claude - à vérifier
+3232;ARTS;Architecture;Quelle cathédrale parisienne a été ravagée par un incendie en avril 2019 ?;Saint-Sulpice;Le Sacré-Cœur;La Madeleine;Notre-Dame de Paris;Notre-Dame de Paris;;0;1;Rédigé par Claude - à vérifier
+3233;ARTS;Peinture;Qui a peint « Le Déjeuner sur l'herbe » en 1863 ?;Édouard Manet;Pierre-Auguste Renoir;Gustave Courbet;Claude Monet;Édouard Manet;;0;1;Rédigé par Claude - à vérifier
+3234;ARTS;Architecture;Qui a fondé l'école du Bauhaus en 1919 ?;Mies van der Rohe;Le Corbusier;Vassily Kandinsky;Walter Gropius;Walter Gropius;;0;1;Rédigé par Claude - à vérifier
+3235;ARTS;Peinture;Quelle peintre mexicaine est célèbre pour ses autoportraits ?;Frida Kahlo;Tamara de Lempicka;Georgia O'Keeffe;Remedios Varo;Frida Kahlo;;0;1;Rédigé par Claude - à vérifier
+3236;ARTS;Musées;Quel musée new-yorkais est connu sous le sigle MoMA ?;Le Metropolitan Museum;Le Museum of Modern Art;Le Guggenheim;Le Whitney Museum;Le Museum of Modern Art;;0;1;Rédigé par Claude - à vérifier
+3237;ARTS;Architecture;Quel style architectural caractérise la cathédrale Notre-Dame de Paris ?;Le roman;Le gothique;Le baroque;Le classique;Le gothique;;0;1;Rédigé par Claude - à vérifier
+3238;ARTS;Peinture;Quel peintre espagnol a réalisé « Les Ménines » ?;Bartolomé Murillo;Francisco de Goya;Diego Vélasquez;Le Greco;Diego Vélasquez;;0;1;Rédigé par Claude - à vérifier
+3239;ARTS;Peinture;Comment appelle-t-on la technique de peinture réalisée sur un enduit de plâtre frais ?;L'aquarelle;Le pastel;La gouache;La fresque;La fresque;;0;1;Rédigé par Claude - à vérifier
+3240;ARTS;Peinture;Quel peintre est le chef de file du fauvisme avec « La Danse » ?;Raoul Dufy;Henri Matisse;André Derain;Maurice de Vlaminck;Henri Matisse;;0;1;Rédigé par Claude - à vérifier
+3241;ARTS;Peinture;Quel peintre italien a décoré le plafond de la chapelle Sixtine ?;Michel-Ange;Raphaël;Giotto;Léonard de Vinci;Michel-Ange;;0;1;Rédigé par Claude - à vérifier
+3242;INFORMATIQUE;Matériel;Que signifie le sigle USB ?;United Serial Board;Unified System Bus;Universal Security Block;Universal Serial Bus;Universal Serial Bus;;0;1;Rédigé par Claude - à vérifier
+3243;INFORMATIQUE;Histoire;Qui a fondé Microsoft avec Paul Allen en 1975 ?;Bill Gates;Steve Jobs;Larry Page;Mark Zuckerberg;Bill Gates;;0;1;Rédigé par Claude - à vérifier
+3244;INFORMATIQUE;Web;Quel langage sert à structurer le contenu d'une page web ?;Le HTML;Le SQL;Le CSS;Le Python;Le HTML;;0;1;Rédigé par Claude - à vérifier
+3245;INFORMATIQUE;Matériel;Que désigne la RAM d'un ordinateur ?;Le disque dur;Le processeur;La mémoire vive;La mémoire morte;La mémoire vive;;0;1;Rédigé par Claude - à vérifier
+3246;INFORMATIQUE;Histoire;Quelle entreprise a lancé l'iPhone ?;Samsung;Apple;Nokia;Google;Apple;;0;1;Rédigé par Claude - à vérifier
+3247;INFORMATIQUE;Systèmes;Quel système d'exploitation a un manchot nommé Tux pour mascotte ?;Android;Linux;Windows;macOS;Linux;;0;1;Rédigé par Claude - à vérifier
+3248;INFORMATIQUE;Bases;Combien de bits contient un octet ?;10;8;4;16;8;;0;1;Rédigé par Claude - à vérifier
+3249;INFORMATIQUE;Web;Quel est le moteur de recherche le plus utilisé au monde ?;Google;Bing;Yahoo;Qwant;Google;;0;1;Rédigé par Claude - à vérifier
+3250;INFORMATIQUE;Histoire;Qui est le créateur du noyau Linux ?;Linus Torvalds;Bill Gates;Richard Stallman;Tim Berners-Lee;Linus Torvalds;Il l'a lancé en 1991 alors qu'il était étudiant finlandais.;0;1;Rédigé par Claude - à vérifier
+3251;INFORMATIQUE;Fichiers;Que signifie le sigle PDF ?;Portable Document Format;Public Digital Format;Printed Document Form;Personal Data File;Portable Document Format;;0;1;Rédigé par Claude - à vérifier
+3252;INFORMATIQUE;Histoire;Qui est l'inventeur du World Wide Web ?;Steve Wozniak;Tim Berners-Lee;Bill Gates;Vint Cerf;Tim Berners-Lee;Il l'a imaginé en 1989 au CERN.;0;1;Rédigé par Claude - à vérifier
+3253;INFORMATIQUE;Systèmes;Quelle entreprise possède le système Android ?;Google;Samsung;Apple;Microsoft;Google;;0;1;Rédigé par Claude - à vérifier
+3254;INFORMATIQUE;Bases;Quel raccourci clavier sous Windows permet de copier la sélection ?;Ctrl + X;Ctrl + V;Ctrl + Z;Ctrl + C;Ctrl + C;;0;1;Rédigé par Claude - à vérifier
+3255;INFORMATIQUE;Bases;À quoi sert le raccourci Ctrl + Z ?;À coller;À enregistrer;À annuler la dernière action;À copier;À annuler la dernière action;;0;1;Rédigé par Claude - à vérifier
+3256;INFORMATIQUE;Web;Quel navigateur est développé par la fondation Mozilla ?;Chrome;Safari;Edge;Firefox;Firefox;;0;1;Rédigé par Claude - à vérifier
+3257;INFORMATIQUE;Histoire;Quelle entreprise est à l'origine du système Windows ?;IBM;Microsoft;Apple;Intel;Microsoft;;0;1;Rédigé par Claude - à vérifier
+3258;INFORMATIQUE;Programmation;Quel langage de programmation porte le nom d'un serpent ?;Swift;Python;Java;Rust;Python;;0;1;Rédigé par Claude - à vérifier
+3259;INFORMATIQUE;Matériel;Dans quelle unité mesure-t-on la fréquence d'un processeur ?;Le hertz;L'octet;Le watt;Le volt;Le hertz;;0;1;Rédigé par Claude - à vérifier
+3260;INFORMATIQUE;Matériel;Que signifie le sigle SSD ?;Smart Storage Data;Secure System Device;Solid State Drive;Super Speed Disk;Solid State Drive;;0;1;Rédigé par Claude - à vérifier
+3261;INFORMATIQUE;Technologies;Comment s'appelle l'assistant vocal d'Apple ?;Cortana;Bixby;Alexa;Siri;Siri;;0;1;Rédigé par Claude - à vérifier
+3262;INFORMATIQUE;Technologies;Quelle entreprise a créé l'assistant vocal Alexa ?;Amazon;Microsoft;Apple;Google;Amazon;;0;1;Rédigé par Claude - à vérifier
+3263;INFORMATIQUE;Web;Quel réseau social est destiné aux contacts professionnels ?;Facebook;Pinterest;Snapchat;LinkedIn;LinkedIn;;0;1;Rédigé par Claude - à vérifier
+3264;INFORMATIQUE;Fichiers;Quelle extension correspond à un document Word moderne ?;.txt;.xlsx;.pdf;.docx;.docx;;0;1;Rédigé par Claude - à vérifier
+3265;INFORMATIQUE;Histoire;Quelle mathématicienne est considérée comme la première programmeuse de l'histoire ?;Ada Lovelace;Grace Hopper;Marie Curie;Hedy Lamarr;Ada Lovelace;;0;1;Rédigé par Claude - à vérifier
+3266;INFORMATIQUE;Histoire;Quelle entreprise a racheté YouTube en 2006 ?;Google;Microsoft;Facebook;Yahoo;Google;;0;1;Rédigé par Claude - à vérifier
+3267;INFORMATIQUE;Web;Que signifie le sigle URL ?;United Resource Line;Universal Remote Link;Uniform Resource Locator;User Request Language;Uniform Resource Locator;;0;1;Rédigé par Claude - à vérifier
+3268;INFORMATIQUE;Matériel;Quel composant est considéré comme le cerveau d'un ordinateur ?;La carte mère;Le processeur;Le disque dur;L'écran;Le processeur;;0;1;Rédigé par Claude - à vérifier
+3269;INFORMATIQUE;Web;Quel langage sert à mettre en forme l'apparence des pages web ?;Le CSS;Le HTML;Le C++;Le PHP;Le CSS;;0;1;Rédigé par Claude - à vérifier
+3270;INFORMATIQUE;Matériel;Quelle société fabrique les cartes graphiques GeForce ?;Nvidia;Intel;Qualcomm;AMD;Nvidia;;0;1;Rédigé par Claude - à vérifier
+3271;INFORMATIQUE;Web;Quel réseau social de vidéos courtes appartient à ByteDance ?;Twitch;Instagram;Snapchat;TikTok;TikTok;;0;1;Rédigé par Claude - à vérifier
+3272;INFORMATIQUE;Histoire;Qui a conçu l'Apple I avec Steve Jobs ?;Steve Wozniak;Paul Allen;Tim Cook;Bill Gates;Steve Wozniak;;0;1;Rédigé par Claude - à vérifier
+3273;INFORMATIQUE;Histoire;En quelle année le premier iPhone est-il sorti ?;2005;2007;2010;2009;2007;;0;1;Rédigé par Claude - à vérifier
+3274;INFORMATIQUE;Systèmes;Quel est le nom du système d'exploitation mobile d'Apple ?;Tizen;Symbian;iOS;Android;iOS;;0;1;Rédigé par Claude - à vérifier
+3275;INFORMATIQUE;Bases;Comment appelle-t-on une erreur dans un programme informatique ?;Un virus;Un bug;Un cookie;Un pixel;Un bug;;0;1;Rédigé par Claude - à vérifier
+3276;INFORMATIQUE;Sécurité;Que signifie le « S » de HTTPS ?;Server;Site;Secure (sécurisé);Speed;Secure (sécurisé);;0;1;Rédigé par Claude - à vérifier
+3277;INFORMATIQUE;Intelligence artificielle;Comment s'appelle l'assistant d'intelligence artificielle développé par Anthropic ?;Claude;ChatGPT;Gemini;Llama;Claude;;0;1;Rédigé par Claude - à vérifier
+3278;INFORMATIQUE;Intelligence artificielle;Quelle entreprise a créé ChatGPT ?;Google;Meta;OpenAI;Anthropic;OpenAI;;0;1;Rédigé par Claude - à vérifier
+3279;INSOLITE;Animaux;Quel animal est capable de dormir debout ?;Le chien;Le cheval;Le chat;Le lapin;Le cheval;;0;1;Rédigé par Claude - à vérifier
+3280;INSOLITE;Alimentation;Quel aliment ne se périme pratiquement jamais ?;Le pain;Le miel;Le lait;Le riz cuit;Le miel;;0;1;Rédigé par Claude - à vérifier
+3281;INSOLITE;Animaux;Quel mammifère australien pond des œufs ?;L'ornithorynque;Le wombat;Le koala;Le kangourou;L'ornithorynque;;0;1;Rédigé par Claude - à vérifier
+3282;INSOLITE;Astronomie;Quelle planète tourne sur elle-même quasiment couchée sur le côté ?;Neptune;Uranus;Saturne;Mars;Uranus;;0;1;Rédigé par Claude - à vérifier
+3283;INSOLITE;Astronomie;Combien de temps la lumière du Soleil met-elle environ à atteindre la Terre ?;1 heure;8 secondes;8 minutes;1 minute;8 minutes;;0;1;Rédigé par Claude - à vérifier
+3284;INSOLITE;Animaux;De quelle couleur est le sang d'une pieuvre ?;Vert;Bleu;Rouge;Transparent;Bleu;Il contient de l'hémocyanine, à base de cuivre.;0;1;Rédigé par Claude - à vérifier
+3285;INSOLITE;Alimentation;Quel fruit asiatique à l'odeur très forte est surnommé « roi des fruits » ?;Le durian;L'ananas;La mangue;La papaye;Le durian;;0;1;Rédigé par Claude - à vérifier
+3286;INSOLITE;Animaux;Quel animal possède des empreintes digitales presque identiques à celles des humains ?;Le panda;Le koala;Le chien;Le chimpanzé;Le koala;;0;1;Rédigé par Claude - à vérifier
+3287;INSOLITE;Corps humain;Quel est l'os le plus long du corps humain ?;L'humérus;Le péroné;Le tibia;Le fémur;Le fémur;;0;1;Rédigé par Claude - à vérifier
+3288;INSOLITE;Corps humain;Quel est le plus petit os du corps humain ?;Le fémur;Le marteau;L'enclume;L'étrier;L'étrier;;0;1;Rédigé par Claude - à vérifier
+3289;INSOLITE;Animaux;Quel animal a une langue de couleur bleu-noir ?;L'hippopotame;La girafe;Le rhinocéros;Le zèbre;La girafe;;0;1;Rédigé par Claude - à vérifier
+3290;INSOLITE;Sciences;Quel est le seul métal liquide à température ambiante ?;Le zinc;Le plomb;Le fer;Le mercure;Le mercure;;0;1;Rédigé par Claude - à vérifier
+3291;INSOLITE;Géographie;Quel est le seul pays au monde dont le drapeau n'est pas rectangulaire ?;Le Bhoutan;La Suisse;Le Népal;Le Vatican;Le Népal;;0;1;Rédigé par Claude - à vérifier
+3292;INSOLITE;Aviation;De quelle couleur est la « boîte noire » d'un avion ?;Orange;Jaune;Noire;Rouge;Orange;;0;1;Rédigé par Claude - à vérifier
+3293;INSOLITE;Animaux;Quel gros animal est incapable de sauter ?;L'éléphant;La girafe;L'hippopotame;Le rhinocéros;L'éléphant;;0;1;Rédigé par Claude - à vérifier
+3294;INSOLITE;Superstitions;Quel nombre est considéré comme porte-malheur en Occident ?;17;9;7;13;13;;0;1;Rédigé par Claude - à vérifier
+3295;INSOLITE;Botanique;Parmi ces fruits, lequel est botaniquement une baie ?;La framboise;La mûre;La fraise;La banane;La banane;;0;1;Rédigé par Claude - à vérifier
+3296;INSOLITE;Antiquité;Quel savant grec aurait crié « Eurêka ! » dans son bain ?;Euclide;Thalès;Pythagore;Archimède;Archimède;;0;1;Rédigé par Claude - à vérifier
+3297;INSOLITE;Géographie;Quel est le plus petit État du monde ?;Monaco;Nauru;Saint-Marin;Le Vatican;Le Vatican;Il fait environ 0,44 km².;0;1;Rédigé par Claude - à vérifier
+3298;INSOLITE;Géographie;Dans quelle mer flotte-t-on facilement à cause de sa forte salinité ?;La mer Rouge;La mer Baltique;La mer Noire;La mer Morte;La mer Morte;;0;1;Rédigé par Claude - à vérifier
+3299;INSOLITE;Corps humain;Quel est le plus gros organe du corps humain ?;Le cerveau;Les poumons;La peau;Le foie;La peau;;0;1;Rédigé par Claude - à vérifier
+3300;INSOLITE;Phobies;Comment appelle-t-on la peur des araignées ?;La claustrophobie;L'agoraphobie;L'acrophobie;L'arachnophobie;L'arachnophobie;;0;1;Rédigé par Claude - à vérifier
+3301;INSOLITE;Phobies;De quoi a-t-on peur quand on souffre d'acrophobie ?;Des hauteurs;Des espaces clos;Des foules;De l'eau;Des hauteurs;;0;1;Rédigé par Claude - à vérifier
+3302;INSOLITE;Corps humain;Combien de dents de lait compte un enfant ?;24;32;20;28;20;;0;1;Rédigé par Claude - à vérifier
+3303;INSOLITE;Corps humain;Combien d'os compte le squelette d'un adulte ?;226;206;256;186;206;;0;1;Rédigé par Claude - à vérifier
+3304;INSOLITE;Histoire;Quel pays a inventé le papier ?;La Grèce;L'Inde;L'Égypte;La Chine;La Chine;;0;1;Rédigé par Claude - à vérifier
+3305;INSOLITE;Alimentation;Quelle épice est considérée comme la plus chère au monde ?;La vanille;Le safran;La cardamome;La cannelle;Le safran;;0;1;Rédigé par Claude - à vérifier
+3306;INSOLITE;Animaux;Quel oiseau pond le plus gros œuf ?;L'émeu;Le cygne;Le casoar;L'autruche;L'autruche;;0;1;Rédigé par Claude - à vérifier
+3307;INSOLITE;Corps humain;Quel organe produit l'insuline ?;Le rein;Le foie;La rate;Le pancréas;Le pancréas;;0;1;Rédigé par Claude - à vérifier
+3308;INSOLITE;Alimentation;Quelle boisson alcoolisée est fabriquée à partir de l'agave ?;Le rhum;Le whisky;La vodka;La tequila;La tequila;;0;1;Rédigé par Claude - à vérifier
+3309;INSOLITE;Sciences;Qui a inventé la pile électrique en 1800 ?;Alessandro Volta;Thomas Edison;André-Marie Ampère;Nikola Tesla;Alessandro Volta;;0;1;Rédigé par Claude - à vérifier
+3310;INSOLITE;Couleurs;Quelle couleur obtient-on en mélangeant du bleu et du jaune ?;Le marron;L'orange;Le vert;Le violet;Le vert;;0;1;Rédigé par Claude - à vérifier
+3311;INSOLITE;Astronomie;Qu'est-ce qu'une année-lumière ?;Une masse;Une vitesse;Une durée;Une distance;Une distance;;0;1;Rédigé par Claude - à vérifier
+3312;INSOLITE;Géographie;Quel est le plus petit continent par sa superficie ?;L'Amérique du Sud;L'Antarctique;L'Europe;L'Océanie;L'Océanie;;0;1;Rédigé par Claude - à vérifier
+3313;INSOLITE;Mathématiques;Quelle est la valeur de pi arrondie à deux décimales ?;3,41;3,14;3,16;3,12;3,14;;0;1;Rédigé par Claude - à vérifier
+3314;INSOLITE;Langues;Combien de lettres compte l'alphabet français ?;25;24;26;28;26;;0;1;Rédigé par Claude - à vérifier
+3315;INSOLITE;France;Quelle ville est surnommée la « Ville lumière » ?;Paris;Londres;Lyon;Vienne;Paris;;0;1;Rédigé par Claude - à vérifier
