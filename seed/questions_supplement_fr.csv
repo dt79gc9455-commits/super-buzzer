@@ -214,3 +214,504 @@
 3313;INSOLITE;Mathématiques;Quelle est la valeur de pi arrondie à deux décimales ?;3,41;3,14;3,16;3,12;3,14;;0;1;Rédigé par Claude - à vérifier
 3314;INSOLITE;Langues;Combien de lettres compte l'alphabet français ?;25;24;26;28;26;;0;1;Rédigé par Claude - à vérifier
 3315;INSOLITE;France;Quelle ville est surnommée la « Ville lumière » ?;Paris;Londres;Lyon;Vienne;Paris;;0;1;Rédigé par Claude - à vérifier
+3316;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Afghanistan ?;Katmandou;Kabul;Bagdad;Achgabat;Kabul;;0;1;Rédigé par Claude - à vérifier
+3317;GEOGRAPHIE;Capitales;De quel pays Kabul est-elle la capitale ?;Thaïlande;Bangladesh;Ouzbékistan;Afghanistan;Afghanistan;;0;1;Rédigé par Claude - à vérifier
+3318;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Afghanistan ?;Asie;Europe;Océanie;Afrique;Asie;;0;1;Rédigé par Claude - à vérifier
+3319;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Angola ?;Tripoli;Lusaka;Luanda;Bamako;Luanda;;0;1;Rédigé par Claude - à vérifier
+3320;GEOGRAPHIE;Capitales;De quel pays Luanda est-elle la capitale ?;Sierra Leone;Mozambique;Angola;Île Maurice;Angola;;0;1;Rédigé par Claude - à vérifier
+3321;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Angola ?;Afrique;Asie;Europe;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3322;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Albanie ?;Tirana;Londres;Podgorica;Lisbonne;Tirana;;0;1;Rédigé par Claude - à vérifier
+3323;GEOGRAPHIE;Capitales;De quel pays Tirana est-elle la capitale ?;Tchéquie;Bosnie-Herzégovine;Ukraine;Albanie;Albanie;;0;1;Rédigé par Claude - à vérifier
+3324;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Albanie ?;Asie;Afrique;Amérique;Europe;Europe;;0;1;Rédigé par Claude - à vérifier
+3325;GEOGRAPHIE;Capitales;Quelle est la capitale d'Andorre ?;Amsterdam;Andorra la Vella;Sofia;Riga;Andorra la Vella;;0;1;Rédigé par Claude - à vérifier
+3326;GEOGRAPHIE;Capitales;De quel pays Andorra la Vella est-elle la capitale ?;Andorre;Slovénie;Espagne;Luxembourg;Andorre;;0;1;Rédigé par Claude - à vérifier
+3327;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Andorre ?;Afrique;Amérique;Europe;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3328;GEOGRAPHIE;Capitales;Quelle est la capitale des Émirats arabes unis ?;Séoul;Douchanbé;Abu Dhabi;Katmandou;Abu Dhabi;;0;1;Rédigé par Claude - à vérifier
+3329;GEOGRAPHIE;Capitales;De quel pays Abu Dhabi est-elle la capitale ?;Émirats arabes unis;Sri Lanka;Indonésie;Yémen;Émirats arabes unis;;0;1;Rédigé par Claude - à vérifier
+3330;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Émirats arabes unis ?;Asie;Afrique;Océanie;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3331;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Argentine ?;Buenos Aires;Tegucigalpa;Ottawa;Guatemala;Buenos Aires;;0;1;Rédigé par Claude - à vérifier
+3332;GEOGRAPHIE;Capitales;De quel pays Buenos Aires est-elle la capitale ?;Argentine;Canada;Nicaragua;Antigua-et-Barbuda;Argentine;;0;1;Rédigé par Claude - à vérifier
+3333;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Argentine ?;Amérique;Afrique;Océanie;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3334;GEOGRAPHIE;Capitales;Quelle est la capitale d'Antigua-et-Barbuda ?;Quito;Montevideo;Saint John's;Lima;Saint John's;;0;1;Rédigé par Claude - à vérifier
+3335;GEOGRAPHIE;Capitales;De quel pays Saint John's est-elle la capitale ?;Grenade;Surinam;Antigua-et-Barbuda;Mexique;Antigua-et-Barbuda;;0;1;Rédigé par Claude - à vérifier
+3336;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Antigua-et-Barbuda ?;Asie;Océanie;Amérique;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3337;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Australie ?;Canberra;Apia;Port Vila;Wellington;Canberra;;0;1;Rédigé par Claude - à vérifier
+3338;GEOGRAPHIE;Capitales;De quel pays Canberra est-elle la capitale ?;Samoa;Nauru;Tuvalu;Australie;Australie;;0;1;Rédigé par Claude - à vérifier
+3339;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Australie ?;Asie;Océanie;Amérique;Europe;Océanie;;0;1;Rédigé par Claude - à vérifier
+3340;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Autriche ?;Amsterdam;Rome;Vienne;Berlin;Vienne;;0;1;Rédigé par Claude - à vérifier
+3341;GEOGRAPHIE;Capitales;De quel pays Vienne est-elle la capitale ?;Pays-Bas;France;Autriche;Croatie;Autriche;;0;1;Rédigé par Claude - à vérifier
+3342;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Autriche ?;Afrique;Europe;Océanie;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3343;GEOGRAPHIE;Capitales;Quelle est la capitale du Burundi ?;Alger;Niamey;Gitega;Abuja;Gitega;;0;1;Rédigé par Claude - à vérifier
+3344;GEOGRAPHIE;Capitales;De quel pays Gitega est-elle la capitale ?;Burundi;Mali;Libye;Gabon;Burundi;;0;1;Rédigé par Claude - à vérifier
+3345;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Burundi ?;Europe;Afrique;Asie;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3346;GEOGRAPHIE;Capitales;Quelle est la capitale de la Belgique ?;Copenhague;Amsterdam;Bucarest;Bruxelles;Bruxelles;;0;1;Rédigé par Claude - à vérifier
+3347;GEOGRAPHIE;Capitales;De quel pays Bruxelles est-elle la capitale ?;Luxembourg;Macédoine du Nord;Bulgarie;Belgique;Belgique;;0;1;Rédigé par Claude - à vérifier
+3348;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Belgique ?;Amérique;Océanie;Europe;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3349;GEOGRAPHIE;Capitales;Quelle est la capitale du Burkina Faso ?;Tripoli;Harare;Ouagadougou;Khartoum;Ouagadougou;;0;1;Rédigé par Claude - à vérifier
+3350;GEOGRAPHIE;Capitales;De quel pays Ouagadougou est-elle la capitale ?;Tanzanie;Algérie;Ghana;Burkina Faso;Burkina Faso;;0;1;Rédigé par Claude - à vérifier
+3351;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Burkina Faso ?;Océanie;Afrique;Europe;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3352;GEOGRAPHIE;Capitales;Quelle est la capitale du Bangladesh ?;Dacca;Séoul;Oulan-Bator;New Delhi;Dacca;;0;1;Rédigé par Claude - à vérifier
+3353;GEOGRAPHIE;Capitales;De quel pays Dacca est-elle la capitale ?;Bangladesh;Émirats arabes unis;Chine;Afghanistan;Bangladesh;;0;1;Rédigé par Claude - à vérifier
+3354;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bangladesh ?;Océanie;Asie;Afrique;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3355;GEOGRAPHIE;Capitales;De quel pays Sofia est-elle la capitale ?;Lituanie;Italie;Croatie;Bulgarie;Bulgarie;;0;1;Rédigé par Claude - à vérifier
+3356;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bulgarie ?;Amérique;Europe;Afrique;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3357;GEOGRAPHIE;Capitales;Quelle est la capitale de Bahreïn ?;Vientiane;Doha;Manama;Jakarta;Manama;;0;1;Rédigé par Claude - à vérifier
+3358;GEOGRAPHIE;Capitales;De quel pays Manama est-elle la capitale ?;Bhoutan;Turkménistan;Brunei;Bahreïn;Bahreïn;;0;1;Rédigé par Claude - à vérifier
+3359;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bahreïn ?;Asie;Europe;Amérique;Océanie;Asie;;0;1;Rédigé par Claude - à vérifier
+3360;GEOGRAPHIE;Capitales;Quelle est la capitale des Bahamas ?;Quito;Georgetown;Nassau;Mexico;Nassau;;0;1;Rédigé par Claude - à vérifier
+3361;GEOGRAPHIE;Capitales;De quel pays Nassau est-elle la capitale ?;Bahamas;Costa Rica;Nicaragua;République dominicaine;Bahamas;;0;1;Rédigé par Claude - à vérifier
+3362;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bahamas ?;Asie;Europe;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3363;GEOGRAPHIE;Capitales;Quelle est la capitale de la Bosnie-Herzégovine ?;Vilnius;Sarajevo;Amsterdam;Riga;Sarajevo;;0;1;Rédigé par Claude - à vérifier
+3364;GEOGRAPHIE;Capitales;De quel pays Sarajevo est-elle la capitale ?;Liechtenstein;Estonie;Bosnie-Herzégovine;Allemagne;Bosnie-Herzégovine;;0;1;Rédigé par Claude - à vérifier
+3365;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bosnie-Herzégovine ?;Asie;Europe;Afrique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3366;GEOGRAPHIE;Capitales;Quelle est la capitale de la Biélorussie ?;Rome;Vienne;Bratislava;Minsk;Minsk;;0;1;Rédigé par Claude - à vérifier
+3367;GEOGRAPHIE;Capitales;De quel pays Minsk est-elle la capitale ?;Biélorussie;Hongrie;Albanie;Slovaquie;Biélorussie;;0;1;Rédigé par Claude - à vérifier
+3368;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Biélorussie ?;Asie;Océanie;Europe;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3369;GEOGRAPHIE;Capitales;Quelle est la capitale du Belize ?;Belmopan;Washington;Bridgetown;San José;Belmopan;;0;1;Rédigé par Claude - à vérifier
+3370;GEOGRAPHIE;Capitales;De quel pays Belmopan est-elle la capitale ?;Belize;Saint-Vincent-et-les-Grenadines;Dominique;Barbade;Belize;;0;1;Rédigé par Claude - à vérifier
+3371;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Belize ?;Europe;Afrique;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3372;GEOGRAPHIE;Capitales;Quelle est la capitale du Brésil ?;Brasília;Guatemala;Saint John's;Port-d'Espagne;Brasília;;0;1;Rédigé par Claude - à vérifier
+3373;GEOGRAPHIE;Capitales;De quel pays Brasília est-elle la capitale ?;Guatemala;Honduras;Brésil;Argentine;Brésil;;0;1;Rédigé par Claude - à vérifier
+3374;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Brésil ?;Océanie;Amérique;Asie;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3375;GEOGRAPHIE;Capitales;Quelle est la capitale de la Barbade ?;Caracas;Bridgetown;Belmopan;Castries;Bridgetown;;0;1;Rédigé par Claude - à vérifier
+3376;GEOGRAPHIE;Capitales;De quel pays Bridgetown est-elle la capitale ?;Barbade;Chili;Saint-Vincent-et-les-Grenadines;Argentine;Barbade;;0;1;Rédigé par Claude - à vérifier
+3377;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Barbade ?;Europe;Afrique;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3378;GEOGRAPHIE;Capitales;Quelle est la capitale de Brunei ?;Téhéran;Mascate;Bandar Seri Begawan;Dacca;Bandar Seri Begawan;;0;1;Rédigé par Claude - à vérifier
+3379;GEOGRAPHIE;Capitales;De quel pays Bandar Seri Begawan est-elle la capitale ?;Brunei;Cambodge;Turkménistan;Mongolie;Brunei;;0;1;Rédigé par Claude - à vérifier
+3380;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Brunei ?;Océanie;Asie;Europe;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3381;GEOGRAPHIE;Capitales;Quelle est la capitale du Bhoutan ?;Thimphou;Damas;Achgabat;Koweït;Thimphou;;0;1;Rédigé par Claude - à vérifier
+3382;GEOGRAPHIE;Capitales;De quel pays Thimphou est-elle la capitale ?;Bhoutan;Jordanie;Arabie Saoudite;Yémen;Bhoutan;;0;1;Rédigé par Claude - à vérifier
+3383;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Bhoutan ?;Océanie;Amérique;Europe;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3384;GEOGRAPHIE;Capitales;Quelle est la capitale du Botswana ?;Gaborone;Windhoek;Lomé;Monrovia;Gaborone;;0;1;Rédigé par Claude - à vérifier
+3385;GEOGRAPHIE;Capitales;De quel pays Gaborone est-elle la capitale ?;Tchad;Maroc;Rwanda;Botswana;Botswana;;0;1;Rédigé par Claude - à vérifier
+3386;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Botswana ?;Amérique;Afrique;Asie;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3387;GEOGRAPHIE;Capitales;Quelle est la capitale de la République centrafricaine ?;Bangui;Kigali;Moroni;Nairobi;Bangui;;0;1;Rédigé par Claude - à vérifier
+3388;GEOGRAPHIE;Capitales;De quel pays Bangui est-elle la capitale ?;République centrafricaine;Liberia;Niger;Somalie;République centrafricaine;;0;1;Rédigé par Claude - à vérifier
+3389;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : République centrafricaine ?;Océanie;Europe;Asie;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3390;GEOGRAPHIE;Capitales;Quelle est la capitale du Canada ?;Ottawa;Santo Domingo;Belmopan;Saint-Georges;Ottawa;;0;1;Rédigé par Claude - à vérifier
+3391;GEOGRAPHIE;Capitales;De quel pays Ottawa est-elle la capitale ?;Dominique;Guatemala;Canada;Colombie;Canada;;0;1;Rédigé par Claude - à vérifier
+3392;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Canada ?;Océanie;Amérique;Europe;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3393;GEOGRAPHIE;Capitales;Quelle est la capitale de la Suisse ?;Stockholm;Berne;Andorra la Vella;La Valette;Berne;;0;1;Rédigé par Claude - à vérifier
+3394;GEOGRAPHIE;Capitales;De quel pays Berne est-elle la capitale ?;Lettonie;Roumanie;Suisse;Tchéquie;Suisse;;0;1;Rédigé par Claude - à vérifier
+3395;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Suisse ?;Afrique;Asie;Océanie;Europe;Europe;;0;1;Rédigé par Claude - à vérifier
+3396;GEOGRAPHIE;Capitales;Quelle est la capitale du Chili ?;Santiago;Quito;Buenos Aires;San Salvador;Santiago;;0;1;Rédigé par Claude - à vérifier
+3397;GEOGRAPHIE;Capitales;De quel pays Santiago est-elle la capitale ?;Chili;Surinam;Grenade;Honduras;Chili;;0;1;Rédigé par Claude - à vérifier
+3398;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Chili ?;Afrique;Asie;Amérique;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3399;GEOGRAPHIE;Capitales;Quelle est la capitale de la Chine ?;Colombo;Pékin;Kuala Lumpur;Oulan-Bator;Pékin;;0;1;Rédigé par Claude - à vérifier
+3400;GEOGRAPHIE;Capitales;De quel pays Pékin est-elle la capitale ?;Iran;Laos;Chine;Inde;Chine;;0;1;Rédigé par Claude - à vérifier
+3401;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Chine ?;Asie;Afrique;Océanie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3402;GEOGRAPHIE;Capitales;Quelle est la capitale du Cameroun ?;N'Djamena;Abuja;Addis-Abeba;Yaoundé;Yaoundé;;0;1;Rédigé par Claude - à vérifier
+3403;GEOGRAPHIE;Capitales;De quel pays Yaoundé est-elle la capitale ?;Sénégal;Tchad;Cameroun;Zambie;Cameroun;;0;1;Rédigé par Claude - à vérifier
+3404;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Cameroun ?;Afrique;Amérique;Europe;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3405;GEOGRAPHIE;Capitales;Quelle est la capitale de la Colombie ?;Bogotá;Lima;Ottawa;Washington;Bogotá;;0;1;Rédigé par Claude - à vérifier
+3406;GEOGRAPHIE;Capitales;De quel pays Bogotá est-elle la capitale ?;Chili;Colombie;Honduras;Barbade;Colombie;;0;1;Rédigé par Claude - à vérifier
+3407;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Colombie ?;Europe;Asie;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3408;GEOGRAPHIE;Capitales;Quelle est la capitale des Comores ?;Freetown;Accra;Gitega;Moroni;Moroni;;0;1;Rédigé par Claude - à vérifier
+3409;GEOGRAPHIE;Capitales;De quel pays Moroni est-elle la capitale ?;Kenya;Comores;Lesotho;Île Maurice;Comores;;0;1;Rédigé par Claude - à vérifier
+3410;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Comores ?;Océanie;Europe;Afrique;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3411;GEOGRAPHIE;Capitales;Quelle est la capitale des Îles du Cap-Vert ?;Gitega;Kigali;Praia;Antananarivo;Praia;;0;1;Rédigé par Claude - à vérifier
+3412;GEOGRAPHIE;Capitales;De quel pays Praia est-elle la capitale ?;Soudan;Cameroun;Ouganda;Îles du Cap-Vert;Îles du Cap-Vert;;0;1;Rédigé par Claude - à vérifier
+3413;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Îles du Cap-Vert ?;Europe;Océanie;Asie;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3414;GEOGRAPHIE;Capitales;Quelle est la capitale du Costa Rica ?;Paramaribo;San José;Buenos Aires;Bogotá;San José;;0;1;Rédigé par Claude - à vérifier
+3415;GEOGRAPHIE;Capitales;De quel pays San José est-elle la capitale ?;Colombie;Saint-Vincent-et-les-Grenadines;Cuba;Costa Rica;Costa Rica;;0;1;Rédigé par Claude - à vérifier
+3416;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Costa Rica ?;Amérique;Asie;Afrique;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3417;GEOGRAPHIE;Capitales;Quelle est la capitale de Cuba ?;Caracas;Georgetown;Mexico;La Havane;La Havane;;0;1;Rédigé par Claude - à vérifier
+3418;GEOGRAPHIE;Capitales;De quel pays La Havane est-elle la capitale ?;Cuba;Équateur;Guatemala;Canada;Cuba;;0;1;Rédigé par Claude - à vérifier
+3419;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Cuba ?;Europe;Asie;Océanie;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3420;GEOGRAPHIE;Capitales;Quelle est la capitale de la Tchéquie ?;Prague;Stockholm;Minsk;Helsinki;Prague;;0;1;Rédigé par Claude - à vérifier
+3421;GEOGRAPHIE;Capitales;De quel pays Prague est-elle la capitale ?;Islande;Tchéquie;Espagne;Roumanie;Tchéquie;;0;1;Rédigé par Claude - à vérifier
+3422;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tchéquie ?;Amérique;Afrique;Europe;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3423;GEOGRAPHIE;Capitales;De quel pays Berlin est-elle la capitale ?;Moldavie;Suisse;Allemagne;Islande;Allemagne;;0;1;Rédigé par Claude - à vérifier
+3424;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Allemagne ?;Afrique;Asie;Océanie;Europe;Europe;;0;1;Rédigé par Claude - à vérifier
+3425;GEOGRAPHIE;Capitales;Quelle est la capitale de Djibouti ?;Gitega;Alger;Bissau;Djibouti;Djibouti;;0;1;Rédigé par Claude - à vérifier
+3426;GEOGRAPHIE;Capitales;De quel pays Djibouti est-elle la capitale ?;Cameroun;Djibouti;Soudan;Mozambique;Djibouti;;0;1;Rédigé par Claude - à vérifier
+3427;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Djibouti ?;Afrique;Europe;Océanie;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3428;GEOGRAPHIE;Capitales;Quelle est la capitale de la Dominique ?;Bogotá;Saint-Georges;Roseau;Port-d'Espagne;Roseau;;0;1;Rédigé par Claude - à vérifier
+3429;GEOGRAPHIE;Capitales;De quel pays Roseau est-elle la capitale ?;Haïti;Grenade;Jamaïque;Dominique;Dominique;;0;1;Rédigé par Claude - à vérifier
+3430;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Dominique ?;Europe;Amérique;Asie;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3431;GEOGRAPHIE;Capitales;De quel pays Copenhague est-elle la capitale ?;Danemark;Bulgarie;Italie;Hongrie;Danemark;;0;1;Rédigé par Claude - à vérifier
+3432;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Danemark ?;Amérique;Europe;Afrique;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3433;GEOGRAPHIE;Capitales;Quelle est la capitale de la République dominicaine ?;Nassau;Santo Domingo;San Salvador;Brasília;Santo Domingo;;0;1;Rédigé par Claude - à vérifier
+3434;GEOGRAPHIE;Capitales;De quel pays Santo Domingo est-elle la capitale ?;Brésil;Antigua-et-Barbuda;Guatemala;République dominicaine;République dominicaine;;0;1;Rédigé par Claude - à vérifier
+3435;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : République dominicaine ?;Amérique;Europe;Afrique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3436;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Algérie ?;Alger;Kampala;Libreville;Nouakchott;Alger;;0;1;Rédigé par Claude - à vérifier
+3437;GEOGRAPHIE;Capitales;De quel pays Alger est-elle la capitale ?;Algérie;Malawi;Cameroun;Djibouti;Algérie;;0;1;Rédigé par Claude - à vérifier
+3438;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Algérie ?;Océanie;Europe;Amérique;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3439;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Équateur ?;Quito;Buenos Aires;Roseau;Caracas;Quito;;0;1;Rédigé par Claude - à vérifier
+3440;GEOGRAPHIE;Capitales;De quel pays Quito est-elle la capitale ?;Cuba;Uruguay;Équateur;Salvador;Équateur;;0;1;Rédigé par Claude - à vérifier
+3441;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Équateur ?;Afrique;Asie;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3442;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Érythrée ?;Gitega;Asmara;Yaoundé;Dodoma;Asmara;;0;1;Rédigé par Claude - à vérifier
+3443;GEOGRAPHIE;Capitales;De quel pays Asmara est-elle la capitale ?;Tunisie;Maroc;Érythrée;Soudan;Érythrée;;0;1;Rédigé par Claude - à vérifier
+3444;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Érythrée ?;Océanie;Afrique;Asie;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3445;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Espagne ?;Sofia;Varsovie;Zagreb;Madrid;Madrid;;0;1;Rédigé par Claude - à vérifier
+3446;GEOGRAPHIE;Capitales;De quel pays Madrid est-elle la capitale ?;Suède;Espagne;Norvège;Slovénie;Espagne;;0;1;Rédigé par Claude - à vérifier
+3447;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Espagne ?;Amérique;Europe;Océanie;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3448;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Estonie ?;Helsinki;Luxembourg;Sofia;Tallinn;Tallinn;;0;1;Rédigé par Claude - à vérifier
+3449;GEOGRAPHIE;Capitales;De quel pays Tallinn est-elle la capitale ?;Serbie;Suisse;Estonie;Malte;Estonie;;0;1;Rédigé par Claude - à vérifier
+3450;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Estonie ?;Europe;Asie;Afrique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3451;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Éthiopie ?;Kigali;Windhoek;Addis-Abeba;Harare;Addis-Abeba;;0;1;Rédigé par Claude - à vérifier
+3452;GEOGRAPHIE;Capitales;De quel pays Addis-Abeba est-elle la capitale ?;Éthiopie;Kenya;Niger;Île Maurice;Éthiopie;;0;1;Rédigé par Claude - à vérifier
+3453;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Éthiopie ?;Asie;Amérique;Europe;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3454;GEOGRAPHIE;Capitales;De quel pays Helsinki est-elle la capitale ?;Liechtenstein;Autriche;Finlande;Albanie;Finlande;;0;1;Rédigé par Claude - à vérifier
+3455;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Finlande ?;Amérique;Océanie;Europe;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3456;GEOGRAPHIE;Capitales;Quelle est la capitale des Fidji ?;Apia;Wellington;Port Vila;Suva;Suva;;0;1;Rédigé par Claude - à vérifier
+3457;GEOGRAPHIE;Capitales;De quel pays Suva est-elle la capitale ?;Fidji;Australie;Vanuatu;Tuvalu;Fidji;;0;1;Rédigé par Claude - à vérifier
+3458;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Fidji ?;Océanie;Afrique;Asie;Europe;Océanie;;0;1;Rédigé par Claude - à vérifier
+3459;GEOGRAPHIE;Capitales;Quelle est la capitale de la France ?;Bratislava;Riga;Sofia;Paris;Paris;;0;1;Rédigé par Claude - à vérifier
+3460;GEOGRAPHIE;Capitales;De quel pays Paris est-elle la capitale ?;Hongrie;Danemark;France;Roumanie;France;;0;1;Rédigé par Claude - à vérifier
+3461;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : France ?;Océanie;Europe;Asie;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3462;GEOGRAPHIE;Capitales;Quelle est la capitale du Gabon ?;Libreville;Dodoma;Windhoek;Kampala;Libreville;;0;1;Rédigé par Claude - à vérifier
+3463;GEOGRAPHIE;Capitales;De quel pays Libreville est-elle la capitale ?;Cameroun;Burkina Faso;Gabon;Tchad;Gabon;;0;1;Rédigé par Claude - à vérifier
+3464;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Gabon ?;Asie;Europe;Amérique;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3465;GEOGRAPHIE;Capitales;Quelle est la capitale du Royaume-Uni ?;Podgorica;Monaco;Londres;Andorra la Vella;Londres;;0;1;Rédigé par Claude - à vérifier
+3466;GEOGRAPHIE;Capitales;De quel pays Londres est-elle la capitale ?;Monaco;Royaume-Uni;France;Liechtenstein;Royaume-Uni;;0;1;Rédigé par Claude - à vérifier
+3467;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Royaume-Uni ?;Europe;Asie;Amérique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3468;GEOGRAPHIE;Capitales;Quelle est la capitale du Ghana ?;Harare;Accra;Asmara;Maputo;Accra;;0;1;Rédigé par Claude - à vérifier
+3469;GEOGRAPHIE;Capitales;De quel pays Accra est-elle la capitale ?;Érythrée;Ghana;Mali;Burundi;Ghana;;0;1;Rédigé par Claude - à vérifier
+3470;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Ghana ?;Afrique;Océanie;Amérique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3471;GEOGRAPHIE;Capitales;Quelle est la capitale de la Guinée ?;Yaoundé;Tunis;Conakry;Maseru;Conakry;;0;1;Rédigé par Claude - à vérifier
+3472;GEOGRAPHIE;Capitales;De quel pays Conakry est-elle la capitale ?;Guinée;Angola;São Tomé et Príncipe;Guinée équatoriale;Guinée;;0;1;Rédigé par Claude - à vérifier
+3473;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Guinée ?;Océanie;Afrique;Amérique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3474;GEOGRAPHIE;Capitales;Quelle est la capitale de la Gambie ?;Banjul;Harare;Dodoma;Maputo;Banjul;;0;1;Rédigé par Claude - à vérifier
+3475;GEOGRAPHIE;Capitales;De quel pays Banjul est-elle la capitale ?;Togo;Lesotho;Tanzanie;Gambie;Gambie;;0;1;Rédigé par Claude - à vérifier
+3476;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Gambie ?;Asie;Europe;Afrique;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3477;GEOGRAPHIE;Capitales;Quelle est la capitale de la Guinée-Bissau ?;Gaborone;Niamey;Praia;Bissau;Bissau;;0;1;Rédigé par Claude - à vérifier
+3478;GEOGRAPHIE;Capitales;De quel pays Bissau est-elle la capitale ?;Gambie;Tchad;Burundi;Guinée-Bissau;Guinée-Bissau;;0;1;Rédigé par Claude - à vérifier
+3479;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Guinée-Bissau ?;Océanie;Europe;Afrique;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3480;GEOGRAPHIE;Capitales;Quelle est la capitale de la Guinée équatoriale ?;Djibouti;Lusaka;Lilongwe;Malabo;Malabo;;0;1;Rédigé par Claude - à vérifier
+3481;GEOGRAPHIE;Capitales;De quel pays Malabo est-elle la capitale ?;Guinée-Bissau;Ouganda;Guinée équatoriale;Maroc;Guinée équatoriale;;0;1;Rédigé par Claude - à vérifier
+3482;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Guinée équatoriale ?;Asie;Afrique;Amérique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3483;GEOGRAPHIE;Capitales;De quel pays Athènes est-elle la capitale ?;Biélorussie;Espagne;Grèce;Monténégro;Grèce;;0;1;Rédigé par Claude - à vérifier
+3484;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Grèce ?;Océanie;Asie;Europe;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3485;GEOGRAPHIE;Capitales;Quelle est la capitale de la Grenade ?;Washington;Kingstown;Saint John's;Saint-Georges;Saint-Georges;;0;1;Rédigé par Claude - à vérifier
+3486;GEOGRAPHIE;Capitales;De quel pays Saint-Georges est-elle la capitale ?;Canada;Chili;Grenade;Saint-Christophe-et-Niévès;Grenade;;0;1;Rédigé par Claude - à vérifier
+3487;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Grenade ?;Océanie;Asie;Europe;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3488;GEOGRAPHIE;Capitales;Quelle est la capitale du Guatemala ?;Santo Domingo;Castries;Paramaribo;Guatemala;Guatemala;;0;1;Rédigé par Claude - à vérifier
+3489;GEOGRAPHIE;Capitales;De quel pays Guatemala est-elle la capitale ?;Belize;Paraguay;Canada;Guatemala;Guatemala;;0;1;Rédigé par Claude - à vérifier
+3490;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Guatemala ?;Amérique;Océanie;Europe;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3491;GEOGRAPHIE;Capitales;Quelle est la capitale du Guyana ?;Brasília;Belmopan;Mexico;Georgetown;Georgetown;;0;1;Rédigé par Claude - à vérifier
+3492;GEOGRAPHIE;Capitales;De quel pays Georgetown est-elle la capitale ?;Argentine;Honduras;Colombie;Guyana;Guyana;;0;1;Rédigé par Claude - à vérifier
+3493;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Guyana ?;Asie;Amérique;Océanie;Afrique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3494;GEOGRAPHIE;Capitales;Quelle est la capitale du Honduras ?;Saint John's;Santiago;Belmopan;Tegucigalpa;Tegucigalpa;;0;1;Rédigé par Claude - à vérifier
+3495;GEOGRAPHIE;Capitales;De quel pays Tegucigalpa est-elle la capitale ?;Canada;Honduras;Colombie;Surinam;Honduras;;0;1;Rédigé par Claude - à vérifier
+3496;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Honduras ?;Amérique;Afrique;Océanie;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3497;GEOGRAPHIE;Capitales;Quelle est la capitale de la Croatie ?;Riga;Berne;Andorra la Vella;Zagreb;Zagreb;;0;1;Rédigé par Claude - à vérifier
+3498;GEOGRAPHIE;Capitales;De quel pays Zagreb est-elle la capitale ?;Autriche;Bosnie-Herzégovine;Croatie;Bulgarie;Croatie;;0;1;Rédigé par Claude - à vérifier
+3499;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Croatie ?;Europe;Afrique;Asie;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3500;GEOGRAPHIE;Capitales;Quelle est la capitale d'Haïti ?;Port-au-Prince;Kingstown;Caracas;Basseterre;Port-au-Prince;;0;1;Rédigé par Claude - à vérifier
+3501;GEOGRAPHIE;Capitales;De quel pays Port-au-Prince est-elle la capitale ?;Haïti;Jamaïque;Cuba;Brésil;Haïti;;0;1;Rédigé par Claude - à vérifier
+3502;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Haïti ?;Afrique;Océanie;Europe;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3503;GEOGRAPHIE;Capitales;Quelle est la capitale de la Hongrie ?;Budapest;Reykjavik;Madrid;Copenhague;Budapest;;0;1;Rédigé par Claude - à vérifier
+3504;GEOGRAPHIE;Capitales;De quel pays Budapest est-elle la capitale ?;Hongrie;Malte;Andorre;Islande;Hongrie;;0;1;Rédigé par Claude - à vérifier
+3505;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Hongrie ?;Europe;Asie;Océanie;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3506;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Indonésie ?;Malé;Oulan-Bator;Hanoï;Jakarta;Jakarta;;0;1;Rédigé par Claude - à vérifier
+3507;GEOGRAPHIE;Capitales;De quel pays Jakarta est-elle la capitale ?;Indonésie;Philippines;Singapour;Bahreïn;Indonésie;;0;1;Rédigé par Claude - à vérifier
+3508;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Indonésie ?;Europe;Océanie;Asie;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3509;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Inde ?;Manille;Hanoï;Jakarta;New Delhi;New Delhi;;0;1;Rédigé par Claude - à vérifier
+3510;GEOGRAPHIE;Capitales;De quel pays New Delhi est-elle la capitale ?;Corée du Nord;Pakistan;Corée du Sud;Inde;Inde;;0;1;Rédigé par Claude - à vérifier
+3511;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Inde ?;Europe;Océanie;Asie;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3512;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Irlande ?;Berne;Dublin;Copenhague;Budapest;Dublin;;0;1;Rédigé par Claude - à vérifier
+3513;GEOGRAPHIE;Capitales;De quel pays Dublin est-elle la capitale ?;Irlande;Hongrie;Moldavie;Portugal;Irlande;;0;1;Rédigé par Claude - à vérifier
+3514;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Irlande ?;Afrique;Asie;Amérique;Europe;Europe;;0;1;Rédigé par Claude - à vérifier
+3515;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Iran ?;Bichkek;Riyad;Téhéran;Bandar Seri Begawan;Téhéran;;0;1;Rédigé par Claude - à vérifier
+3516;GEOGRAPHIE;Capitales;De quel pays Téhéran est-elle la capitale ?;Iran;Népal;Bangladesh;Chine;Iran;;0;1;Rédigé par Claude - à vérifier
+3517;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Iran ?;Amérique;Océanie;Asie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3518;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Irak ?;Tachkent;New Delhi;Bagdad;Singapour;Bagdad;;0;1;Rédigé par Claude - à vérifier
+3519;GEOGRAPHIE;Capitales;De quel pays Bagdad est-elle la capitale ?;Liban;Irak;Iran;Bhoutan;Irak;;0;1;Rédigé par Claude - à vérifier
+3520;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Irak ?;Afrique;Océanie;Asie;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3521;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Islande ?;Reykjavik;Tallinn;Madrid;Londres;Reykjavik;;0;1;Rédigé par Claude - à vérifier
+3522;GEOGRAPHIE;Capitales;De quel pays Reykjavik est-elle la capitale ?;Royaume-Uni;Islande;Macédoine du Nord;France;Islande;;0;1;Rédigé par Claude - à vérifier
+3523;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Islande ?;Océanie;Afrique;Europe;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3524;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Italie ?;Madrid;Lisbonne;Londres;Rome;Rome;;0;1;Rédigé par Claude - à vérifier
+3525;GEOGRAPHIE;Capitales;De quel pays Rome est-elle la capitale ?;Hongrie;Finlande;Royaume-Uni;Italie;Italie;;0;1;Rédigé par Claude - à vérifier
+3526;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Italie ?;Europe;Afrique;Asie;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3527;GEOGRAPHIE;Capitales;Quelle est la capitale de la Jamaïque ?;La Havane;Santiago;Kingston;Castries;Kingston;;0;1;Rédigé par Claude - à vérifier
+3528;GEOGRAPHIE;Capitales;De quel pays Kingston est-elle la capitale ?;Jamaïque;Surinam;Barbade;Saint-Christophe-et-Niévès;Jamaïque;;0;1;Rédigé par Claude - à vérifier
+3529;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Jamaïque ?;Asie;Océanie;Europe;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3530;GEOGRAPHIE;Capitales;Quelle est la capitale de la Jordanie ?;Douchanbé;Amman;Pyongyang;Doha;Amman;;0;1;Rédigé par Claude - à vérifier
+3531;GEOGRAPHIE;Capitales;De quel pays Amman est-elle la capitale ?;Kirghizistan;Thaïlande;Birmanie;Jordanie;Jordanie;;0;1;Rédigé par Claude - à vérifier
+3532;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Jordanie ?;Asie;Amérique;Afrique;Océanie;Asie;;0;1;Rédigé par Claude - à vérifier
+3533;GEOGRAPHIE;Capitales;Quelle est la capitale du Japon ?;Abu Dhabi;Tokyo;Kabul;Manille;Tokyo;;0;1;Rédigé par Claude - à vérifier
+3534;GEOGRAPHIE;Capitales;De quel pays Tokyo est-elle la capitale ?;Tadjikistan;Corée du Nord;Singapour;Japon;Japon;;0;1;Rédigé par Claude - à vérifier
+3535;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Japon ?;Afrique;Europe;Océanie;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3536;GEOGRAPHIE;Capitales;Quelle est la capitale du Kenya ?;Dodoma;Niamey;Nairobi;Tunis;Nairobi;;0;1;Rédigé par Claude - à vérifier
+3537;GEOGRAPHIE;Capitales;De quel pays Nairobi est-elle la capitale ?;Tanzanie;Kenya;Mali;Niger;Kenya;;0;1;Rédigé par Claude - à vérifier
+3538;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Kenya ?;Europe;Asie;Océanie;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3539;GEOGRAPHIE;Capitales;Quelle est la capitale du Kirghizistan ?;Singapour;Riyad;Bichkek;Achgabat;Bichkek;;0;1;Rédigé par Claude - à vérifier
+3540;GEOGRAPHIE;Capitales;De quel pays Bichkek est-elle la capitale ?;Malaisie;Kirghizistan;Birmanie;Afghanistan;Kirghizistan;;0;1;Rédigé par Claude - à vérifier
+3541;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Kirghizistan ?;Océanie;Europe;Afrique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3542;GEOGRAPHIE;Capitales;Quelle est la capitale du Cambodge ?;Singapour;Mascate;Phnom Penh;Islamabad;Phnom Penh;;0;1;Rédigé par Claude - à vérifier
+3543;GEOGRAPHIE;Capitales;De quel pays Phnom Penh est-elle la capitale ?;Cambodge;Viêt Nam;Yémen;Irak;Cambodge;;0;1;Rédigé par Claude - à vérifier
+3544;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Cambodge ?;Amérique;Afrique;Europe;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3545;GEOGRAPHIE;Capitales;Quelle est la capitale de Saint-Christophe-et-Niévès ?;San Salvador;Asunción;Basseterre;San José;Basseterre;;0;1;Rédigé par Claude - à vérifier
+3546;GEOGRAPHIE;Capitales;De quel pays Basseterre est-elle la capitale ?;Dominique;Jamaïque;Costa Rica;Saint-Christophe-et-Niévès;Saint-Christophe-et-Niévès;;0;1;Rédigé par Claude - à vérifier
+3547;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Saint-Christophe-et-Niévès ?;Amérique;Europe;Asie;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3548;GEOGRAPHIE;Capitales;Quelle est la capitale de la Corée du Sud ?;Kabul;Phnom Penh;Séoul;Achgabat;Séoul;;0;1;Rédigé par Claude - à vérifier
+3549;GEOGRAPHIE;Capitales;De quel pays Séoul est-elle la capitale ?;Bhoutan;Afghanistan;Viêt Nam;Corée du Sud;Corée du Sud;;0;1;Rédigé par Claude - à vérifier
+3550;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Corée du Sud ?;Asie;Océanie;Europe;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3551;GEOGRAPHIE;Capitales;Quelle est la capitale du Koweït ?;Hanoï;Manama;Pékin;Koweït;Koweït;;0;1;Rédigé par Claude - à vérifier
+3552;GEOGRAPHIE;Capitales;De quel pays Koweït est-elle la capitale ?;Koweït;Cambodge;Jordanie;Tadjikistan;Koweït;;0;1;Rédigé par Claude - à vérifier
+3553;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Koweït ?;Océanie;Amérique;Afrique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3554;GEOGRAPHIE;Capitales;Quelle est la capitale du Laos ?;Islamabad;Kuala Lumpur;Vientiane;Pyongyang;Vientiane;;0;1;Rédigé par Claude - à vérifier
+3555;GEOGRAPHIE;Capitales;De quel pays Vientiane est-elle la capitale ?;Irak;Koweït;Laos;Birmanie;Laos;;0;1;Rédigé par Claude - à vérifier
+3556;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Laos ?;Asie;Amérique;Europe;Océanie;Asie;;0;1;Rédigé par Claude - à vérifier
+3557;GEOGRAPHIE;Capitales;Quelle est la capitale du Liban ?;Kabul;Tokyo;Beyrouth;Islamabad;Beyrouth;;0;1;Rédigé par Claude - à vérifier
+3558;GEOGRAPHIE;Capitales;De quel pays Beyrouth est-elle la capitale ?;Pakistan;Liban;Corée du Sud;Yémen;Liban;;0;1;Rédigé par Claude - à vérifier
+3559;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Liban ?;Afrique;Asie;Europe;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3560;GEOGRAPHIE;Capitales;Quelle est la capitale du Liberia ?;Antananarivo;Mogadiscio;Yaoundé;Monrovia;Monrovia;;0;1;Rédigé par Claude - à vérifier
+3561;GEOGRAPHIE;Capitales;De quel pays Monrovia est-elle la capitale ?;Liberia;Île Maurice;Éthiopie;Gambie;Liberia;;0;1;Rédigé par Claude - à vérifier
+3562;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Liberia ?;Afrique;Asie;Europe;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3563;GEOGRAPHIE;Capitales;Quelle est la capitale de la Libye ?;Lomé;Tripoli;Alger;Kampala;Tripoli;;0;1;Rédigé par Claude - à vérifier
+3564;GEOGRAPHIE;Capitales;De quel pays Tripoli est-elle la capitale ?;Libye;Nigéria;Sénégal;Îles du Cap-Vert;Libye;;0;1;Rédigé par Claude - à vérifier
+3565;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Libye ?;Asie;Afrique;Amérique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3566;GEOGRAPHIE;Capitales;Quelle est la capitale de Sainte-Lucie ?;La Havane;Castries;San Salvador;Roseau;Castries;;0;1;Rédigé par Claude - à vérifier
+3567;GEOGRAPHIE;Capitales;De quel pays Castries est-elle la capitale ?;Sainte-Lucie;Barbade;Guyana;Trinité-et-Tobago;Sainte-Lucie;;0;1;Rédigé par Claude - à vérifier
+3568;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Sainte-Lucie ?;Afrique;Europe;Asie;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3569;GEOGRAPHIE;Capitales;Quelle est la capitale du Liechtenstein ?;Monaco;Tirana;Vaduz;Prague;Vaduz;;0;1;Rédigé par Claude - à vérifier
+3570;GEOGRAPHIE;Capitales;De quel pays Vaduz est-elle la capitale ?;Finlande;Liechtenstein;Albanie;Suisse;Liechtenstein;;0;1;Rédigé par Claude - à vérifier
+3571;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Liechtenstein ?;Afrique;Europe;Amérique;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3572;GEOGRAPHIE;Capitales;Quelle est la capitale du Sri Lanka ?;Colombo;Abu Dhabi;Hanoï;Kabul;Colombo;;0;1;Rédigé par Claude - à vérifier
+3573;GEOGRAPHIE;Capitales;De quel pays Colombo est-elle la capitale ?;Jordanie;Indonésie;Sri Lanka;Syrie;Sri Lanka;;0;1;Rédigé par Claude - à vérifier
+3574;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Sri Lanka ?;Afrique;Océanie;Amérique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3575;GEOGRAPHIE;Capitales;Quelle est la capitale du Lesotho ?;Dakar;Asmara;Maseru;Yaoundé;Maseru;;0;1;Rédigé par Claude - à vérifier
+3576;GEOGRAPHIE;Capitales;De quel pays Maseru est-elle la capitale ?;Gabon;Lesotho;Rwanda;Madagascar;Lesotho;;0;1;Rédigé par Claude - à vérifier
+3577;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Lesotho ?;Afrique;Europe;Océanie;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3578;GEOGRAPHIE;Capitales;Quelle est la capitale de la Lituanie ?;Vilnius;Kiev;Vienne;Tirana;Vilnius;;0;1;Rédigé par Claude - à vérifier
+3579;GEOGRAPHIE;Capitales;De quel pays Vilnius est-elle la capitale ?;Lettonie;Serbie;Suisse;Lituanie;Lituanie;;0;1;Rédigé par Claude - à vérifier
+3580;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Lituanie ?;Amérique;Océanie;Afrique;Europe;Europe;;0;1;Rédigé par Claude - à vérifier
+3581;GEOGRAPHIE;Capitales;De quel pays Luxembourg est-elle la capitale ?;Luxembourg;Ukraine;Royaume-Uni;Monténégro;Luxembourg;;0;1;Rédigé par Claude - à vérifier
+3582;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Luxembourg ?;Océanie;Europe;Afrique;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3583;GEOGRAPHIE;Capitales;Quelle est la capitale de la Lettonie ?;Riga;Budapest;Londres;Bucarest;Riga;;0;1;Rédigé par Claude - à vérifier
+3584;GEOGRAPHIE;Capitales;De quel pays Riga est-elle la capitale ?;Hongrie;Luxembourg;Lettonie;Monténégro;Lettonie;;0;1;Rédigé par Claude - à vérifier
+3585;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Lettonie ?;Europe;Amérique;Afrique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3586;GEOGRAPHIE;Capitales;Quelle est la capitale du Maroc ?;Gaborone;Lusaka;Rabat;Port Louis;Rabat;;0;1;Rédigé par Claude - à vérifier
+3587;GEOGRAPHIE;Capitales;De quel pays Rabat est-elle la capitale ?;Maroc;Rwanda;Mauritanie;Guinée;Maroc;;0;1;Rédigé par Claude - à vérifier
+3588;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Maroc ?;Asie;Europe;Océanie;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3589;GEOGRAPHIE;Capitales;Quelle est la capitale de Monaco ?;Helsinki;Lisbonne;Monaco;Vienne;Monaco;;0;1;Rédigé par Claude - à vérifier
+3590;GEOGRAPHIE;Capitales;De quel pays Monaco est-elle la capitale ?;Ukraine;Espagne;Monaco;Bulgarie;Monaco;;0;1;Rédigé par Claude - à vérifier
+3591;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Monaco ?;Océanie;Asie;Europe;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3592;GEOGRAPHIE;Capitales;Quelle est la capitale de la Moldavie ?;Bratislava;Vaduz;Chișinău;Londres;Chișinău;;0;1;Rédigé par Claude - à vérifier
+3593;GEOGRAPHIE;Capitales;De quel pays Chișinău est-elle la capitale ?;Serbie;Moldavie;Pays-Bas;Liechtenstein;Moldavie;;0;1;Rédigé par Claude - à vérifier
+3594;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Moldavie ?;Asie;Afrique;Europe;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3595;GEOGRAPHIE;Capitales;Quelle est la capitale de Madagascar ?;Addis-Abeba;Antananarivo;São Tomé;Dodoma;Antananarivo;;0;1;Rédigé par Claude - à vérifier
+3596;GEOGRAPHIE;Capitales;De quel pays Antananarivo est-elle la capitale ?;Lesotho;São Tomé et Príncipe;Madagascar;Somalie;Madagascar;;0;1;Rédigé par Claude - à vérifier
+3597;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Madagascar ?;Amérique;Afrique;Océanie;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3598;GEOGRAPHIE;Capitales;Quelle est la capitale des Maldives ?;Malé;Manille;Pékin;Kabul;Malé;;0;1;Rédigé par Claude - à vérifier
+3599;GEOGRAPHIE;Capitales;De quel pays Malé est-elle la capitale ?;Chine;Yémen;Maldives;Émirats arabes unis;Maldives;;0;1;Rédigé par Claude - à vérifier
+3600;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Maldives ?;Amérique;Asie;Europe;Afrique;Asie;;0;1;Rédigé par Claude - à vérifier
+3601;GEOGRAPHIE;Capitales;Quelle est la capitale du Mexique ?;Mexico;Port-au-Prince;Brasília;Georgetown;Mexico;;0;1;Rédigé par Claude - à vérifier
+3602;GEOGRAPHIE;Capitales;De quel pays Mexico est-elle la capitale ?;Mexique;Équateur;Jamaïque;Haïti;Mexique;;0;1;Rédigé par Claude - à vérifier
+3603;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Mexique ?;Océanie;Afrique;Amérique;Asie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3604;GEOGRAPHIE;Capitales;Quelle est la capitale des Îles Marshall ?;Funafuti;Majuro;Yaren;Honiara;Majuro;;0;1;Rédigé par Claude - à vérifier
+3605;GEOGRAPHIE;Capitales;De quel pays Majuro est-elle la capitale ?;Australie;Îles Marshall;Tuvalu;Îles Salomon;Îles Marshall;;0;1;Rédigé par Claude - à vérifier
+3606;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Îles Marshall ?;Asie;Afrique;Amérique;Océanie;Océanie;;0;1;Rédigé par Claude - à vérifier
+3607;GEOGRAPHIE;Capitales;Quelle est la capitale de la Macédoine du Nord ?;Skopje;Minsk;Londres;Vienne;Skopje;;0;1;Rédigé par Claude - à vérifier
+3608;GEOGRAPHIE;Capitales;De quel pays Skopje est-elle la capitale ?;Italie;Macédoine du Nord;Portugal;Bosnie-Herzégovine;Macédoine du Nord;;0;1;Rédigé par Claude - à vérifier
+3609;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Macédoine du Nord ?;Europe;Asie;Océanie;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3610;GEOGRAPHIE;Capitales;Quelle est la capitale du Mali ?;Maputo;Gitega;Nouakchott;Bamako;Bamako;;0;1;Rédigé par Claude - à vérifier
+3611;GEOGRAPHIE;Capitales;De quel pays Bamako est-elle la capitale ?;Mali;Gabon;Burkina Faso;Zambie;Mali;;0;1;Rédigé par Claude - à vérifier
+3612;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Mali ?;Asie;Afrique;Europe;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3613;GEOGRAPHIE;Capitales;Quelle est la capitale de Malte ?;Monaco;Oslo;La Valette;Berne;La Valette;;0;1;Rédigé par Claude - à vérifier
+3614;GEOGRAPHIE;Capitales;De quel pays La Valette est-elle la capitale ?;Royaume-Uni;Irlande;Malte;Liechtenstein;Malte;;0;1;Rédigé par Claude - à vérifier
+3615;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Malte ?;Amérique;Afrique;Europe;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3616;GEOGRAPHIE;Capitales;Quelle est la capitale de la Birmanie ?;Achgabat;Naypyidaw;Tokyo;Manama;Naypyidaw;;0;1;Rédigé par Claude - à vérifier
+3617;GEOGRAPHIE;Capitales;De quel pays Naypyidaw est-elle la capitale ?;Inde;Birmanie;Kirghizistan;Iran;Birmanie;;0;1;Rédigé par Claude - à vérifier
+3618;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Birmanie ?;Océanie;Europe;Afrique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3619;GEOGRAPHIE;Capitales;Quelle est la capitale du Monténégro ?;Budapest;Berne;Podgorica;Madrid;Podgorica;;0;1;Rédigé par Claude - à vérifier
+3620;GEOGRAPHIE;Capitales;De quel pays Podgorica est-elle la capitale ?;Estonie;France;Italie;Monténégro;Monténégro;;0;1;Rédigé par Claude - à vérifier
+3621;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Monténégro ?;Asie;Afrique;Europe;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3622;GEOGRAPHIE;Capitales;Quelle est la capitale de la Mongolie ?;Oulan-Bator;Tachkent;Mascate;Douchanbé;Oulan-Bator;;0;1;Rédigé par Claude - à vérifier
+3623;GEOGRAPHIE;Capitales;De quel pays Oulan-Bator est-elle la capitale ?;Oman;Bangladesh;Turkménistan;Mongolie;Mongolie;;0;1;Rédigé par Claude - à vérifier
+3624;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Mongolie ?;Europe;Océanie;Amérique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3625;GEOGRAPHIE;Capitales;Quelle est la capitale du Mozambique ?;Maputo;Khartoum;Harare;Ouagadougou;Maputo;;0;1;Rédigé par Claude - à vérifier
+3626;GEOGRAPHIE;Capitales;De quel pays Maputo est-elle la capitale ?;Éthiopie;Madagascar;Niger;Mozambique;Mozambique;;0;1;Rédigé par Claude - à vérifier
+3627;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Mozambique ?;Afrique;Océanie;Amérique;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3628;GEOGRAPHIE;Capitales;Quelle est la capitale de la Mauritanie ?;Rabat;Nouakchott;Ouagadougou;Dakar;Nouakchott;;0;1;Rédigé par Claude - à vérifier
+3629;GEOGRAPHIE;Capitales;De quel pays Nouakchott est-elle la capitale ?;Érythrée;Sénégal;Mauritanie;Maroc;Mauritanie;;0;1;Rédigé par Claude - à vérifier
+3630;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Mauritanie ?;Amérique;Afrique;Europe;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3631;GEOGRAPHIE;Capitales;Quelle est la capitale de l'île Maurice ?;Port Louis;Ouagadougou;Djibouti;Monrovia;Port Louis;;0;1;Rédigé par Claude - à vérifier
+3632;GEOGRAPHIE;Capitales;De quel pays Port Louis est-elle la capitale ?;Botswana;Mauritanie;Mozambique;Île Maurice;Île Maurice;;0;1;Rédigé par Claude - à vérifier
+3633;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Île Maurice ?;Amérique;Asie;Afrique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3634;GEOGRAPHIE;Capitales;Quelle est la capitale du Malawi ?;Kampala;Maseru;Lilongwe;Gitega;Lilongwe;;0;1;Rédigé par Claude - à vérifier
+3635;GEOGRAPHIE;Capitales;De quel pays Lilongwe est-elle la capitale ?;Malawi;Mauritanie;Guinée-Bissau;Ouganda;Malawi;;0;1;Rédigé par Claude - à vérifier
+3636;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Malawi ?;Afrique;Océanie;Europe;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3637;GEOGRAPHIE;Capitales;Quelle est la capitale de la Malaisie ?;Pyongyang;Kuala Lumpur;Malé;Amman;Kuala Lumpur;;0;1;Rédigé par Claude - à vérifier
+3638;GEOGRAPHIE;Capitales;De quel pays Kuala Lumpur est-elle la capitale ?;Ouzbékistan;Jordanie;Malaisie;Iran;Malaisie;;0;1;Rédigé par Claude - à vérifier
+3639;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Malaisie ?;Afrique;Océanie;Europe;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3640;GEOGRAPHIE;Capitales;Quelle est la capitale de la Namibie ?;Abuja;Khartoum;Nouakchott;Windhoek;Windhoek;;0;1;Rédigé par Claude - à vérifier
+3641;GEOGRAPHIE;Capitales;De quel pays Windhoek est-elle la capitale ?;Namibie;Niger;Libye;Guinée-Bissau;Namibie;;0;1;Rédigé par Claude - à vérifier
+3642;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Namibie ?;Amérique;Afrique;Asie;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3643;GEOGRAPHIE;Capitales;Quelle est la capitale du Niger ?;Niamey;Lusaka;Malabo;Dodoma;Niamey;;0;1;Rédigé par Claude - à vérifier
+3644;GEOGRAPHIE;Capitales;De quel pays Niamey est-elle la capitale ?;Mozambique;Ouganda;Éthiopie;Niger;Niger;;0;1;Rédigé par Claude - à vérifier
+3645;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Niger ?;Océanie;Asie;Afrique;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3646;GEOGRAPHIE;Capitales;Quelle est la capitale du Nigéria ?;Abuja;Yaoundé;Rabat;Malabo;Abuja;;0;1;Rédigé par Claude - à vérifier
+3647;GEOGRAPHIE;Capitales;De quel pays Abuja est-elle la capitale ?;Niger;Nigéria;Mozambique;Somalie;Nigéria;;0;1;Rédigé par Claude - à vérifier
+3648;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Nigéria ?;Afrique;Asie;Océanie;Amérique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3649;GEOGRAPHIE;Capitales;Quelle est la capitale du Nicaragua ?;Managua;Asunción;Washington;Bogotá;Managua;;0;1;Rédigé par Claude - à vérifier
+3650;GEOGRAPHIE;Capitales;De quel pays Managua est-elle la capitale ?;Costa Rica;Cuba;Surinam;Nicaragua;Nicaragua;;0;1;Rédigé par Claude - à vérifier
+3651;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Nicaragua ?;Océanie;Afrique;Europe;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3652;GEOGRAPHIE;Capitales;Quelle est la capitale des Pays-Bas ?;Monaco;Amsterdam;Kiev;Sofia;Amsterdam;;0;1;Rédigé par Claude - à vérifier
+3653;GEOGRAPHIE;Capitales;De quel pays Amsterdam est-elle la capitale ?;Luxembourg;Royaume-Uni;Suisse;Pays-Bas;Pays-Bas;;0;1;Rédigé par Claude - à vérifier
+3654;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Pays-Bas ?;Europe;Océanie;Amérique;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3655;GEOGRAPHIE;Capitales;Quelle est la capitale de la Norvège ?;Oslo;Luxembourg;Budapest;Paris;Oslo;;0;1;Rédigé par Claude - à vérifier
+3656;GEOGRAPHIE;Capitales;De quel pays Oslo est-elle la capitale ?;Irlande;Norvège;Albanie;Finlande;Norvège;;0;1;Rédigé par Claude - à vérifier
+3657;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Norvège ?;Europe;Amérique;Océanie;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3658;GEOGRAPHIE;Capitales;Quelle est la capitale du Népal ?;Malé;Katmandou;Mascate;Tokyo;Katmandou;;0;1;Rédigé par Claude - à vérifier
+3659;GEOGRAPHIE;Capitales;De quel pays Katmandou est-elle la capitale ?;Émirats arabes unis;Maldives;Laos;Népal;Népal;;0;1;Rédigé par Claude - à vérifier
+3660;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Népal ?;Amérique;Asie;Europe;Afrique;Asie;;0;1;Rédigé par Claude - à vérifier
+3661;GEOGRAPHIE;Capitales;Quelle est la capitale de Nauru ?;Wellington;Suva;Nuku'alofa;Yaren;Yaren;;0;1;Rédigé par Claude - à vérifier
+3662;GEOGRAPHIE;Capitales;De quel pays Yaren est-elle la capitale ?;Tonga;Vanuatu;Fidji;Nauru;Nauru;;0;1;Rédigé par Claude - à vérifier
+3663;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Nauru ?;Océanie;Afrique;Amérique;Europe;Océanie;;0;1;Rédigé par Claude - à vérifier
+3664;GEOGRAPHIE;Capitales;De quel pays Wellington est-elle la capitale ?;Tuvalu;Nouvelle-Zélande;Australie;Nauru;Nouvelle-Zélande;;0;1;Rédigé par Claude - à vérifier
+3665;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Nouvelle-Zélande ?;Océanie;Amérique;Europe;Afrique;Océanie;;0;1;Rédigé par Claude - à vérifier
+3666;GEOGRAPHIE;Capitales;Quelle est la capitale d'Oman ?;Mascate;Pékin;Oulan-Bator;Naypyidaw;Mascate;;0;1;Rédigé par Claude - à vérifier
+3667;GEOGRAPHIE;Capitales;De quel pays Mascate est-elle la capitale ?;Afghanistan;Viêt Nam;Bangladesh;Oman;Oman;;0;1;Rédigé par Claude - à vérifier
+3668;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Oman ?;Asie;Afrique;Amérique;Océanie;Asie;;0;1;Rédigé par Claude - à vérifier
+3669;GEOGRAPHIE;Capitales;Quelle est la capitale du Pakistan ?;Dacca;Abu Dhabi;Islamabad;Riyad;Islamabad;;0;1;Rédigé par Claude - à vérifier
+3670;GEOGRAPHIE;Capitales;De quel pays Islamabad est-elle la capitale ?;Chine;Indonésie;Koweït;Pakistan;Pakistan;;0;1;Rédigé par Claude - à vérifier
+3671;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Pakistan ?;Asie;Europe;Océanie;Afrique;Asie;;0;1;Rédigé par Claude - à vérifier
+3672;GEOGRAPHIE;Capitales;Quelle est la capitale du Panama ?;Basseterre;Managua;Paramaribo;Panama;Panama;;0;1;Rédigé par Claude - à vérifier
+3673;GEOGRAPHIE;Capitales;De quel pays Panama est-elle la capitale ?;Belize;Barbade;Panama;Saint-Christophe-et-Niévès;Panama;;0;1;Rédigé par Claude - à vérifier
+3674;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Panama ?;Asie;Afrique;Amérique;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3675;GEOGRAPHIE;Capitales;Quelle est la capitale du Pérou ?;La Havane;Georgetown;Lima;Washington;Lima;;0;1;Rédigé par Claude - à vérifier
+3676;GEOGRAPHIE;Capitales;De quel pays Lima est-elle la capitale ?;Pérou;Mexique;Surinam;Trinité-et-Tobago;Pérou;;0;1;Rédigé par Claude - à vérifier
+3677;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Pérou ?;Asie;Afrique;Océanie;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3678;GEOGRAPHIE;Capitales;Quelle est la capitale des Philippines ?;Phnom Penh;Manille;Abu Dhabi;Koweït;Manille;;0;1;Rédigé par Claude - à vérifier
+3679;GEOGRAPHIE;Capitales;De quel pays Manille est-elle la capitale ?;Chine;Philippines;Kirghizistan;Brunei;Philippines;;0;1;Rédigé par Claude - à vérifier
+3680;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Philippines ?;Océanie;Asie;Afrique;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3681;GEOGRAPHIE;Capitales;Quelle est la capitale de la Papouasie-Nouvelle-Guinée ?;Majuro;Honiara;Port Vila;Port Moresby;Port Moresby;;0;1;Rédigé par Claude - à vérifier
+3682;GEOGRAPHIE;Capitales;De quel pays Port Moresby est-elle la capitale ?;Fidji;Papouasie-Nouvelle-Guinée;Vanuatu;Samoa;Papouasie-Nouvelle-Guinée;;0;1;Rédigé par Claude - à vérifier
+3683;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Papouasie-Nouvelle-Guinée ?;Océanie;Afrique;Asie;Amérique;Océanie;;0;1;Rédigé par Claude - à vérifier
+3684;GEOGRAPHIE;Capitales;Quelle est la capitale de la Pologne ?;Amsterdam;Varsovie;Lisbonne;Londres;Varsovie;;0;1;Rédigé par Claude - à vérifier
+3685;GEOGRAPHIE;Capitales;De quel pays Varsovie est-elle la capitale ?;Liechtenstein;Albanie;Norvège;Pologne;Pologne;;0;1;Rédigé par Claude - à vérifier
+3686;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Pologne ?;Europe;Amérique;Océanie;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3687;GEOGRAPHIE;Capitales;Quelle est la capitale de la Corée du Nord ?;Bangkok;Pyongyang;Bandar Seri Begawan;Bichkek;Pyongyang;;0;1;Rédigé par Claude - à vérifier
+3688;GEOGRAPHIE;Capitales;De quel pays Pyongyang est-elle la capitale ?;Jordanie;Corée du Nord;Indonésie;Émirats arabes unis;Corée du Nord;;0;1;Rédigé par Claude - à vérifier
+3689;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Corée du Nord ?;Asie;Amérique;Afrique;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3690;GEOGRAPHIE;Capitales;De quel pays Lisbonne est-elle la capitale ?;Moldavie;Portugal;Royaume-Uni;Allemagne;Portugal;;0;1;Rédigé par Claude - à vérifier
+3691;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Portugal ?;Amérique;Europe;Afrique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3692;GEOGRAPHIE;Capitales;Quelle est la capitale du Paraguay ?;Port-au-Prince;Panama;Quito;Asunción;Asunción;;0;1;Rédigé par Claude - à vérifier
+3693;GEOGRAPHIE;Capitales;De quel pays Asunción est-elle la capitale ?;Antigua-et-Barbuda;Chili;Paraguay;États-Unis;Paraguay;;0;1;Rédigé par Claude - à vérifier
+3694;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Paraguay ?;Asie;Amérique;Afrique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3695;GEOGRAPHIE;Capitales;Quelle est la capitale du Qatar ?;Doha;Mascate;Pyongyang;Riyad;Doha;;0;1;Rédigé par Claude - à vérifier
+3696;GEOGRAPHIE;Capitales;De quel pays Doha est-elle la capitale ?;Bhoutan;Afghanistan;Oman;Qatar;Qatar;;0;1;Rédigé par Claude - à vérifier
+3697;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Qatar ?;Océanie;Amérique;Asie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3698;GEOGRAPHIE;Capitales;De quel pays Bucarest est-elle la capitale ?;Monaco;Lituanie;Andorre;Roumanie;Roumanie;;0;1;Rédigé par Claude - à vérifier
+3699;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Roumanie ?;Amérique;Afrique;Europe;Asie;Europe;;0;1;Rédigé par Claude - à vérifier
+3700;GEOGRAPHIE;Capitales;Quelle est la capitale du Rwanda ?;Gaborone;Maseru;Yaoundé;Kigali;Kigali;;0;1;Rédigé par Claude - à vérifier
+3701;GEOGRAPHIE;Capitales;De quel pays Kigali est-elle la capitale ?;Île Maurice;Guinée-Bissau;Niger;Rwanda;Rwanda;;0;1;Rédigé par Claude - à vérifier
+3702;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Rwanda ?;Afrique;Amérique;Asie;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3703;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Arabie saoudite ?;Douchanbé;Bandar Seri Begawan;Pékin;Riyad;Riyad;;0;1;Rédigé par Claude - à vérifier
+3704;GEOGRAPHIE;Capitales;De quel pays Riyad est-elle la capitale ?;Viêt Nam;Arabie Saoudite;Corée du Nord;Bangladesh;Arabie Saoudite;;0;1;Rédigé par Claude - à vérifier
+3705;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Arabie Saoudite ?;Asie;Afrique;Océanie;Amérique;Asie;;0;1;Rédigé par Claude - à vérifier
+3706;GEOGRAPHIE;Capitales;Quelle est la capitale du Soudan ?;Port Louis;Lilongwe;Bissau;Khartoum;Khartoum;;0;1;Rédigé par Claude - à vérifier
+3707;GEOGRAPHIE;Capitales;De quel pays Khartoum est-elle la capitale ?;Soudan;Sénégal;Cameroun;Togo;Soudan;;0;1;Rédigé par Claude - à vérifier
+3708;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Soudan ?;Océanie;Afrique;Europe;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3709;GEOGRAPHIE;Capitales;Quelle est la capitale du Sénégal ?;Addis-Abeba;Dakar;Freetown;Djibouti;Dakar;;0;1;Rédigé par Claude - à vérifier
+3710;GEOGRAPHIE;Capitales;De quel pays Dakar est-elle la capitale ?;Sénégal;Maroc;Nigéria;Guinée-Bissau;Sénégal;;0;1;Rédigé par Claude - à vérifier
+3711;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Sénégal ?;Océanie;Afrique;Amérique;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3712;GEOGRAPHIE;Capitales;Quelle est la capitale de Singapour ?;Jakarta;Singapour;Téhéran;Colombo;Singapour;;0;1;Rédigé par Claude - à vérifier
+3713;GEOGRAPHIE;Capitales;De quel pays Singapour est-elle la capitale ?;Corée du Sud;Inde;Singapour;Maldives;Singapour;;0;1;Rédigé par Claude - à vérifier
+3714;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Singapour ?;Amérique;Europe;Afrique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3715;GEOGRAPHIE;Capitales;Quelle est la capitale des Îles Salomon ?;Majuro;Canberra;Honiara;Yaren;Honiara;;0;1;Rédigé par Claude - à vérifier
+3716;GEOGRAPHIE;Capitales;De quel pays Honiara est-elle la capitale ?;Tonga;Australie;Vanuatu;Îles Salomon;Îles Salomon;;0;1;Rédigé par Claude - à vérifier
+3717;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Îles Salomon ?;Afrique;Europe;Océanie;Asie;Océanie;;0;1;Rédigé par Claude - à vérifier
+3718;GEOGRAPHIE;Capitales;Quelle est la capitale de la Sierra Leone ?;Freetown;N'Djamena;Antananarivo;Abuja;Freetown;;0;1;Rédigé par Claude - à vérifier
+3719;GEOGRAPHIE;Capitales;De quel pays Freetown est-elle la capitale ?;Mali;Ghana;Sierra Leone;Malawi;Sierra Leone;;0;1;Rédigé par Claude - à vérifier
+3720;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Sierra Leone ?;Afrique;Europe;Amérique;Asie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3721;GEOGRAPHIE;Capitales;Quelle est la capitale du Salvador ?;Guatemala;Saint John's;San Salvador;Managua;San Salvador;;0;1;Rédigé par Claude - à vérifier
+3722;GEOGRAPHIE;Capitales;De quel pays San Salvador est-elle la capitale ?;Salvador;Uruguay;Équateur;Belize;Salvador;;0;1;Rédigé par Claude - à vérifier
+3723;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Salvador ?;Océanie;Afrique;Amérique;Asie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3724;GEOGRAPHIE;Capitales;Quelle est la capitale de la Somalie ?;Freetown;Banjul;Alger;Mogadiscio;Mogadiscio;;0;1;Rédigé par Claude - à vérifier
+3725;GEOGRAPHIE;Capitales;De quel pays Mogadiscio est-elle la capitale ?;Somalie;Libye;Guinée;Algérie;Somalie;;0;1;Rédigé par Claude - à vérifier
+3726;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Somalie ?;Amérique;Afrique;Asie;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3727;GEOGRAPHIE;Capitales;Quelle est la capitale de la Serbie ?;La Valette;Vaduz;Ljubljana;Belgrade;Belgrade;;0;1;Rédigé par Claude - à vérifier
+3728;GEOGRAPHIE;Capitales;De quel pays Belgrade est-elle la capitale ?;Serbie;Portugal;Biélorussie;Albanie;Serbie;;0;1;Rédigé par Claude - à vérifier
+3729;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Serbie ?;Afrique;Europe;Asie;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3730;GEOGRAPHIE;Capitales;Quelle est la capitale de São Tomé et Príncipe ?;Banjul;Antananarivo;São Tomé;Gaborone;São Tomé;;0;1;Rédigé par Claude - à vérifier
+3731;GEOGRAPHIE;Capitales;De quel pays São Tomé est-elle la capitale ?;São Tomé et Príncipe;Tchad;Maroc;Togo;São Tomé et Príncipe;;0;1;Rédigé par Claude - à vérifier
+3732;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : São Tomé et Príncipe ?;Asie;Europe;Amérique;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3733;GEOGRAPHIE;Capitales;Quelle est la capitale du Surinam ?;Kingston;Paramaribo;Mexico;Ottawa;Paramaribo;;0;1;Rédigé par Claude - à vérifier
+3734;GEOGRAPHIE;Capitales;De quel pays Paramaribo est-elle la capitale ?;Pérou;Costa Rica;Surinam;Équateur;Surinam;;0;1;Rédigé par Claude - à vérifier
+3735;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Surinam ?;Amérique;Afrique;Asie;Europe;Amérique;;0;1;Rédigé par Claude - à vérifier
+3736;GEOGRAPHIE;Capitales;Quelle est la capitale de la Slovaquie ?;Helsinki;Riga;Bratislava;Podgorica;Bratislava;;0;1;Rédigé par Claude - à vérifier
+3737;GEOGRAPHIE;Capitales;De quel pays Bratislava est-elle la capitale ?;Danemark;Liechtenstein;Autriche;Slovaquie;Slovaquie;;0;1;Rédigé par Claude - à vérifier
+3738;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Slovaquie ?;Europe;Océanie;Asie;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3739;GEOGRAPHIE;Capitales;Quelle est la capitale de la Slovénie ?;Ljubljana;Rome;Podgorica;Madrid;Ljubljana;;0;1;Rédigé par Claude - à vérifier
+3740;GEOGRAPHIE;Capitales;De quel pays Ljubljana est-elle la capitale ?;Pays-Bas;Slovénie;Monténégro;Espagne;Slovénie;;0;1;Rédigé par Claude - à vérifier
+3741;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Slovénie ?;Europe;Océanie;Asie;Afrique;Europe;;0;1;Rédigé par Claude - à vérifier
+3742;GEOGRAPHIE;Capitales;Quelle est la capitale de la Suède ?;Stockholm;Varsovie;Minsk;Ljubljana;Stockholm;;0;1;Rédigé par Claude - à vérifier
+3743;GEOGRAPHIE;Capitales;De quel pays Stockholm est-elle la capitale ?;Suède;Monténégro;Espagne;Autriche;Suède;;0;1;Rédigé par Claude - à vérifier
+3744;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Suède ?;Amérique;Europe;Afrique;Océanie;Europe;;0;1;Rédigé par Claude - à vérifier
+3745;GEOGRAPHIE;Capitales;Quelle est la capitale de la Syrie ?;Koweït;Damas;Bangkok;Achgabat;Damas;;0;1;Rédigé par Claude - à vérifier
+3746;GEOGRAPHIE;Capitales;De quel pays Damas est-elle la capitale ?;Syrie;Maldives;Brunei;Mongolie;Syrie;;0;1;Rédigé par Claude - à vérifier
+3747;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Syrie ?;Europe;Océanie;Afrique;Asie;Asie;;0;1;Rédigé par Claude - à vérifier
+3748;GEOGRAPHIE;Capitales;Quelle est la capitale du Tchad ?;Gaborone;N'Djamena;Luanda;Ouagadougou;N'Djamena;;0;1;Rédigé par Claude - à vérifier
+3749;GEOGRAPHIE;Capitales;De quel pays N'Djamena est-elle la capitale ?;Maroc;Zimbabwe;Guinée-Bissau;Tchad;Tchad;;0;1;Rédigé par Claude - à vérifier
+3750;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tchad ?;Afrique;Asie;Océanie;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3751;GEOGRAPHIE;Capitales;Quelle est la capitale du Togo ?;Nairobi;Lomé;Yaoundé;Niamey;Lomé;;0;1;Rédigé par Claude - à vérifier
+3752;GEOGRAPHIE;Capitales;De quel pays Lomé est-elle la capitale ?;Djibouti;Nigéria;Somalie;Togo;Togo;;0;1;Rédigé par Claude - à vérifier
+3753;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Togo ?;Amérique;Océanie;Afrique;Europe;Afrique;;0;1;Rédigé par Claude - à vérifier
+3754;GEOGRAPHIE;Capitales;Quelle est la capitale de la Thaïlande ?;Colombo;Bangkok;Mascate;Hanoï;Bangkok;;0;1;Rédigé par Claude - à vérifier
+3755;GEOGRAPHIE;Capitales;De quel pays Bangkok est-elle la capitale ?;Arabie Saoudite;Thaïlande;Liban;Iran;Thaïlande;;0;1;Rédigé par Claude - à vérifier
+3756;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Thaïlande ?;Asie;Amérique;Afrique;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3757;GEOGRAPHIE;Capitales;Quelle est la capitale du Tadjikistan ?;Téhéran;Bichkek;Riyad;Douchanbé;Douchanbé;;0;1;Rédigé par Claude - à vérifier
+3758;GEOGRAPHIE;Capitales;De quel pays Douchanbé est-elle la capitale ?;Tadjikistan;Bhoutan;Bahreïn;Ouzbékistan;Tadjikistan;;0;1;Rédigé par Claude - à vérifier
+3759;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tadjikistan ?;Asie;Afrique;Amérique;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3760;GEOGRAPHIE;Capitales;Quelle est la capitale du Turkménistan ?;Manama;Dacca;Achgabat;Koweït;Achgabat;;0;1;Rédigé par Claude - à vérifier
+3761;GEOGRAPHIE;Capitales;De quel pays Achgabat est-elle la capitale ?;Turkménistan;Brunei;Liban;Népal;Turkménistan;;0;1;Rédigé par Claude - à vérifier
+3762;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Turkménistan ?;Asie;Amérique;Océanie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3763;GEOGRAPHIE;Capitales;Quelle est la capitale des Tonga ?;Majuro;Suva;Nuku'alofa;Funafuti;Nuku'alofa;;0;1;Rédigé par Claude - à vérifier
+3764;GEOGRAPHIE;Capitales;De quel pays Nuku'alofa est-elle la capitale ?;Samoa;Nauru;Tonga;Nouvelle-Zélande;Tonga;;0;1;Rédigé par Claude - à vérifier
+3765;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tonga ?;Amérique;Océanie;Afrique;Europe;Océanie;;0;1;Rédigé par Claude - à vérifier
+3766;GEOGRAPHIE;Capitales;Quelle est la capitale de Trinité-et-Tobago ?;Port-d'Espagne;Santiago;Paramaribo;Asunción;Port-d'Espagne;;0;1;Rédigé par Claude - à vérifier
+3767;GEOGRAPHIE;Capitales;De quel pays Port-d'Espagne est-elle la capitale ?;Trinité-et-Tobago;Guyana;Pérou;Guatemala;Trinité-et-Tobago;;0;1;Rédigé par Claude - à vérifier
+3768;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Trinité-et-Tobago ?;Océanie;Europe;Amérique;Asie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3769;GEOGRAPHIE;Capitales;Quelle est la capitale de la Tunisie ?;Port Louis;Tunis;Dakar;Gaborone;Tunis;;0;1;Rédigé par Claude - à vérifier
+3770;GEOGRAPHIE;Capitales;De quel pays Tunis est-elle la capitale ?;Djibouti;Guinée-Bissau;Tunisie;Zambie;Tunisie;;0;1;Rédigé par Claude - à vérifier
+3771;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tunisie ?;Océanie;Europe;Amérique;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3772;GEOGRAPHIE;Capitales;Quelle est la capitale des Tuvalu ?;Funafuti;Yaren;Honiara;Port Moresby;Funafuti;;0;1;Rédigé par Claude - à vérifier
+3773;GEOGRAPHIE;Capitales;De quel pays Funafuti est-elle la capitale ?;Australie;Tonga;Tuvalu;Fidji;Tuvalu;;0;1;Rédigé par Claude - à vérifier
+3774;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tuvalu ?;Amérique;Asie;Océanie;Afrique;Océanie;;0;1;Rédigé par Claude - à vérifier
+3775;GEOGRAPHIE;Capitales;Quelle est la capitale de la Tanzanie ?;Niamey;Alger;Dodoma;Lomé;Dodoma;;0;1;Rédigé par Claude - à vérifier
+3776;GEOGRAPHIE;Capitales;De quel pays Dodoma est-elle la capitale ?;Gabon;Tanzanie;Mauritanie;Kenya;Tanzanie;;0;1;Rédigé par Claude - à vérifier
+3777;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Tanzanie ?;Europe;Océanie;Amérique;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3778;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Ouganda ?;Kampala;Addis-Abeba;Nairobi;Freetown;Kampala;;0;1;Rédigé par Claude - à vérifier
+3779;GEOGRAPHIE;Capitales;De quel pays Kampala est-elle la capitale ?;Lesotho;Malawi;Guinée équatoriale;Ouganda;Ouganda;;0;1;Rédigé par Claude - à vérifier
+3780;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Ouganda ?;Océanie;Asie;Europe;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
+3781;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Ukraine ?;Kiev;Athènes;Luxembourg;Podgorica;Kiev;;0;1;Rédigé par Claude - à vérifier
+3782;GEOGRAPHIE;Capitales;De quel pays Kiev est-elle la capitale ?;Luxembourg;Ukraine;Monaco;Autriche;Ukraine;;0;1;Rédigé par Claude - à vérifier
+3783;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Ukraine ?;Europe;Océanie;Afrique;Amérique;Europe;;0;1;Rédigé par Claude - à vérifier
+3784;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Uruguay ?;Paramaribo;Managua;Basseterre;Montevideo;Montevideo;;0;1;Rédigé par Claude - à vérifier
+3785;GEOGRAPHIE;Capitales;De quel pays Montevideo est-elle la capitale ?;Costa Rica;Panama;Grenade;Uruguay;Uruguay;;0;1;Rédigé par Claude - à vérifier
+3786;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Uruguay ?;Afrique;Asie;Amérique;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3787;GEOGRAPHIE;Capitales;Quelle est la capitale des États-Unis ?;Belmopan;Ottawa;Washington;Managua;Washington;;0;1;Rédigé par Claude - à vérifier
+3788;GEOGRAPHIE;Capitales;De quel pays Washington est-elle la capitale ?;Honduras;Jamaïque;Barbade;États-Unis;États-Unis;;0;1;Rédigé par Claude - à vérifier
+3789;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : États-Unis ?;Océanie;Asie;Europe;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3790;GEOGRAPHIE;Capitales;Quelle est la capitale de l'Ouzbékistan ?;Tachkent;Thimphou;Douchanbé;Tokyo;Tachkent;;0;1;Rédigé par Claude - à vérifier
+3791;GEOGRAPHIE;Capitales;De quel pays Tachkent est-elle la capitale ?;Ouzbékistan;Laos;Iran;Chine;Ouzbékistan;;0;1;Rédigé par Claude - à vérifier
+3792;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Ouzbékistan ?;Europe;Océanie;Asie;Afrique;Asie;;0;1;Rédigé par Claude - à vérifier
+3793;GEOGRAPHIE;Capitales;Quelle est la capitale de Saint-Vincent-et-les-Grenadines ?;Kingston;Port-au-Prince;Kingstown;Saint John's;Kingstown;;0;1;Rédigé par Claude - à vérifier
+3794;GEOGRAPHIE;Capitales;De quel pays Kingstown est-elle la capitale ?;Brésil;Saint-Vincent-et-les-Grenadines;Colombie;Honduras;Saint-Vincent-et-les-Grenadines;;0;1;Rédigé par Claude - à vérifier
+3795;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Saint-Vincent-et-les-Grenadines ?;Europe;Asie;Océanie;Amérique;Amérique;;0;1;Rédigé par Claude - à vérifier
+3796;GEOGRAPHIE;Capitales;Quelle est la capitale du Venezuela ?;Brasília;Caracas;Montevideo;San José;Caracas;;0;1;Rédigé par Claude - à vérifier
+3797;GEOGRAPHIE;Capitales;De quel pays Caracas est-elle la capitale ?;Venezuela;États-Unis;Brésil;Trinité-et-Tobago;Venezuela;;0;1;Rédigé par Claude - à vérifier
+3798;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Venezuela ?;Amérique;Europe;Asie;Océanie;Amérique;;0;1;Rédigé par Claude - à vérifier
+3799;GEOGRAPHIE;Capitales;Quelle est la capitale du Viêt Nam ?;Bichkek;Colombo;Bagdad;Hanoï;Hanoï;;0;1;Rédigé par Claude - à vérifier
+3800;GEOGRAPHIE;Capitales;De quel pays Hanoï est-elle la capitale ?;Ouzbékistan;Inde;Viêt Nam;Maldives;Viêt Nam;;0;1;Rédigé par Claude - à vérifier
+3801;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Viêt Nam ?;Amérique;Afrique;Asie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3802;GEOGRAPHIE;Capitales;Quelle est la capitale du Vanuatu ?;Canberra;Port Vila;Nuku'alofa;Honiara;Port Vila;;0;1;Rédigé par Claude - à vérifier
+3803;GEOGRAPHIE;Capitales;De quel pays Port Vila est-elle la capitale ?;Vanuatu;Tuvalu;Îles Salomon;Australie;Vanuatu;;0;1;Rédigé par Claude - à vérifier
+3804;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Vanuatu ?;Amérique;Océanie;Asie;Europe;Océanie;;0;1;Rédigé par Claude - à vérifier
+3805;GEOGRAPHIE;Capitales;Quelle est la capitale des Samoa ?;Apia;Yaren;Nuku'alofa;Honiara;Apia;;0;1;Rédigé par Claude - à vérifier
+3806;GEOGRAPHIE;Capitales;De quel pays Apia est-elle la capitale ?;Vanuatu;Nouvelle-Zélande;Samoa;Fidji;Samoa;;0;1;Rédigé par Claude - à vérifier
+3807;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Samoa ?;Asie;Océanie;Europe;Afrique;Océanie;;0;1;Rédigé par Claude - à vérifier
+3808;GEOGRAPHIE;Capitales;Quelle est la capitale du Yémen ?;Sanaa;Pékin;Bagdad;Katmandou;Sanaa;;0;1;Rédigé par Claude - à vérifier
+3809;GEOGRAPHIE;Capitales;De quel pays Sanaa est-elle la capitale ?;Indonésie;Bahreïn;Laos;Yémen;Yémen;;0;1;Rédigé par Claude - à vérifier
+3810;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Yémen ?;Afrique;Asie;Océanie;Europe;Asie;;0;1;Rédigé par Claude - à vérifier
+3811;GEOGRAPHIE;Capitales;Quelle est la capitale de la Zambie ?;Windhoek;Nouakchott;Lusaka;Kigali;Lusaka;;0;1;Rédigé par Claude - à vérifier
+3812;GEOGRAPHIE;Capitales;De quel pays Lusaka est-elle la capitale ?;Zambie;Lesotho;Tunisie;Burkina Faso;Zambie;;0;1;Rédigé par Claude - à vérifier
+3813;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Zambie ?;Afrique;Amérique;Asie;Océanie;Afrique;;0;1;Rédigé par Claude - à vérifier
+3814;GEOGRAPHIE;Capitales;Quelle est la capitale du Zimbabwe ?;Asmara;Kampala;Harare;Dakar;Harare;;0;1;Rédigé par Claude - à vérifier
+3815;GEOGRAPHIE;Capitales;De quel pays Harare est-elle la capitale ?;Zimbabwe;Îles du Cap-Vert;Île Maurice;Tunisie;Zimbabwe;;0;1;Rédigé par Claude - à vérifier
+3816;GEOGRAPHIE;Continents;Sur quel continent se situe ce pays : Zimbabwe ?;Amérique;Océanie;Asie;Afrique;Afrique;;0;1;Rédigé par Claude - à vérifier
