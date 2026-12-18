@@ -75,8 +75,8 @@ function newCode() {
 class Room {
   constructor({ isPrivate, difficulty, host, size = 6 }) {
     this.code = newCode(); this.isPrivate = isPrivate; this.difficulty = difficulty;
-    // public : 6 ou 8 places selon la file choisie ; privé : jusqu'à 8 joueurs
-    this.capacity = isPrivate ? 8 : size;
+    // 6 ou 8 places selon le choix du joueur (public comme privé)
+    this.capacity = size === 8 ? 8 : 6;
     this.hostId = host ? host.dbId : null; this.members = []; // { dbId, client|null, name, avatar }
     this.state = 'lobby'; this.game = null; this.created = Date.now(); this.startTimer = null; this.fillTimer = null;
     rooms.set(this.code, this);
@@ -256,7 +256,7 @@ function onMessage(client, msg) {
     case 'create': {
       if (client.room) client.room.remove(client);
       const d = Math.min(5, Math.max(1, Number(msg.difficulty) || 2));
-      new Room({ isPrivate: true, difficulty: d, host: client }).add(client); return;
+      new Room({ isPrivate: true, difficulty: d, host: client, size: Number(msg.size) === 8 ? 8 : 6 }).add(client); return;
     }
     case 'join': {
       const room = rooms.get(String(msg.code || '').toUpperCase().trim());
