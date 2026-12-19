@@ -254,3 +254,15 @@ body.flash-good .stage-bg { animation: fgood .5s; } body.flash-bad .stage-bg { a
 
 @media (prefers-reduced-motion: reduce) { .spot, .logo .l2 { animation: none; } }
 @media (min-width: 700px) { .pod .sc { font-size: 22px; } .ring { height: 260px; } }
+
+/* écran de démarrage : logo pendant que le serveur (offre gratuite) se réveille */
+#boot { position: fixed; inset: 0; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 38%, #3a1f8a, #1a0f4d 60%, #0b0820); color: #fff; text-align: center; padding: 24px; transition: opacity .4s; }
+#boot.on { display: flex; }
+#boot.out { opacity: 0; pointer-events: none; }
+#boot img { border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 60px rgba(255,200,60,.25); animation: bootPulse 1.6s ease-in-out infinite; }
+#boot b { font-family: 'Bungee', system-ui, sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; }
+#boot span { font-size: 15px; opacity: .8; max-width: 280px; min-height: 40px; }
+#boot .bar { width: 200px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+#boot .bar i { display: block; width: 40%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ffe27a, #e09a12); animation: bootBar 1.3s ease-in-out infinite; }
+@keyframes bootPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes bootBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }

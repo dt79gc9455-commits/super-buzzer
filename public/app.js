@@ -113,19 +113,34 @@
   const clearLater = () => { S.timers.forEach(clearTimeout); S.timers = []; };
 
   // ------------------------------------------------------------------ transports
+  // écran logo tant que le serveur n'est pas joignable (l'offre gratuite s'endort, réveil ~1 min)
+  const Boot = {
+    el: document.getElementById('boot'), t0: Date.now(), timer: null,
+    msg(t) { const m = document.getElementById('bootMsg'); if (m) m.textContent = t; },
+    show() { if (!this.el || DEMO) return; this.t0 = Date.now(); this.el.classList.remove('out'); this.el.classList.add('on'); this.tick(); },
+    hide() { clearTimeout(this.timer); this.timer = null; const el = this.el; if (!el) return; el.classList.add('out'); setTimeout(() => el.classList.remove('on'), 400); },
+    tick() {
+      clearTimeout(this.timer);
+      const s = (Date.now() - this.t0) / 1000;
+      this.msg(s < 5 ? 'Connexion…' : s < 100 ? 'Le serveur se réveille, ça peut prendre jusqu’à une minute…' : 'Le serveur met du temps. Vérifie ta connexion ou recharge la page.');
+      this.timer = setTimeout(() => this.tick(), 1000);
+    },
+  };
+  if (DEMO) { const b = document.getElementById('boot'); if (b) b.remove(); Boot.el = null; } else Boot.tick();
   const Net = {
     ws: null, retry: 0, queue: [],
     connect() {
       const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
       const ws = new WebSocket(url); this.ws = ws; setStatus('Connexion au serveur…');
       ws.onopen = () => {
-        this.retry = 0; setStatus('Connecté');
+        clearTimeout(this.bootT);
+        clearTimeout(this.bootT); this.retry = 0; setStatus('Connecté'); Boot.hide();
         for (let i = 0; i < 5; i++) setTimeout(() => this.send({ type: 'sync', c0: Date.now() }), i * 150);
         this.send({ type: 'hello', token: S.token, pseudo: S.pseudo, avatar: S.avatar });
         this.queue.splice(0).forEach((m) => this.send(m));
       };
       ws.onmessage = (e) => onServer(JSON.parse(e.data));
-      ws.onclose = () => { setStatus('Connexion perdue — reconnexion…'); setTimeout(() => this.connect(), Math.min(5000, 500 * 2 ** this.retry++)); };
+      ws.onclose = () => { setStatus('Connexion perdue — reconnexion…'); clearTimeout(this.bootT); this.bootT = setTimeout(() => Boot.show(), 3000); setTimeout(() => this.connect(), Math.min(5000, 500 * 2 ** this.retry++)); };
       if (!this.syncTimer) this.syncTimer = setInterval(() => this.send({ type: 'sync', c0: Date.now() }), 5000);
     },
     send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); else if (m.type !== 'sync' && m.type !== 'pong') this.queue.push(m); },
