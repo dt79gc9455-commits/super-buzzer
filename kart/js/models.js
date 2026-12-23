@@ -218,20 +218,25 @@ function chassis(r) { // le kart sans son pilote
 }
 
 /* Un kart complet. L'avant regarde vers +z. */
-function makeKart(r) {
-  const root = new THREE.Group(), tilt = new THREE.Group(), mat = PAINT(), T = r.trim, car = chassis(r), { lift = 0, feu = [.32, .6, -2.05] } = BODIES[r.body || 0], pil = new THREE.Group(), parts = [[G.cyl(.03, .03, .62), D, [0, .72, .5], [-.95, 0, 0]]];
-  root.add(tilt); tilt.add(car, pil); pil.position.y = lift; // le pilote, assis plus ou moins haut selon le kart
-  // buste, bras et queue, habillés comme sur les dessins
+function buste(r) { // buste et queue, habillés comme sur les dessins (sans les bras)
+  const parts = [];
   const [S1, S2, S3] = r.suit, bear = r.id === 'grizou', fur = r.fur;
   parts.push([G.cap(.34, .3), bear ? S2 : S1, [0, .86, -.34]], [G.box(.05, .5, .05), S2, [0, .92, .0], [-.12, 0, 0]], [G.tor(.25, .08), r.id === 'rouki' ? '#ffc928' : S2, [0, 1.15, -.33], [Math.PI / 2, 0, 0]]);
   if (bear) parts.push([G.cap(.355, .1), S1, [0, .72, -.33]], [G.round(.44, .36, .1, .04), S1, [0, .96, -.02], [-.1, 0, 0]], ...[-1, 1].map(d => [G.box(.1, .5, .74), '#3b3440', [d * .2, 1.0, -.34]]));
   if (r.id === 'bulo') parts.push([G.sph(.25), '#ecdf9c', [0, .84, -.12], [0, 0, 0], [1, 1.15, .7]]);
   if (r.id === 'zed') parts.push([G.sph(.1), '#7ff4ff', [0, .98, .02]]);
-  for (const d of [-1, 1]) parts.push([G.sph(.155), S2, [d * .31, 1.06, -.22]], [G.cap(.1, .42), bear ? fur : S1, [d * .33, .98, .05], [1.25, 0, d * .22]], [G.cyl(.115, .115, .09), S2, [d * .27, .95, .24], [1.25, 0, d * .22]], [G.sph(.13), S3, [d * .24, .96, .35]]);
   const tail = { rouki: [[.16, .2, .25, .27, .24, .15], '#fff0dc', 3.4], lulu: [[.1, .1, .1, .1, .1, .1], '#d9c2dc', 4.4] }[r.id];
   if (tail) for (let i = 0; i < 30; i++) { const t = i / 29 * 5, j = Math.min(4, Math.floor(t)), k = t - j, w = tail[0][j] * (1 - k) + tail[0][j + 1] * k; parts.push([G.sph(w, 10, 7), t > tail[2] ? tail[1] : fur, [.18 + Math.sin(t * .62) * .42, .62 + t * .24, -.98 - Math.sin(t * .9) * .16]]); }
   if (r.id === 'rouki') parts.push([G.cone(.13, .5, 6), '#ffc928', [-.16, 1.2, -.86], [-1.9, 0, .3], [1.3, 1, .4]], [G.cone(.12, .42, 6), '#ffc928', [.1, 1.2, -.84], [-1.75, 0, -.3], [1.3, 1, .4]]);
   if (r.id === 'pipa' || r.id === 'kiki') parts.push([G.ico(.2, 1), r.id === 'pipa' ? '#fff3f0' : fur, [0, .86, -.96]]);
+  for (const d of [-1, 1]) parts.push([G.sph(.155), S2, [d * .31, 1.06, -.22]]);
+  return parts;
+}
+function makeKart(r) {
+  const root = new THREE.Group(), tilt = new THREE.Group(), mat = PAINT(), T = r.trim, car = chassis(r), { lift = 0, feu = [.32, .6, -2.05] } = BODIES[r.body || 0], pil = new THREE.Group(), parts = [[G.cyl(.03, .03, .62), D, [0, .72, .5], [-.95, 0, 0]]];
+  root.add(tilt); tilt.add(car, pil); pil.position.y = lift; // le pilote, assis plus ou moins haut selon le kart
+  const [S1, S2, S3] = r.suit, fur = r.fur, bear = r.id === 'grizou'; parts.push(...buste(r));
+  for (const d of [-1, 1]) parts.push([G.cap(.1, .42), bear ? fur : S1, [d * .33, .98, .05], [1.25, 0, d * .22]], [G.cyl(.115, .115, .09), S2, [d * .27, .95, .24], [1.25, 0, d * .22]], [G.sph(.13), S3, [d * .24, .96, .35]]);
   const body = new THREE.Mesh(bake(parts), mat); body.castShadow = true; pil.add(body);
   const steer = new THREE.Group(); steer.position.set(0, .95, .36); steer.rotation.x = -.95; // volant
   const sw = new THREE.Mesh(bake([[G.tor(.25, .045), D], [G.box(.44, .06, .04), T]]), mat); steer.add(sw); pil.add(steer);

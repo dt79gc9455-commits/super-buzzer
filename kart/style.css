@@ -193,3 +193,8 @@ body.compact .final { gap: 14px; } body.compact .seg.mode button { font-size: 13
 #blk-go .gold, #blk-go #online { font-size: 15px; padding: 4px 6px; line-height: 1.05; }
 body.vlow #card .final ol, body.compact #card .final ol { columns: 1; } body.compact #card .final li, body.compact #card .final li img { height: 25px; } body.compact #card .final li img { width: 28px; } body.compact #card .final li { font-size: 14px; }
 body.vlow #lob .seg { margin-bottom: 4px; padding: 3px; } body.vlow #lob .seg button { min-height: 25px; } body.vlow #lob .seg.six { gap: 4px; } body.vlow #lob-r { margin-bottom: 4px; } body.vlow #lob .row { margin-top: 4px; } body.vlow .final .link { font-size: 14px; white-space: nowrap; }
+
+/* Remise de la coupe */
+#fete { position: absolute; inset: 0; z-index: 6; cursor: pointer; } #fete p { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; opacity: 0; transform: translateY(30px) scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2, 1.6, .4, 1); pointer-events: none; } #fete.on p { opacity: 1; transform: none; }
+#fete small { display: block; width: max-content; margin: 0 auto -4px; font: 600 18px Fredoka, sans-serif; background: var(--ink); color: #fff; border-radius: 99px; padding: 3px 18px; } #fete b { font: 400 62px/1.1 "Titan One", sans-serif; color: var(--yellow); -webkit-text-stroke: 10px var(--red); paint-order: stroke fill; } body.compact #fete b { font-size: 40px; -webkit-text-stroke-width: 8px; }
+#fete .big { position: absolute; right: 20px; top: 18px; width: auto; min-height: 44px; font-size: 17px; padding: 4px 20px; }
