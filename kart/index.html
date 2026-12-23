@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zinzin Kart</title>
+<meta name="claude:search" content="Jeu de course de karts en 3D dans le navigateur, en français. On choisit un pilote animal parmi huit, un des trois circuits ou le Grand Prix, puis on affronte sept adversaires avec dérapages, turbos, tremplins, pièces et objets. Jouable au clavier, à la manette ou au doigt, seul ou en ligne à 6 avec un code de salon quand le jeu est servi par son serveur. Style coloré de kart racer arcade.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu">
+<canvas id="view" aria-label="Course de karts"></canvas>
+<div id="speedlines" aria-hidden="true"></div>
+
+<section id="menu" aria-label="Menu">
+  <h1>Zinzin <span>Kart</span></h1>
+  <div id="who"><b id="who-name"></b><div id="stats"></div></div>
+  <div id="sheet">
+    <div class="blk" id="blk-racers"><h2>Pilote</h2><div id="racers" role="radiogroup" aria-label="Pilote"></div></div>
+    <div class="blk" id="blk-tracks"><h2>Circuit</h2><div id="tracks" role="radiogroup" aria-label="Circuit"></div></div>
+    <div class="blk" id="blk-go">
+      <div id="levels" role="radiogroup" aria-label="Difficulté"></div>
+      <button id="go" class="big">C'est parti !</button>
+      <button id="online" class="big alt">Jouer en ligne</button>
+      <button id="help-btn" class="link">Comment jouer</button>
+    </div>
+  </div>
+</section>
+
+<section id="hud" aria-label="Informations de course" hidden>
+  <div id="top-left"><div id="lap"></div><div id="time"></div><div id="coins"></div></div>
+  <button id="slot" aria-label="Utiliser l'objet"><img id="slot-img" alt=""></button>
+  <div id="top-right"><button id="pause-btn" aria-label="Pause"><i></i><i></i></button><canvas id="map" width="260" height="260"></canvas></div>
+  <div id="pos"><b></b><sup></sup></div>
+  <div id="speed"><b>0</b> km/h</div>
+  <div id="alert" hidden></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="touch" hidden>
+    <div id="stick"><div id="knob"></div></div>
+    <button id="t-brake">Frein</button>
+    <button id="t-drift">Dérape</button>
+  </div>
+</section>
+
+<section id="panel" hidden><div id="card"></div></section>
+
+<script src="js/three.min.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

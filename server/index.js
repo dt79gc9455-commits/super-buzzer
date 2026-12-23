@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const kart = require('./kart'); // Zinzin Kart, servi sous /kart/
 const { open, normaliser, categorieId, DIFFICULTES } = require('./db');
 const { QuestionPicker } = require('./questions');
 const { Game } = require('../shared/engine');
@@ -462,6 +463,7 @@ async function api(req, res, url) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
+  if (kart.http(req, res, url.pathname)) return;
   let file = url.pathname === '/' ? '/index.html' : url.pathname === '/admin' ? '/admin.html' : url.pathname;
   const root = file.startsWith('/shared/') ? path.join(__dirname, '..') : PUBLIC;
   const full = path.normalize(path.join(root, file));
@@ -473,7 +475,13 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+server.on('upgrade', (req, socket, head) => {
+  const chemin = req.url.split('?')[0];
+  if (chemin === '/ws') wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  else if (chemin === '/kart/ws') kart.upgrade(req, socket, head);
+  else socket.destroy();
+});
 wss.on('connection', (ws) => {
   const client = { ws, dbId: null, room: null, rtts: [], budget: 40 };
   clients.set(ws, client);
