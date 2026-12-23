@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const { WebSocketServer } = require('ws');
 
 const ROOT = path.join(__dirname, '..', 'kart');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const MAX = 6, KARTS = 8, TRACKS = 3, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
 const rooms = new Map();
 
@@ -24,7 +24,7 @@ function http(req, res, pathname) {
     const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
     let f = cache.get(full);
-    if (!f || f.tag !== tag) { const raw = fs.readFileSync(full); f = { tag, raw, gz: type === 'image/jpeg' ? null : zlib.gzipSync(raw) }; cache.set(full, f); }
+    if (!f || f.tag !== tag) { const raw = fs.readFileSync(full); f = { tag, raw, gz: type.startsWith('image/') ? null : zlib.gzipSync(raw) }; cache.set(full, f); }
     const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     if (gz) head['Content-Encoding'] = 'gzip'; if (f.gz) head.Vary = 'Accept-Encoding';
     res.writeHead(200, head); res.end(gz ? f.gz : f.raw);
