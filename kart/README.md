@@ -4,7 +4,7 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 
 **Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`, conseillé : ouvert directement, le navigateur bloque les images de `img/` et le jeu utilise des motifs simples). Rien à installer ni à compiler.
 
-**Jouer en ligne (8 joueurs max) :** le serveur du quiz sert aussi le jeu sur `/kart/`, sans réglage de plus (`npm start`, puis `http://localhost:8080/kart/`). `npm run start:kart` lance le jeu seul, sans le quiz. Créer un salon, partager le lien, l'hôte lance la course. Chaque joueur calcule son kart, l'un d'eux calcule les robots ; en cas de coupure, un autre prend le relais et la place est gardée 25 s.
+**Jouer en ligne (8 joueurs max) :** le serveur du quiz sert aussi le jeu sur `/kart/`, sans réglage de plus (`npm start`, puis `http://localhost:8080/kart/`). `npm run start:kart` lance le jeu seul, sans le quiz. Créer un salon, partager le lien, l'hôte lance une course ou un championnat de 3 ou 6 courses (points comptés par le serveur). Chaque joueur calcule son kart, l'un d'eux calcule les robots ; en cas de coupure, un autre prend le relais et la place est gardée 25 s.
 
 | Fichier | Rôle |
 |---|---|

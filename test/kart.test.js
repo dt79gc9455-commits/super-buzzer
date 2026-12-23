@@ -19,5 +19,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const y = C[0].last('you'); C[0].ws.close(); await wait(100); r = C[1].last('room'); assert.notEqual(r.host, y.pid); assert.notEqual(C[1].last('drv').drv[go.grid.find(g => !g.pid).id], y.pid);
   const b = await client(); b.send({ t: 'back', code, token: y.token }); await wait(80); assert.equal(b.last('you').pid, y.pid); assert.equal(b.last('room').players.length, 6); console.log('✔ coupure : hôte et robots confiés à un autre, puis le joueur retrouve sa place');
   for (const c of [...C.slice(1, 6), b]) c.send({ t: 'out' }); await wait(80); assert.equal(C[1].last('room').state, 'lobby'); for (const c of [...C.slice(1, 6), b]) c.send({ t: 'leave' }); await wait(80); assert.equal(kart.rooms.size, 0); console.log('✔ retour au salon, puis salon supprimé quand il est vide');
+  // Championnat à 3 courses : deux joueurs, sans robot
+  const [a, d] = [await client(), await client()]; a.send({ t: 'create', name: 'A', racer: 0, track: 5 }); await wait(60); const cc = a.last('you').code; d.send({ t: 'join', code: cc, name: 'D', racer: 1 }); await wait(60);
+  d.send({ t: 'set', races: 6 }); await wait(40); assert.equal(a.last('room').races, 1); a.send({ t: 'set', races: 3, bots: false }); await wait(40);
+  const pa = a.last('you').pid, pd = d.last('you').pid, race = async (first, second) => { a.send({ t: 'start' }); await wait(60); const R = kart.rooms.get(cc); R.at = Date.now() - 100000; const g = first.last('go').grid; for (const [c, t] of [[second, 91], [first, 90]]) c.send({ t: 'e', e: { n: 'fin', k: g.find(x => x.pid === c.last('you').pid).id, t: t + 9.4 } }); await wait(90); };
+  await race(a, d); let v = a.last('room').champ; assert.equal(a.last('go').track, 5); assert.deepEqual([v.n, v.len, v.list.map(x => [x.pid, x.pts])], [1, 3, [[pa, 15], [pd, 12]]]); assert.equal(a.last('room').track, 0);
+  d.send({ t: 'set', racer: 4 }); a.send({ t: 'set', track: 3 }); await wait(40); assert.equal(a.last('room').track, 0); assert.equal(a.last('room').players[1].racer, 1);
+  a.send({ t: 'start' }); await wait(60); a.send({ t: 'out' }); d.send({ t: 'out' }); await wait(80); assert.equal(a.last('room').champ.n, 1); // course abandonnée : elle ne compte pas
+  await race(d, a); await race(d, a); v = d.last('room').champ; assert.deepEqual([v.n, v.list.map(x => [x.pid, x.pts, x.wins])], [3, [[pd, 42, 2], [pa, 39, 1]]]); const n = a.all.length; a.send({ t: 'start' }); await wait(60); assert.equal(a.last('room').state, 'lobby'); assert.equal(a.all.length, n);
+  d.send({ t: 'stop' }); await wait(40); assert(a.last('room').champ); a.send({ t: 'stop' }); await wait(40); assert.equal(a.last('room').champ, null); console.log('✔ championnat : points, circuits enchaînés, réglages bloqués, vainqueur, puis nouveau départ');
   process.exit(0);
 })().catch(e => { console.error('✘', e.message); process.exit(1); });

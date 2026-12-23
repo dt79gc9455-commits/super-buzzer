@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 
 const ROOT = path.join(__dirname, '..', 'kart');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
+const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 
 /* ---------- Fichiers ---------- */
@@ -38,7 +38,19 @@ const all = (r, o, except) => { const s = JSON.stringify(o); for (const p of r.p
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const int = (v, n, d = 0) => Number.isInteger(v) && v >= 0 && v < n ? v : d;
 const cleanName = s => String(s || '').replace(/[\p{C}<>&"']/gu, '').trim().slice(0, 12) || 'Joueur';
-const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
+/* Championnat : le serveur compte les points, pour que tout le monde voie le même classement. */
+function champView(r) {
+  const c = r.champ; if (!c) return null; const used = new Set(r.players.map(p => p.racer)), zero = { pts: 0, gain: 0, wins: 0, last: 9 };
+  const list = [...r.players.map(p => ({ pid: p.pid, id: p.racer, ...(c.pts['p' + p.pid] || zero) })), ...(r.bots ? [...Array(KARTS).keys()].filter(i => !used.has(i)).map(i => ({ pid: 0, id: i, ...(c.pts['b' + i] || zero) })) : [])];
+  return { n: c.n, len: c.len, from: c.from, list: list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.last - b.last) };
+}
+function score(r) {
+  const c = r.champ; if (!c || !Object.keys(r.fin).length) return; // personne à l'arrivée : la course ne compte pas
+  for (const k in c.pts) c.pts[k].gain = 0;
+  r.grid.slice().sort((a, b) => (r.fin[a.id] || 1e9) - (r.fin[b.id] || 1e9) || (r.prog[b.id] || 0) - (r.prog[a.id] || 0)).forEach((g, i) => { const k = g.pid ? 'p' + g.pid : 'b' + g.id, q = c.pts[k] = c.pts[k] || { pts: 0, gain: 0, wins: 0, last: 9 }; q.gain = POINTS[i]; q.pts += POINTS[i]; q.last = i; if (!i) q.wins++; });
+  c.n++; if (c.n < c.len) r.track = (c.from + c.n) % TRACKS;
+}
+const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
 function newCode() { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c)); return c; }
 function freeRacer(r, want, self) { const used = new Set(r.players.filter(p => p !== self).map(p => p.racer)); want = int(want, KARTS); for (let i = 0; i < KARTS; i++) if (!used.has((want + i) % KARTS)) return (want + i) % KARTS; return 0; }
@@ -53,12 +65,14 @@ function drivers(r) {
 function checkEnd(r) {
   if (r.state !== 'race') return; const racing = r.players.filter(p => p.race && !p.done && !p.gone && !p.away);
   if (racing.length && !(r.firstDone && Date.now() - r.firstDone > END_MS)) return;
-  r.state = 'lobby'; publish(r);
+  r.state = 'lobby'; score(r); publish(r);
 }
 function start(r) {
   const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0] }));
   if (r.bots) for (const id of shuffle([...Array(KARTS).keys()])) if (!taken.has(id)) grid.push({ id, pid: 0 });
-  if (grid.length < 2) return;
+  if (grid.length < 2 || r.champ && r.champ.n >= r.champ.len) return;
+  if (r.races > 1 && !r.champ) r.champ = { n: 0, len: r.races, from: r.track, pts: {} };
+  r.fin = {}; r.prog = {};
   shuffle(grid); r.grid = grid; r.state = 'race'; r.at = Date.now() + START_MS; r.buf = {}; r.drv = null; r.pilot = null; r.firstDone = 0;
   for (const p of r.players) { p.race = !!p.ws; p.away = p.done = p.gone = false; p.seen = r.at + 4000; }
   publish(r); all(r, { t: 'go', at: r.at, track: r.track, level: r.level, grid }); drivers(r);
@@ -91,7 +105,7 @@ function onMessage(p, m) {
     case 'ping': return out(p, { t: 'pong', c: m.c, s: Date.now() });
     case 'create': {
       if (rooms.size >= 500) return out(p, { t: 'err', m: 'Trop de salons ouverts, réessaie dans un moment.' });
-      const n = { code: newCode(), players: [], seq: 0, host: 0, track: int(m.track, TRACKS), level: int(m.level, LEVELS, 1), bots: true, state: 'lobby', grid: null };
+      const n = { code: newCode(), players: [], seq: 0, host: 0, track: int(m.track, TRACKS), level: int(m.level, LEVELS, 1), bots: true, races: 1, champ: null, state: 'lobby', grid: null };
       rooms.set(n.code, n); n.loop = setInterval(() => tick(n), TICK); return enter(p, n, m);
     }
     case 'join': {
@@ -111,18 +125,21 @@ function onMessage(p, m) {
   switch (m.t) {
     case 'leave': return remove(p);
     case 'set':
+      if (r.champ) return; // pendant un championnat, pilotes et réglages ne bougent plus
       if (m.racer !== undefined && r.state === 'lobby') { const w = int(m.racer, KARTS, p.racer); if (!r.players.some(q => q !== p && q.racer === w)) p.racer = w; }
-      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; }
+      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6].includes(m.races)) r.races = m.races; }
       return publish(r);
+    case 'stop': if (p.pid === r.host && r.champ && r.state === 'lobby') { r.champ = null; publish(r); } return;
     case 'start': if (p.pid === r.host && r.state === 'lobby') start(r); return;
     case 'out': if (p.race) { p.gone = p.away = true; drivers(r); checkEnd(r); } return;
     case 's': {
       if (!p.race || p.gone || !Array.isArray(m.k)) return; const now = Date.now(); p.seen = Math.max(p.seen, now); if (p.away) { p.away = false; drivers(r); }
-      for (const a of m.k.slice(0, KARTS)) if (Array.isArray(a) && a.length < 24 && a.every(Number.isFinite) && r.drv && r.drv[a[1]] === p.pid) { a[0] = Math.min(now, Math.max(now - 400, a[0])); r.buf[a[1]] = a; }
+      for (const a of m.k.slice(0, KARTS)) if (Array.isArray(a) && a.length < 24 && a.every(Number.isFinite) && r.drv && r.drv[a[1]] === p.pid) { a[0] = Math.min(now, Math.max(now - 400, a[0])); r.buf[a[1]] = a; if (a.length > 12) r.prog[a[1]] = a[12]; }
       return;
     }
     case 'e': {
       const e = m.e; if (!p.race || !r.drv || !e || typeof e !== 'object' || r.drv[e.k] !== p.pid) return;
+      if (e.n === 'fin' && !r.fin[e.k] && r.state === 'race') { const s = (Date.now() - r.at) / 1000; r.fin[e.k] = Math.max(.001, s - 1.5, Math.min(s, Number.isFinite(e.t) ? e.t : s)); }
       if (e.n === 'fin' && !p.done && r.grid.some(g => g.id === e.k && g.pid === p.pid)) { p.done = true; r.firstDone = r.firstDone || Date.now(); }
       all(r, { t: 'e', e }, p); if (e.n === 'fin') checkEnd(r);
     }
