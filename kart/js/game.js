@@ -12,7 +12,9 @@ const WALLIN = WALL - .55;
 const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-kart')) || {}; } catch (e) { return {}; } })();
 save.best = save.best || {};
 const persist = () => { try { localStorage.setItem('zinzin-kart', JSON.stringify(save)); } catch (e) { /* stockage indisponible */ } };
-let sel = { racer: clamp(save.racer | 0, 0, 7), track: clamp(save.track === undefined ? 0 : save.track | 0, 0, 3), level: clamp(save.level === undefined ? 1 : save.level | 0, 0, 2) };
+if (!save.v) { if (save.track === 3) save.track = 6; save.v = 2; } // l'ancien Grand Prix était le 4e choix
+const CUPS = ['Coupe Mangue', 'Coupe Bonbon'], CUP = TRACKS.length, SHORT = ['#0f9bb5', '#4a8fd0', '#8a2f92', '#c4461c', '#2f8f4a', '#e0559a']; // une coupe = 3 circuits à la suite
+let sel = { racer: clamp(save.racer | 0, 0, 7), track: clamp(save.track === undefined ? 0 : save.track | 0, 0, CUP + 1), level: clamp(save.level === undefined ? 1 : save.level | 0, 0, 2) };
 
 /* ---------- Rendu ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -30,13 +32,13 @@ const pics = {};
   for (const k in ITEMS) shot(k, ITEMS[k].geo(), k === 'miel' ? 0 : .05, 4.4, k === 'orage' ? 0 : -.5);
 }
 let W = 1, H = 1, rotated = false, flat = false; // flat : écran avec clavier, on ne pivote pas
-const px = e => rotated ? e.clientY : e.clientX;
+const px = e => rotated ? e.clientY : e.clientX, py = e => rotated ? H - e.clientX : e.clientY; let zoom = 1;
 function resize() {
   // Téléphone tenu droit : toute la page pivote d'un quart de tour, le jeu est toujours en paysage.
   rotated = !flat && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth;
   W = rotated ? innerHeight : innerWidth; H = rotated ? innerWidth : innerHeight; const w = W, h = H, c = document.body.classList;
   // Petit écran en paysage : l'interface est dessinée sur 640 × 345 au moins, puis réduite pour que tout tienne.
-  const small = H <= 520 && W > H, k = small ? Math.min(1, W / 640, H / 345) : 1, vw = W / k, vh = H / k, st = document.body.style;
+  const small = H <= 520 && W > H, k = small ? Math.min(1, W / 640, H / 345) : 1, vw = W / k, vh = H / k, st = document.body.style; zoom = k;
   st.setProperty('--w', vw + 'px'); st.setProperty('--h', vh + 'px'); st.setProperty('--k', k); st.setProperty('--tx', (rotated ? H : 0) + 'px');
   c.toggle('rotated', rotated); c.toggle('scaled', k < 1); c.toggle('narrow', vw <= 860); c.toggle('tiny', vw <= 420); c.toggle('low', vh <= 640); c.toggle('compact', small); c.toggle('vlow', vh <= 420);
   renderer.setPixelRatio(pixel); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -262,10 +264,20 @@ for (const [id, k] of [['t-drift', 'drift'], ['t-brake', 'brk']]) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { touch[k] = false; b.classList.remove('on'); });
 }
 $('slot').addEventListener('pointerdown', e => { e.preventDefault(); keys.useNow = true; });
-let stick = null; // toute la moitié gauche de l'écran sert de volant
-$('view').addEventListener('pointerdown', e => { if (!touch.on || stick || px(e) > W * .55) return; stick = { id: e.pointerId, x: px(e) }; });
-addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { const d = px(e) - stick.x; if (Math.abs(d) > 60) stick.x = px(e) - 60 * Math.sign(d); touch.steer = clamp(d / 48, -1, 1); $('knob').style.transform = `translateX(${touch.steer * 40}px)`; } });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (stick && e.pointerId === stick.id) { stick = null; touch.steer = 0; $('knob').style.transform = ''; } });
+/* Joystick : il se place sous le pouce, n'importe où dans la moitié gauche, et suit s'il en sort. */
+let stick = null; const RAY = 46, base = $('stick'), knob = $('knob');
+function seat() { const s = base.offsetWidth / 2, w = W / zoom, h = H / zoom; base.style.left = clamp(stick.x, s, w - s) - s + 'px'; base.style.top = clamp(stick.y, s, h - s) - s + 'px'; base.style.bottom = 'auto'; }
+function aim(x, y) {
+  let dx = x - stick.x, dy = y - stick.y; const d = Math.hypot(dx, dy);
+  if (d > RAY * 1.6) { const e = d - RAY * 1.6; stick.x += dx / d * e; stick.y += dy / d * e; seat(); }
+  if (d > RAY) { dx *= RAY / d; dy *= RAY / d; } const v = Math.abs(dx / RAY);
+  touch.steer = v < .1 ? 0 : Math.sign(dx) * Math.min(1, Math.pow((v - .1) / .8, 1.15)); // petit jeu au centre, puis progressif
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+function letGo() { stick = null; touch.steer = 0; knob.style.transform = base.style.left = base.style.top = base.style.bottom = ''; base.classList.remove('held'); }
+$('view').addEventListener('pointerdown', e => { if (!touch.on || stick || state === 'menu' || px(e) > W * .55) return; stick = { id: e.pointerId, x: px(e) / zoom, y: py(e) / zoom }; base.classList.add('held'); seat(); });
+addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) aim(px(e) / zoom, py(e) / zoom); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (stick && e.pointerId === stick.id) letGo(); });
 document.addEventListener('contextmenu', e => { if (state !== 'menu') e.preventDefault(); });
 
 /* Départ canon : appuyer sur l'accélérateur (ou Dérape) quand le « 1 » est affiché. */
@@ -356,7 +368,7 @@ function entry(err = '') {
   $('panel').hidden = false; $('on-back').onclick = () => { Net.leave(); closeOnline(); };
   const go = async (o, b) => { save.name = $('on-name').value.trim().slice(0, 12); persist(); Sound.init(); for (const x of $('card').querySelectorAll('button')) x.disabled = true; b.textContent = 'Connexion…'; const slow = setTimeout(() => { b.textContent = 'Le serveur se réveille…'; }, 3500);
     let ok = false; for (let i = 0; i < 5 && !ok && screen === 'entry'; i++) { try { await Net.connect(); ok = true; } catch (e) { if (!/^https?:$/.test(location.protocol) || i === 0 && !(await serverHere())) break; await new Promise(z => setTimeout(z, 3000)); } } clearTimeout(slow);
-    if (ok) Net.send(Object.assign({ name: save.name || 'Joueur', racer: sel.racer, track: sel.track % 3, level: sel.level }, o)); else if (screen === 'entry') entry('Pas de serveur de jeu à cette adresse. Ouvre le jeu depuis l\'adresse du serveur, qui se termine par /kart/.'); };
+    if (ok) Net.send(Object.assign({ name: save.name || 'Joueur', racer: sel.racer, track: sel.track % CUP, level: sel.level }, o)); else if (screen === 'entry') entry('Pas de serveur de jeu à cette adresse. Ouvre le jeu depuis l\'adresse du serveur, qui se termine par /kart/.'); };
   $('on-create').onclick = e => go({ t: 'create' }, e.currentTarget); $('on-join').onclick = e => { const code = $('on-code').value.trim().toUpperCase(); if (code.length !== 4) return entry('Le code du salon fait 4 lettres.'); go({ t: 'join', code }, e.currentTarget); };
   $('on-code').onkeydown = e => { if (e.key === 'Enter') $('on-join').click(); };
 }
@@ -367,7 +379,7 @@ function lobby() {
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
   $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(6)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${pics[RACERS[p.racer].id]}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
     <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${pics[x.id]}" alt=""></button>`; }).join('')}</div>
-    <h3>Course</h3><div class="seg">${TRACKS.map((t, i) => `<button id="lt-${i}" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
+    <h3>Course</h3><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
   $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
   RACERS.forEach((_, i) => { $('lr-' + i).onclick = () => { save.racer = i; persist(); Net.send({ t: 'set', racer: i }); }; }); TRACKS.forEach((_, i) => { $('lt-' + i).onclick = () => Net.send({ t: 'set', track: i }); }); LEVELS.forEach((_, i) => { $('ll-' + i).onclick = () => Net.send({ t: 'set', level: i }); });
@@ -438,13 +450,14 @@ function hud(dt) {
 }
 
 /* ---------- Écrans ---------- */
-function preview() { if (state !== 'menu') return; loadWorld(sel.track === 3 ? 0 : sel.track); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
+function preview() { if (state !== 'menu') return; loadWorld(sel.track < CUP ? sel.track : (sel.track - CUP) * 3); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
 function menu() { online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); drawMenu(); preview(); }
 const radio = (host, list, key, onPick) => { host.innerHTML = list.map((x, i) => `<button role="radio" id="${host.id}-${i}" aria-checked="${sel[key] === i}" aria-label="${x.label}" style="--c:${x.c || ''}">${x.html}</button>`).join(''); [...host.children].forEach((b, i) => { b.onclick = () => { sel[key] = i; save[key] = i; persist(); Sound.init(); Sound.play('ui'); [...host.children].forEach((d, j) => d.setAttribute('aria-checked', j === i)); onPick(); }; }); };
 const outline = TRACKS.map(t => { const { P } = buildPath(t), X = P.map(p => p.x), Z = P.map(p => p.z), x = Math.min(...X) - 12, z = Math.min(...Z) - 12; return `<svg viewBox="${x} ${z} ${Math.max(...X) - x + 12} ${Math.max(...Z) - z + 12}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 6 === 0).map(p => p.x.toFixed(0) + ' ' + p.z.toFixed(0)).join('L')}Z"/></svg>`; });
 function drawMenu() {
   radio($('racers'), RACERS.map(r => ({ label: r.name, c: r.kart, html: `<img src="${pics[r.id]}" alt="">` })), 'racer', () => { who(); preview(); });
-  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: ['#0f9bb5', '#4a8fd0', '#8a2f92'][i], html: `${outline[i]}<span><b>${t.name}</b><small>${save.best[t.id] ? 'Record ' + fmt(save.best[t.id].t) : t.note}</small></span>` })), { label: 'Grand Prix', c: '#e8262c', html: '<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><span><b>Grand Prix</b><small>Les 3 circuits, aux points</small></span>' }], 'track', preview);
+  const info = () => { const t = TRACKS[sel.track], b = t && save.best[t.id]; $('track-info').textContent = t ? b ? 'Record ' + fmt(b.t) : t.note : TRACKS.slice((sel.track - CUP) * 3, (sel.track - CUP) * 3 + 3).map(x => x.name.split(' ')[1]).join(', '); };
+  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: SHORT[i], html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, c: ['#e8262c', '#d98200'][i], html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
   radio($('levels'), LEVELS.map(l => ({ label: l.name, html: l.name })), 'level', () => {}); who();
 }
 function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
@@ -454,7 +467,7 @@ function startRace(track, grid, names) {
 }
 const shuffled = () => { const a = RACERS.map((_, i) => i).filter(i => i !== sel.racer).sort(() => Math.random() - .5); a.splice(5, 0, sel.racer); return a; };
 $('online').onclick = () => { Sound.init(); entry(); };
-$('go').onclick = () => { Sound.init(); full(); if (sel.track === 3) { gp = { n: 0, pts: Array(8).fill(0) }; startRace(0, shuffled()); } else { gp = null; startRace(sel.track, shuffled()); } };
+$('go').onclick = () => { Sound.init(); full(); if (sel.track >= CUP) { gp = { n: 0, from: (sel.track - CUP) * 3, pts: Array(8).fill(0) }; startRace(gp.from, shuffled()); } else { gp = null; startRace(sel.track, shuffled()); } };
 function panel(html, acts) { $('card').classList.remove('wide'); $('card').innerHTML = html + `<div class="row">${acts.map((a, i) => `<button id="act-${i}" class="big ${i ? 'alt' : ''}">${a[0]}</button>`).join('')}</div>`; $('panel').hidden = false; acts.forEach((a, i) => { $('act-' + i).onclick = () => { Sound.play('ui'); a[1](); }; }); $('act-0').focus({ preventScroll: true }); $('card').scrollTop = 0; }
 const row = (k, i, a, b) => `<li class="${k.me ? 'me' : ''}"><b>${i + 1}</b><img src="${pics[k.r.id]}" alt=""><span>${esc(k.name)}</span><span>${a}</span><em>${b}</em></li>`;
 function results() {
@@ -466,10 +479,10 @@ function results() {
 function standings() {
   const list = karts.slice().sort((a, b) => gp.pts[b.id] - gp.pts[a.id] || a.pos - b.pos), end = gp.n === 2, p = list.indexOf(me) + 1;
   if (end) Sound.play(p <= 3 ? 'win' : 'lose');
-  panel(`<h3>${end ? (p === 1 ? 'Tu gagnes le Grand Prix !' : `Grand Prix : ${p}e place`) : `Après ${gp.n + 1} course${gp.n ? 's' : ''} sur 3`}</h3><p>${end ? 'Classement final aux points.' : 'Prochain circuit : ' + TRACKS[gp.n + 1].name + '.'}</p><ol>${list.map((k, i) => row(k, i, '', gp.pts[k.id] + ' pts')).join('')}</ol>`,
-    end ? [['Rejouer', () => $('go').onclick()], ['Menu', menu]] : [['Course suivante', () => { gp.n++; startRace(gp.n, list.map(k => k.id).reverse()); }], ['Abandonner', menu]]);
+  panel(`<h3>${end ? (p === 1 ? `Tu gagnes la ${CUPS[gp.from / 3]} !` : `${CUPS[gp.from / 3]} : ${p}e place`) : `Après ${gp.n + 1} course${gp.n ? 's' : ''} sur 3`}</h3><p>${end ? 'Classement final aux points.' : 'Prochain circuit : ' + TRACKS[gp.from + gp.n + 1].name + '.'}</p><ol>${list.map((k, i) => row(k, i, '', gp.pts[k.id] + ' pts')).join('')}</ol>`,
+    end ? [['Rejouer', () => $('go').onclick()], ['Menu', menu]] : [['Course suivante', () => { gp.n++; startRace(gp.from + gp.n, list.map(k => k.id).reverse()); }], ['Abandonner', menu]]);
 }
-const HELP = () => `<dl>${(touch.on ? [['Tourner', 'glisse le pouce sur la moitié gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Regarder derrière', 'C (tire aussi la balle en arrière)'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const HELP = () => `<dl>${(touch.on ? [['Tourner', 'joystick, sous ton pouce gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Regarder derrière', 'C (tire aussi la balle en arrière)'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 function toggleSound() { Sound.set(!Sound.on); save.mute = !Sound.on; persist(); }
 function setPause(p) {
   if (state !== 'race' && state !== 'grid') return; if (p === paused) return; if (online) { if (p) panel(`<h3>La course continue</h3>${HELP()}`, [['Reprendre', () => { $('panel').hidden = true; }], ['Abandonner', toLobby]]); return; } paused = p; Sound.pause(p);
@@ -496,5 +509,5 @@ if (document.fonts && document.fonts.ready) document.fonts.load('40px "Titan One
 requestAnimationFrame(frame);
 
 /* Accès pour les tests automatiques. */
-window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touchMode, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, results, LEVELS };
+window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, results, LEVELS };
 }

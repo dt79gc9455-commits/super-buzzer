@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 
 const ROOT = path.join(__dirname, '..', 'kart');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const MAX = 6, KARTS = 8, TRACKS = 3, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
+const MAX = 6, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
 const rooms = new Map();
 
 /* ---------- Fichiers ---------- */

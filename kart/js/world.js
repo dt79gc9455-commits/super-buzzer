@@ -1,7 +1,7 @@
 /* Construit la scène d'un circuit : route, barrières, relief, décor, bonus au sol. */
 'use strict';
 function buildWorld(def) {
-  const path = buildPath(def), { P, N, at } = path, group = new THREE.Group(), theme = def.theme, night = theme === 'night';
+  const path = buildPath(def), { P, N, at } = path, group = new THREE.Group(), theme = def.theme, night = theme === 'night', isle = theme === 'beach' || theme === 'volcano'; // isle : entouré d'eau ou de lave
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const anim = [];
 
@@ -14,12 +14,12 @@ function buildWorld(def) {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m); return m;
   }
   const speck = (c, w, h, cols, n, s) => { for (let i = 0; i < n; i++) { c.fillStyle = cols[i % cols.length]; c.globalAlpha = .12 + rnd() * .2; const r = s * (0.4 + rnd()); c.fillRect(rnd() * w, rnd() * h, r, r); } c.globalAlpha = 1; };
-  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11 }[theme]; // taille en mètres d'un carreau de sol
+  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11, volcano: 16, jungle: 13, candy: 13 }[theme]; // taille en mètres d'un carreau de sol
   const roadTex = imageTex('route' + num, 1024, 1024, (c, w, h) => { c.fillStyle = def.road; c.fillRect(0, 0, w, h); speck(c, w, h, ['#fff', '#000', '#000'], 2600, 4); }, (c, w, h) => {
     c.fillStyle = def.line; c.globalAlpha = .9; for (const y of [0, h / 2]) c.fillRect(w * .486, y, w * .028, h * .26); c.globalAlpha = 1;
     for (let i = 0; i < 6; i++) { c.fillStyle = def.wall[i % 2]; c.fillRect(0, i * h / 6, w * .045, h / 6 + 1); c.fillRect(w * .955, i * h / 6, w * .045, h / 6 + 1); }
   }, true);
-  const sideTex = imageTex('sol' + num, 1024, 1024, (c, w, h) => { c.fillStyle = def.side; c.fillRect(0, 0, w, h); speck(c, w, h, night ? ['#fff', '#2b1145', '#ff7ad0'] : theme === 'snow' ? ['#9cc3e6', '#fff', '#c6def2'] : ['#fff', '#c98f42', '#e0b060'], 900, 14); }, null, true);
+  const sideTex = imageTex('sol' + num, 1024, 1024, (c, w, h) => { c.fillStyle = def.side; c.fillRect(0, 0, w, h); speck(c, w, h, night ? ['#fff', '#2b1145', '#ff7ad0'] : theme === 'snow' ? ['#9cc3e6', '#fff', '#c6def2'] : theme === 'beach' ? ['#fff', '#c98f42', '#e0b060'] : ['#fff', '#000', def.wall[0]], 900, 14); }, null, true);
   ribbon([[ROAD, 0], [0, 0], [-ROAD, 0]].reverse().map(a => a), new THREE.MeshLambertMaterial({ map: roadTex, side: THREE.DoubleSide }), 1 / 17);
   const sideMat = new THREE.MeshLambertMaterial({ map: sideTex, side: THREE.DoubleSide });
   for (const d of [-1, 1]) {
@@ -32,7 +32,8 @@ function buildWorld(def) {
   /* Relief autour de la piste */
   const near = (x, z) => { let b = 1e9, w = 0, y = 0; for (let i = 0; i < N; i += 4) { const q = P[i], d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < b) b = d; const k = 1 / (d * d + 1); w += k; y += k * q.y; } return [Math.sqrt(b), y / w]; };
   const noise = (x, z) => Math.sin(x * .021 + 1) * Math.cos(z * .018) + .5 * Math.sin(x * .05 + z * .043);
-  const far = (x, z, d) => theme === 'beach' ? Math.max(-9, 5 + noise(x, z) * 4 - Math.max(0, Math.hypot(x, z) - 190) * .16)
+  const far = (x, z, d) => isle ? Math.max(-9, 5 + noise(x, z) * 4 - Math.max(0, Math.hypot(x, z) - 190) * .16)
+    : theme === 'jungle' ? 5 + noise(x, z) * 5 + Math.max(0, d - 60) * .2 : theme === 'candy' ? 5 + noise(x * 1.6, z * 1.6) * 5
     : theme === 'snow' ? 6 + noise(x, z) * 6 + Math.max(0, d - 45) * .42 * (1 + .5 * noise(x * 2, z * 2)) : 1 + noise(x, z) * 1.5;
   const height = (x, z) => { const [d, y] = near(x, z), t = THREE.MathUtils.smoothstep(d, WALL + 6, WALL + 42); return [(y - 1.6 - (d < WALL + 6 ? 1.5 : 0)) * (1 - t) + far(x, z, d) * t, d]; };
   {
@@ -56,6 +57,19 @@ function buildWorld(def) {
     for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(boat, bm), a = i / 9 * 6.28 + .3, r = 300 + rnd() * 60; b.position.set(Math.cos(a) * r, -.8, Math.sin(a) * r); b.rotation.y = a; b.scale.setScalar(2.2); group.add(b); anim.push((dt, T) => { b.rotation.z = Math.sin(T + i) * .06; b.position.y = -.8 + Math.sin(T * .9 + i) * .3; }); }
   }
 
+  if (theme === 'volcano') {
+    // mer de lave
+    const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#ff5a14'; c.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { c.globalAlpha = .35 + rnd() * .5; c.fillStyle = i % 3 ? '#ffb02e' : '#a8260e'; const x = rnd() * w, y = rnd() * h, a = 8 + rnd() * 24; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) { c.beginPath(); c.ellipse(x + dx, y + dy, a, a * .4, rnd() * .5, 0, 7); c.fill(); } } c.globalAlpha = 1; }, true); t.repeat.set(44, 44);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ map: t })); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.4; group.add(sea);
+    anim.push((dt, T) => { t.offset.set(Math.sin(T * .1) * .2, T * .012); sea.position.y = -1.4 + Math.sin(T * .6) * .2; });
+    // le volcan et sa fumée, visibles de tout le circuit
+    const V = pts => pts.map(p => new THREE.Vector2(p[0], p[1])), lathe = (pts, n = 26, a = 0, l = 6.2832) => new THREE.LatheGeometry(V(pts), n, a, l), hill = new THREE.Group();
+    hill.add(new THREE.Mesh(bake([[lathe([[175, -8], [128, 28]]), '#5b2f45'], [lathe([[128, 28], [84, 68]]), '#6d3548'], [lathe([[84, 68], [52, 112], [40, 146]]), '#85404a'], [lathe([[40, 146], [31, 141], [0, 138]]), '#ffb02e'], ...[.5, 1.5, 2.6, 3.9, 5.2].map((a, i) => [lathe([[176, -6], [129.5, 30], [85.5, 70], [53.5, 114], [41, 147]].slice(i % 2), 2, a, .2 + i % 3 * .05), i % 2 ? '#ff8a1f' : '#ff6414'])]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, emissive: '#3a1010' })));
+    hill.position.set(-190, 0, 450); group.add(hill);
+    const sm = [...Array(9)].map((_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: ['#7d5a86', '#94689a', '#6a4c74'][i % 3], fog: false, emissive: '#3a1a30' })); hill.add(m); return m; });
+    anim.push((dt, T) => sm.forEach((m, i) => { const k = (T * .035 + i / 9) % 1; m.position.set(Math.sin(i * 2.4) * 16 + k * 60, 140 + k * 130, Math.cos(i * 2.4) * 14); m.scale.setScalar((12 + k * 34) * Math.min(1, k * 8, (1 - k) * 5) + .01); }));
+  }
+
   /* Décor instancié */
   const o = new THREE.Object3D();
   function scatter(geo, spots, opt = {}) {
@@ -64,6 +78,7 @@ function buildWorld(def) {
     m.castShadow = opt.shadow !== false; group.add(m); return m;
   }
   const taken = [];
+  if (def.arches) { const R = WALL + 3.6, g = SCENERY['arch' + theme](R), m = MATTE(); for (const f of def.arches) { const p = at(f * N), a = new THREE.Mesh(g, m); a.position.set(p.x, p.y - 1.6, p.z); a.rotation.y = p.h; a.castShadow = true; group.add(a); for (const d of [-1, 1]) taken.push({ x: p.x + p.rx * R * d, z: p.z + p.rz * R * d, g: 5 }); } }
 
   /* Panneaux publicitaires, tournés vers les karts qui arrivent */
   { const faces = [['affiche', '#ffc21f', 'MIEL TURBO'], ['affiche2', '#f2662b', 'PIMENT FUSÉE'], ['affiche3', '#7cc8ee', 'GLACE ÉCLAIR']].map(([n, bg, txt]) => new THREE.MeshBasicMaterial({ map: imageTex(n, 1024, 576, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#4a1f12'; c.font = '900 125px "Titan One", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2); }) }));
@@ -73,12 +88,19 @@ function buildWorld(def) {
   function spots(n, d0, d1, gap, s0 = .8, s1 = 1.3, face) {
     const out = []; for (let k = 0; k < n * 12 && out.length < n; k++) {
       const p = P[Math.floor(rnd() * N)], l = (rnd() < .5 ? -1 : 1) * (d0 + rnd() * (d1 - d0)), x = p.x + p.rx * l, z = p.z + p.rz * l, [y, d] = height(x, z);
-      if (d < d0 - 1 || (theme === 'beach' && y < .2) || taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (gap + t.g) ** 2)) continue;
+      if (d < d0 - 1 || (isle && y < .2) || taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (gap + t.g) ** 2)) continue;
       const s = { x, y: y - .15, z, r: face ? Math.atan2(p.x - x, p.z - z) : rnd() * 6.28, s: s0 + rnd() * (s1 - s0), g: gap }; out.push(s); taken.push(s);
     } return out;
   }
   if (theme === 'beach') { scatter(SCENERY.hut(), spots(9, 27, 34, 6, 1.2, 1.5, true)); scatter(SCENERY.palm(), spots(120, 22, 75, 2.2, .9, 1.6)); scatter(SCENERY.parasol(), spots(36, 22, 34, 3, 1, 1.3)); scatter(SCENERY.rock(), spots(30, 24, 90, 2, .6, 1.8)); }
   if (theme === 'snow') { scatter(SCENERY.chalet(), spots(10, 28, 38, 7, 1.2, 1.6, true)); scatter(SCENERY.pine(), spots(230, 22, 100, 2.2, .9, 1.9)); scatter(SCENERY.snowman(), spots(14, 21, 25, 2, .9, 1.2, true)); scatter(SCENERY.crystal(), spots(30, 22, 60, 2, .8, 1.8)); }
+  if (theme === 'volcano') { scatter(SCENERY.geyser(), spots(26, 24, 60, 4, .9, 1.8)); scatter(SCENERY.spire(), spots(80, 23, 80, 3, .8, 2)); scatter(SCENERY.burnt(), spots(50, 21, 60, 2.2, .9, 1.6)); }
+  if (theme === 'jungle') { scatter(SCENERY.temple(), spots(6, 33, 42, 9, 1.1, 1.6, true)); scatter(SCENERY.totem(), spots(16, 22, 27, 3, .9, 1.4, true)); scatter(SCENERY.drum(), spots(26, 21, 26, 2.6, 1, 1.6)); scatter(SCENERY.jungleTree(), spots(130, 25, 95, 3.4, .9, 1.7)); scatter(SCENERY.fern(), spots(150, 20, 60, 1.6, .9, 1.9)); }
+  if (theme === 'candy') {
+    const cs = ['#ff8fbf', '#ffd84a', '#7fe0f5', '#b79bff', '#9be88a', '#ff7a6a'], tint = a => a.map((s, i) => Object.assign(s, { c: cs[i % 6] }));
+    scatter(SCENERY.cupcake(), spots(14, 28, 45, 5, 1.2, 2.2)); scatter(SCENERY.icecream(), spots(24, 24, 60, 3.5, 1, 1.9)); scatter(SCENERY.lolly(), tint(spots(70, 21, 75, 2.8, .9, 1.8, true))); scatter(SCENERY.gum(), tint(spots(120, 20, 60, 1.8, .7, 2)));
+    const dg = SCENERY.donut(), dm = MATTE(); for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(dg, dm), a = i * 2.4, R = 50 + i * 22, y = 34 + (i % 3) * 11; b.position.set(Math.cos(a) * R, y, Math.sin(a) * R); b.scale.setScalar(1.8 + i % 3 * .7); group.add(b); anim.push((dt, T) => { b.rotation.set(T * .3 + i, T * .4, 0); b.position.y = y + Math.sin(T * .5 + i) * 3; }); }
+  }
   if (night) {
     scatter(SCENERY.tent(), spots(18, 27, 48, 6, 1.1, 1.7)); scatter(SCENERY.candy(), spots(36, 21, 30, 2.5, 1, 1.5, true), { mat: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#552244' }) });
     const L = []; for (let i = 0; i < N; i += 14) for (const d of [-1, 1]) { const p = P[i], l = d * (WALL + 2.6); L.push({ x: p.x + p.rx * l, y: p.y - .4, z: p.z + p.rz * l }); }
@@ -100,7 +122,7 @@ function buildWorld(def) {
     let best = [0, 0, 0]; for (let x = -160; x <= 160; x += 10) for (let z = -160; z <= 160; z += 10) { const d = near(x, z)[0]; if (d > best[2]) best = [x, z, d]; }
     wheel.position.set(best[0], R + 6, best[1]); const legs = new THREE.Mesh(bake([[G.cyl(.7, .9, R + 10), '#8f7bff', [9, (R + 6) / 2, 2.5], [0, 0, .33]], [G.cyl(.7, .9, R + 10), '#8f7bff', [-9, (R + 6) / 2, 2.5], [0, 0, -.33]]]), new THREE.MeshBasicMaterial({ vertexColors: true })); legs.position.set(best[0], 0, best[1]); group.add(wheel, legs);
     anim.push((dt, T) => { wheel.rotation.z = T * .12; cabs.forEach((c, i) => { const a = i / 16 * 6.283; c.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); c.rotation.z = -wheel.rotation.z; }); });
-  } else {
+  } else if (theme !== 'volcano' && theme !== 'candy') {
     // montgolfières
     const bal = [['#ff4b3e', '#fff1d6'], ['#ffc21f', '#12a594'], ['#ff5fa0', '#fff']].map(cs => bake([...[...Array(12)].map((_, i) => [new THREE.SphereGeometry(6, 2, 14, i / 12 * 6.283, .5236), cs[i % 2], [0, 0, 0], [0, 0, 0], [1, 1.15, 1]]), [G.cyl(1, .8, 1.4), '#a8743f', [0, -9, 0]], ...[-1, 1].map(d => [G.cyl(.05, .05, 3), '#5a3018', [d * .8, -7.2, 0]])]));
     for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(bal[i % 3], MATTE()), a = i * 2.4, r = 60 + i * 28; b.position.set(Math.cos(a) * r, 48 + (i % 3) * 12, Math.sin(a) * r); group.add(b); const y = b.position.y; anim.push((dt, T) => { b.position.y = y + Math.sin(T * .4 + i) * 2.5; }); }
@@ -154,9 +176,10 @@ function buildWorld(def) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24, 0, Math.PI * 2, 0, Math.PI * 100 / 180), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; group.add(sky);
   const sun = new THREE.DirectionalLight(def.sun[0], def.sun[1]); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06; const sc = sun.shadow.camera; sc.left = sc.bottom = -48; sc.right = sc.top = 48; sc.near = 10; sc.far = 260;
   group.add(sun, sun.target, new THREE.HemisphereLight(def.hemi[0], def.hemi[1], def.hemi[2]));
-  // particules d'ambiance : neige
-  if (theme === 'snow') { const n = 700, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = rnd() * 60; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff', size: .22, transparent: true, opacity: .9 })); m.frustumCulled = false; group.add(m);
-    anim.push((dt, T, cam) => { for (let i = 0; i < n; i++) { a[i * 3 + 1] -= dt * 5; a[i * 3] += Math.sin(T + i) * dt; for (let k = 0; k < 3; k++) { const c = cam.position.getComponent(k) - 30; a[i * 3 + k] = c + ((a[i * 3 + k] - c) % 60 + 60) % 60; } } g.attributes.position.needsUpdate = true; }); }
+  // particules d'ambiance : [couleur, nombre, taille, vitesse verticale]
+  const air = { snow: ['#fff', 700, .22, -5], volcano: ['#ffb84a', 320, .2, 3.5], jungle: ['#ff9ec4', 200, .2, -1.6], candy: ['#fff6b8', 300, .24, -1.2] }[theme];
+  if (air) { const n = air[1], a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = rnd() * 60; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: air[0], size: air[2], transparent: true, opacity: .9 })); m.frustumCulled = false; group.add(m);
+    anim.push((dt, T, cam) => { for (let i = 0; i < n; i++) { a[i * 3 + 1] += dt * air[3]; a[i * 3] += Math.sin(T + i) * dt; for (let k = 0; k < 3; k++) { const c = cam.position.getComponent(k) - 30; a[i * 3 + k] = c + ((a[i * 3 + k] - c) % 60 + 60) % 60; } } g.attributes.position.needsUpdate = true; }); }
 
   return { def, group, ...path, ramps, pads, boxes, coins, sun, sky,
     fog: new THREE.Fog(def.fog, ...def.fogD),

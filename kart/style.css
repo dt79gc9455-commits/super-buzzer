@@ -24,11 +24,12 @@ h2 { font-size: 20px; margin: 0 0 8px; line-height: 1; }
 #racers button { background: var(--c); border-radius: 14px; height: 78px; overflow: hidden; border: 4px solid transparent; }
 #racers img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 #racers [aria-checked=true], #tracks [aria-checked=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
+#blk-tracks { container-type: inline-size; }
 #tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-#tracks button { height: 164px; border-radius: 14px; border: 4px solid transparent; background: var(--c); color: #fff; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 8px 10px; line-height: 1.12; }
-#tracks svg { width: 100%; flex: 1; min-height: 0; fill: none; stroke: #fff; stroke-width: 15; stroke-linejoin: round; }
-#tracks small { display: block; font-size: 13px; font-weight: 500; }
-#tracks b { font-weight: 700; font-size: 16px; }
+#tracks button { height: 78px; border-radius: 14px; border: 4px solid transparent; background: var(--c); color: #fff; display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 7px; line-height: 1.08; overflow: hidden; }
+#tracks svg { width: 30px; height: 44px; flex: none; fill: none; stroke: #fff; stroke-width: 17; stroke-linejoin: round; }
+#tracks b { font-weight: 700; font-size: 14px; }
+#track-info { font: 500 14px Fredoka, system-ui, sans-serif; margin-left: 8px; }
 #blk-go { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
 #levels { display: grid; grid-template-columns: repeat(3, 1fr); background: #f1dfbd; border-radius: 14px; padding: 4px; }
 #levels button { height: 44px; border-radius: 11px; font-size: 15px; }
@@ -62,9 +63,11 @@ h2 { font-size: 20px; margin: 0 0 8px; line-height: 1; }
 #touch button { position: absolute; border-radius: 50%; background: rgba(42, 26, 46, .62); border: 4px solid rgba(255, 246, 226, .85); touch-action: none; }
 #t-drift { right: 22px; bottom: 34px; width: 116px; height: 116px; font-size: 20px; } #t-brake { right: 146px; bottom: 24px; width: 68px; height: 68px; font-size: 15px; }
 #touch .on { background: var(--red) !important; }
-#stick { position: absolute; left: 26px; bottom: 40px; width: 150px; height: 84px; border-radius: 50px; background: rgba(42, 26, 46, .45); border: 4px solid rgba(255, 246, 226, .7); }
-#knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: var(--cream); }
-.touch #speed { display: none; } .touch #pos { bottom: 134px; font-size: 76px; } .touch #slot { left: auto; right: 34px; top: auto; bottom: 166px; }
+#stick { position: absolute; left: 26px; bottom: 24px; width: 132px; height: 132px; border-radius: 50%; background: rgba(42, 26, 46, .42); border: 4px solid rgba(255, 246, 226, .75); pointer-events: none; }
+#stick::before, #stick::after { content: ""; position: absolute; top: 50%; margin-top: -8px; border: 8px solid transparent; } #stick::before { left: -1px; border-right-color: var(--cream); } #stick::after { right: -1px; border-left-color: var(--cream); }
+#stick.held { background: rgba(42, 26, 46, .6); }
+#knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #ff7a70, var(--red) 55%, #a8161c); border: 4px solid var(--cream); }
+.touch #speed { display: none; } .touch #pos { bottom: 162px; font-size: 76px; } .touch #slot { left: auto; right: 34px; top: auto; bottom: 166px; }
 
 /* Panneaux : résultats, pause, aide */
 #panel { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(42, 26, 46, .45); }
@@ -80,9 +83,8 @@ h2 { font-size: 20px; margin: 0 0 8px; line-height: 1; }
 body.narrow #sheet { grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 12px 14px 14px; }
 body.narrow #racers { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
 body.narrow #racers button { height: 54px; border-width: 3px; border-radius: 11px; }
-body.narrow #tracks button { height: 116px; padding: 6px 7px; }
+body.narrow #tracks button { height: 58px; padding: 4px 8px; border-width: 3px; }
 body.narrow #tracks b { font-size: 14px; }
-body.narrow #tracks small { display: none; }
 body.narrow h2 { font-size: 17px; margin-bottom: 6px; }
 body.narrow #who { width: 158px; right: 12px; top: 14px; padding: 9px 12px; }
 body.narrow #stats div { grid-template-columns: 74px 1fr; font-size: 13px; }
@@ -101,8 +103,6 @@ body.compact #who { left: 16px; right: auto; top: auto; bottom: 14px; }
 body.compact #sheet { position: absolute; right: 0; top: 0; bottom: 0; width: 62%; border-top: 0; border-left: 8px solid var(--red); grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 14px; align-content: center; }
 body.compact #racers { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 body.compact #racers button { height: 50px; }
-body.compact #tracks button { height: 88px; }
-body.compact #tracks small { display: none; }
 body.compact h2 { font-size: 15px; margin-bottom: 4px; }
 body.compact #blk-go { display: grid; grid-template-columns: 1fr 1fr; }
 body.compact #levels { grid-column: 1 / -1; }
@@ -111,7 +111,7 @@ body.compact #go { order: 2; min-height: 48px; font-size: 20px; }
 body.compact #help-btn { order: 1; }
 body.compact #msg { top: 20%; font-size: 60px; }
 body.compact #map { width: 104px; height: 104px; }
-body.compact.touch #pos { bottom: 120px; font-size: 60px; }
+body.compact.touch #pos { bottom: 146px; font-size: 60px; }
 body.compact #t-drift { width: 100px; height: 100px; bottom: 22px; }
 body.compact.touch #slot { bottom: 134px; width: 80px; height: 80px; }
 @media (prefers-reduced-motion: reduce) { #msg.pop { animation: none; } #speedlines { display: none; } }
@@ -147,6 +147,10 @@ button:disabled { cursor: default; } .big:disabled { background: #a8969a; box-sh
 body.low #card #lob li { height: 34px; } body.low #lob-r button { height: 44px; } body.compact .seg button { min-height: 34px; } body.compact .seg { margin-bottom: 5px; } body.compact #lob-r { margin-bottom: 6px; } body.compact #lob .row { margin-top: 6px; } body.compact .code b { font-size: 32px; } body.low #card #lob .row .big { font-size: 17px; padding: 4px 10px; } body.compact #lob ul { margin-top: 6px; gap: 3px; } body.compact #card #lob li { height: 32px; }
 body.vlow #card #lob li { height: 30px; } body.vlow #lob h3 { font-size: 16px; margin: 0 0 3px; } body.vlow #lob-r button { height: 40px; } body.vlow #panel { padding: 6px; }
 body.narrow:not(.compact) #lob { grid-template-columns: minmax(0, 1fr); } body.narrow:not(.compact) #lob ul { grid-template-columns: 1fr 1fr; } body.narrow:not(.compact) #lob-r { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-body.compact #blk-go { grid-template-columns: 1fr 1fr; } body.compact #blk-go #online { order: 1; min-height: 46px; } body.compact #help-btn { order: 3; grid-column: 1 / -1; min-height: 26px; } body.compact #tracks button { height: 80px; }
+body.compact #blk-go { grid-template-columns: 1fr 1fr; } body.compact #blk-go #online { order: 1; min-height: 46px; } body.compact #help-btn { order: 3; grid-column: 1 / -1; min-height: 26px; }
 body.compact.narrow .code b { font-size: 27px; letter-spacing: .02em; } body.compact.narrow #card #lob .code .big { font-size: 13px; padding: 4px 9px; } .code span { white-space: nowrap; }
 body.compact.narrow .big { font-size: 18px; padding-inline: 8px; } body.vlow #map { width: 92px; height: 92px; margin-top: -8px; } body.vlow.touch #slot { width: 74px; height: 74px; bottom: 128px; }
+body.compact #stick { width: 118px; height: 118px; left: 20px; bottom: 18px; }
+.seg.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } body.compact .seg.six button { min-height: 27px; font-size: 13px; }
+body.compact #tracks { gap: 5px; } body.compact #tracks button { height: 41px; border-radius: 10px; } body.compact #tracks b { font-size: 13px; } body.compact #tracks svg { width: 24px; height: 30px; }
+@container (max-width: 420px) { #tracks svg { display: none; } }
