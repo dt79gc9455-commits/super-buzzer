@@ -44,7 +44,8 @@ function buildWorld(def) {
       col.push(.5 + noise(x * 2, z * 2) * .33, grass, 0);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const gg = g.toNonIndexed(); gg.computeVertexNormals();
-    const gm = new THREE.MeshLambertMaterial({ vertexColors: true, map: sideTex }); gm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(texture2D(map, vMapUv).rgb, vec3(.2, .54, .1), smoothstep(.25, .75, vColor.g)) * (.86 + .28 * vColor.r);'); };
+    const gm = new THREE.MeshLambertMaterial({ vertexColors: true, map: sideTex }); const grassTex = theme === 'beach' ? imageTex('herbe', 1024, 1024, (c, w, h) => { c.fillStyle = '#8bbd42'; c.fillRect(0, 0, w, h); }, null, true) : sideTex; if (grassTex !== sideTex) gm.addEventListener('dispose', () => grassTex.dispose());
+    gm.onBeforeCompile = s => { s.uniforms.grassMap = { value: grassTex }; s.fragmentShader = 'uniform sampler2D grassMap;\n' + s.fragmentShader; s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(texture2D(map, vMapUv).rgb, texture2D(grassMap, vMapUv * .8).rgb, smoothstep(.25, .75, vColor.g)) * (.86 + .28 * vColor.r);'); };
     const m = new THREE.Mesh(gg, gm); m.receiveShadow = true; group.add(m);
   }
   if (theme === 'beach') {
@@ -65,9 +66,9 @@ function buildWorld(def) {
   const taken = [];
 
   /* Panneaux publicitaires, tournés vers les karts qui arrivent */
-  { const ad = imageTex('affiche', 1024, 576, (c, w, h) => { c.fillStyle = '#ffc21f'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a3b12'; c.font = '900 150px "Titan One", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('MIEL TURBO', w / 2, h / 2); });
-    const face = new THREE.MeshBasicMaterial({ map: ad }), edge = new THREE.MeshLambertMaterial({ color: '#7a3b12' }), geo = new THREE.BoxGeometry(12, 6.75, .4), legs = bake([-4, 4].map(x => [G.cyl(.25, .3, 6), '#7a3b12', [x, -5.6, -.2]])), lm = MATTE();
-    for (const [f, side] of def.ads) { const p = at(f * N), l = side * (WALL + 9), b = new THREE.Mesh(geo, [edge, edge, edge, edge, face, edge]); b.position.set(p.x + p.rx * l, p.y + 6.4, p.z + p.rz * l); b.rotation.y = p.h + Math.PI + side * .45; b.castShadow = true; b.add(new THREE.Mesh(legs, lm)); group.add(b); taken.push({ x: b.position.x, z: b.position.z, g: 9 }); } }
+  { const faces = [['affiche', '#ffc21f', 'MIEL TURBO'], ['affiche2', '#f2662b', 'PIMENT FUSÉE'], ['affiche3', '#7cc8ee', 'GLACE ÉCLAIR']].map(([n, bg, txt]) => new THREE.MeshBasicMaterial({ map: imageTex(n, 1024, 576, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = '#4a1f12'; c.font = '900 125px "Titan One", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2); }) }));
+    const edge = new THREE.MeshLambertMaterial({ color: '#7a3b12' }), geo = new THREE.BoxGeometry(12, 6.75, .4), legs = bake([-4, 4].map(x => [G.cyl(.25, .3, 6), '#7a3b12', [x, -5.6, -.2]])), lm = MATTE();
+    def.ads.forEach(([f, side], n) => { const face = faces[(n + num) % 3], p = at(f * N), l = side * (WALL + 9), b = new THREE.Mesh(geo, [edge, edge, edge, edge, face, edge]); b.position.set(p.x + p.rx * l, p.y + 6.4, p.z + p.rz * l); b.rotation.y = p.h + Math.PI + side * .45; b.castShadow = true; b.add(new THREE.Mesh(legs, lm)); group.add(b); taken.push({ x: b.position.x, z: b.position.z, g: 9 }); }); }
 
   function spots(n, d0, d1, gap, s0 = .8, s1 = 1.3, face) {
     const out = []; for (let k = 0; k < n * 12 && out.length < n; k++) {

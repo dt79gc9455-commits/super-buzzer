@@ -12,6 +12,6 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 3 circuits, Grand Prix, ob
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/audio.js` | sons et musique synthétisés |
 | `js/three.min.js` | Three.js 0.160.0 (licence MIT) |
-| `img/` | textures : `sol`, `route` et `ciel` 1 à 3 (plage, glacier, foraine), `affiche` |
+| `img/` | textures : `sol`, `route` et `ciel` 1 à 3 (plage, glacier, foraine), `affiche` (3 publicités), `herbe` (plage) |
 
 Réglages courants en haut de `game.js` : nombre de tours, vitesse, niveaux de difficulté, points du Grand Prix.
