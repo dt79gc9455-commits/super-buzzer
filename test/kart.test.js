@@ -1,0 +1,20 @@
+'use strict';
+/* Salons de Zinzin Kart : node test/kart.test.js */
+const assert = require('assert'), http = require('http'), WebSocket = require('ws'), kart = require('../server/kart');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const s = http.createServer((q, a) => { if (!kart.http(q, a, new URL(q.url, 'http://x').pathname)) { a.writeHead(404); a.end(); } });
+  s.on('upgrade', kart.upgrade); await new Promise(r => s.listen(0, r)); const port = s.address().port;
+  const client = async () => { const ws = new WebSocket(`ws://localhost:${port}/kart/ws`), c = { ws, all: [], send: o => ws.send(JSON.stringify(o)), last: t => c.all.filter(m => m.t === t).pop() }; ws.on('message', d => c.all.push(JSON.parse(d))); await new Promise(r => ws.on('open', r)); return c; };
+  const C = []; for (let i = 0; i < 7; i++) C.push(await client());
+  C[0].send({ t: 'create', name: '<i>A</i>', racer: 2 }); await wait(60); const code = C[0].last('you').code;
+  for (let i = 1; i < 7; i++) { C[i].send({ t: 'join', code: code.toLowerCase(), name: 'J' + i, racer: 2 }); await wait(15); } await wait(60);
+  let r = C[0].last('room'); assert.equal(r.players.length, 6); assert.equal(new Set(r.players.map(p => p.racer)).size, 6); assert(!/[<>]/.test(r.players[0].name)); assert.match(C[6].last('err').m, /complet/); console.log('✔ 6 joueurs, pilotes tous différents, le 7e est refusé');
+  C[1].send({ t: 'start' }); await wait(60); assert(!C[0].last('go')); C[0].send({ t: 'start' }); await wait(60); const go = C[3].last('go'); assert.equal(go.grid.length, 8); console.log('✔ seul l\'hôte lance la course, 2 robots complètent la grille');
+  const id = go.grid.find(g => g.pid === C[1].last('you').pid).id, st = x => [Date.now(), x, 1, 0, 1, 0, 0, 9, 0, 0, 0, 16, 1, 1, 0, 0]; C[1].send({ t: 's', k: [st(id), st((id + 1) % 8)] }); await wait(120);
+  const got = C[2].all.filter(m => m.t === 's').flatMap(m => m.k.map(k => k[1])); assert.deepEqual([...new Set(got)], [id]); console.log('✔ impossible d\'envoyer la position du kart d\'un autre');
+  const y = C[0].last('you'); C[0].ws.close(); await wait(100); r = C[1].last('room'); assert.notEqual(r.host, y.pid); assert.notEqual(C[1].last('drv').drv[go.grid.find(g => !g.pid).id], y.pid);
+  const b = await client(); b.send({ t: 'back', code, token: y.token }); await wait(80); assert.equal(b.last('you').pid, y.pid); assert.equal(b.last('room').players.length, 6); console.log('✔ coupure : hôte et robots confiés à un autre, puis le joueur retrouve sa place');
+  for (const c of [...C.slice(1, 6), b]) c.send({ t: 'out' }); await wait(80); assert.equal(C[1].last('room').state, 'lobby'); for (const c of [...C.slice(1, 6), b]) c.send({ t: 'leave' }); await wait(80); assert.equal(kart.rooms.size, 0); console.log('✔ retour au salon, puis salon supprimé quand il est vide');
+  process.exit(0);
+})().catch(e => { console.error('✘', e.message); process.exit(1); });

@@ -29,6 +29,8 @@ Variables utiles :
 
 Quand toutes les questions auront été relues, passez `SB_STATUTS=valide` pour ne jouer qu'avec des questions validées.
 
+**Zinzin Kart.** Le même serveur propose aussi le jeu de kart, à l'adresse `/kart/` (voir `kart/README.md`).
+
 ## Tests
 
 ```bash
