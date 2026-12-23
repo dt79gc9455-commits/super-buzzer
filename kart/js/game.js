@@ -23,12 +23,14 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .2, 15
 let pixel = Math.min(window.devicePixelRatio || 1, 2);
 
 /* Vignettes des pilotes et des objets : photographiées depuis les vrais modèles. */
-const pics = {};
+const pics = {}, hatPics = [], faces = {}; let shoot; // shoot : photographie un modèle, seulement hors course
 {
-  renderer.setPixelRatio(1); renderer.setSize(192, 192, false); renderer.setClearColor(0, 0);
+  renderer.setClearColor(0, 0);
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2));
-  const shot = (k, geo, y, dist, ry) => { const m = new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); pics[k] = renderer.domElement.toDataURL(); s.remove(m); geo.dispose(); };
-  for (const r of RACERS) shot(r.id, bake(headParts(r)), r.kind === 'lapin' ? .4 : .14, r.kind === 'lapin' ? 4.6 : 3.6, -.35);
+  const ready = () => { renderer.setPixelRatio(1); renderer.setSize(192, 192, false); };
+  shoot = (geo, y, dist, ry) => { const m = new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); const u = renderer.domElement.toDataURL(); s.remove(m); geo.dispose(); m.material.dispose(); return u; };
+  shoot.ready = ready; ready(); const shot = (k, ...a) => { pics[k] = shoot(...a); };
+  HATS.forEach((h, i) => { hatPics.push(i ? shoot(bake(h[1]()), i === 1 || i === 9 ? .42 : i === 4 || i === 5 ? .88 : .72, i === 4 || i === 5 ? 2.7 : 2.3, -.35) : ''); });
   for (const k in ITEMS) shot(k, ITEMS[k].geo(), k === 'miel' ? 0 : .05, 4.4, k === 'orage' ? 0 : -.5);
 }
 let W = 1, H = 1, rotated = false, flat = false; // flat : écran avec clavier, on ne pivote pas
@@ -44,6 +46,12 @@ function resize() {
   renderer.setPixelRatio(pixel); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
+/* Tenue choisie pour chaque pilote, et portrait qui va avec. */
+save.looks = save.looks || {}; const myLook = id => cleanLook(save.looks[RACERS[id].id]);
+function face(id, look) {
+  const l = cleanLook(look), key = id + ':' + l; if (faces[key]) return faces[key];
+  const r = dress(RACERS[id], l), tall = r.kind === 'lapin', up = l[4] ? .26 : tall ? .4 : .14; shoot.ready(); faces[key] = shoot(bake(headParts(r)), up, l[4] || tall ? 4.6 : 3.6, -.35); resize(); return faces[key];
+}
 
 /* ---------- Particules ---------- */
 const FXN = 260, puffMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#fff' }), FXN), puffs = [], O = new THREE.Object3D(), C = new THREE.Color();
@@ -72,10 +80,11 @@ function nameTag(name) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false })); s.scale.set(3.4, .85, 1); s.position.y = 3.15; return s;
 }
 /* Place les huit karts sur la grille ; ids = ordre de départ. */
-function setupGrid(ids, player, names = {}) {
-  clearRace(); finishers = 0; raceT = 0;
+function setupGrid(ids, player, names = {}, looks = {}) {
+  clearRace(); for (const id of ids) pics[RACERS[id].id] = face(id, looks[id] || id === player && myLook(id));
+  finishers = 0; raceT = 0;
   ids.forEach((id, i) => {
-    const r = RACERS[id], u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
+    const r = dress(RACERS[id], looks[id] || id === player && myLook(id)), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
     const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
     k.y = k.gy = world.ground(u, lat); scene.add(m.root, blob); karts.push(k); if (k.me) me = k; else if (names[id]) m.root.add(k.tag = nameTag(names[id]));
   });
@@ -352,8 +361,8 @@ Net.on.e = m => {
 };
 Net.on.drv = m => { if (online) online.drv = m.drv; };
 Net.on.go = m => {
-  const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; flat = false; resize(); const names = {}; for (const x of g) if (x.pid) names[x.id] = String(x.name);
-  sel.level = m.level; sel.racer = own.id; online = { at: m.at, drv: Object.fromEntries(g.map(x => [x.id, x.pid || -1])) }; gp = null; shown = false; startRace(m.track, g.map(x => x.id), names); count = (m.at - Net.now()) / 1000;
+  const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; flat = false; resize(); const names = {}, looks = {}; for (const x of g) if (x.pid) { names[x.id] = String(x.name); looks[x.id] = cleanLook(x.look); }
+  sel.level = m.level; sel.racer = own.id; online = { at: m.at, drv: Object.fromEntries(g.map(x => [x.id, x.pid || -1])) }; gp = null; shown = false; startRace(m.track, g.map(x => x.id), names, looks); count = (m.at - Net.now()) / 1000;
 };
 Net.on.cut = () => { if (online) say('Connexion perdue, retour en cours', 3, true); };
 Net.on.lost = () => { const was = online || screen === 'lobby'; online = null; if (was) { menu(); entry('La connexion au salon est perdue. Tu peux le rejoindre avec son code.'); } };
@@ -368,7 +377,7 @@ function entry(err = '') {
   $('panel').hidden = false; $('on-back').onclick = () => { Net.leave(); closeOnline(); };
   const go = async (o, b) => { save.name = $('on-name').value.trim().slice(0, 12); persist(); Sound.init(); for (const x of $('card').querySelectorAll('button')) x.disabled = true; b.textContent = 'Connexion…'; const slow = setTimeout(() => { b.textContent = 'Le serveur se réveille…'; }, 3500);
     let ok = false; for (let i = 0; i < 5 && !ok && screen === 'entry'; i++) { try { await Net.connect(); ok = true; } catch (e) { if (!/^https?:$/.test(location.protocol) || i === 0 && !(await serverHere())) break; await new Promise(z => setTimeout(z, 3000)); } } clearTimeout(slow);
-    if (ok) Net.send(Object.assign({ name: save.name || 'Joueur', racer: sel.racer, track: sel.track % CUP, level: sel.level }, o)); else if (screen === 'entry') entry('Pas de serveur de jeu à cette adresse. Ouvre le jeu depuis l\'adresse du serveur, qui se termine par /kart/.'); };
+    if (ok) Net.send(Object.assign({ name: save.name || 'Joueur', racer: sel.racer, looks: RACERS.map((_, i) => myLook(i)), track: sel.track % CUP, level: sel.level }, o)); else if (screen === 'entry') entry('Pas de serveur de jeu à cette adresse. Ouvre le jeu depuis l\'adresse du serveur, qui se termine par /kart/.'); };
   $('on-create').onclick = e => go({ t: 'create' }, e.currentTarget); $('on-join').onclick = e => { const code = $('on-code').value.trim().toUpperCase(); if (code.length !== 4) return entry('Le code du salon fait 4 lettres.'); go({ t: 'join', code }, e.currentTarget); };
   $('on-code').onkeydown = e => { if (e.key === 'Enter') $('on-join').click(); };
 }
@@ -377,8 +386,8 @@ function closeOnline() { screen = ''; flat = false; resize(); $('panel').hidden 
 function lobby() {
   const r = Net.room; if (!r) return; screen = 'lobby'; if (flat) { flat = false; resize(); } const h = Net.host, me_ = r.players.find(p => p.pid === Net.pid), taken = new Map(r.players.map(p => [p.racer, p])), busy = r.state === 'race', dis = h ? '' : 'disabled', alone = r.players.length < 2 && !r.bots;
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
-  $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(6)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${pics[RACERS[p.racer].id]}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
-    <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${pics[x.id]}" alt=""></button>`; }).join('')}</div>
+  $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(6)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
+    <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
     <h3>Course</h3><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
   $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
@@ -451,18 +460,31 @@ function hud(dt) {
 
 /* ---------- Écrans ---------- */
 function preview() { if (state !== 'menu') return; loadWorld(sel.track < CUP ? sel.track : (sel.track - CUP) * 3); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
-function menu() { online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); drawMenu(); preview(); }
+function menu() { online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); garage(false); preview(); }
 const radio = (host, list, key, onPick) => { host.innerHTML = list.map((x, i) => `<button role="radio" id="${host.id}-${i}" aria-checked="${sel[key] === i}" aria-label="${x.label}" style="--c:${x.c || ''}">${x.html}</button>`).join(''); [...host.children].forEach((b, i) => { b.onclick = () => { sel[key] = i; save[key] = i; persist(); Sound.init(); Sound.play('ui'); [...host.children].forEach((d, j) => d.setAttribute('aria-checked', j === i)); onPick(); }; }); };
 const outline = TRACKS.map(t => { const { P } = buildPath(t), X = P.map(p => p.x), Z = P.map(p => p.z), x = Math.min(...X) - 12, z = Math.min(...Z) - 12; return `<svg viewBox="${x} ${z} ${Math.max(...X) - x + 12} ${Math.max(...Z) - z + 12}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 6 === 0).map(p => p.x.toFixed(0) + ' ' + p.z.toFixed(0)).join('L')}Z"/></svg>`; });
 function drawMenu() {
-  radio($('racers'), RACERS.map(r => ({ label: r.name, c: r.kart, html: `<img src="${pics[r.id]}" alt="">` })), 'racer', () => { who(); preview(); });
+  radio($('racers'), RACERS.map((r, i) => ({ label: r.name, c: r.kart, html: `<img src="${face(i, myLook(i))}" alt="">` })), 'racer', () => { who(); preview(); });
   const info = () => { const t = TRACKS[sel.track], b = t && save.best[t.id]; $('track-info').textContent = t ? b ? 'Record ' + fmt(b.t) : t.note : TRACKS.slice((sel.track - CUP) * 3, (sel.track - CUP) * 3 + 3).map(x => x.name.split(' ')[1]).join(', '); };
   radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: SHORT[i], html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, c: ['#e8262c', '#d98200'][i], html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
   radio($('levels'), LEVELS.map(l => ({ label: l.name, html: l.name })), 'level', () => {}); who();
 }
 function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
-function startRace(track, grid, names) {
-  screen = ''; loadWorld(track); setupGrid(grid, sel.racer, names); state = 'grid'; count = 4.4; startPress = null; paused = false; msgT = 0; $('msg').textContent = ''; $('menu').hidden = true; $('panel').hidden = true; $('hud').hidden = false; document.body.classList.remove('in-menu'); if (document.activeElement) document.activeElement.blur(); Sound.music(null); camY = me.y; look = 0; for (const k in keys) keys[k] = false;
+/* Garage : on habille le pilote choisi, le kart à l'écran change aussitôt. */
+const PARTS = [['Kart', 'Carrosserie'], ['Détails', 'Détails'], ['Pelage', 'Pelage'], ['Roues', 'Roues'], ['Chapeau', 'Chapeau']];
+function garage(open) {
+  $('menu').classList.toggle('custom', open); $('custom-btn').hidden = open; if (!open) { drawMenu(); return; }
+  const r = RACERS[sel.racer], base = [r.kart, r.trim, r.fur, '#e9e4d8'], look = myLook(sel.racer), names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'];
+  const wear = l => { save.looks[r.id] = l; persist(); Sound.init(); Sound.play('ui'); preview(); garage(true); };
+  $('garage').innerHTML = `<h2>${r.name} <small>à ton goût</small></h2>` + PARTS.map(([n, full], p) => `<div class="part"><span>${n}</span><div role="radiogroup" aria-label="${full}">${(p === 4 ? HATS : PAINTS).map((c, i) => `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${p === 4 ? c[0] : names[i]}" style="--c:${p === 4 ? '#f1dfbd' : c || base[p]}">${p === 4 && i ? `<img src="${hatPics[i]}" alt="">` : i ? '' : p === 4 ? '✕' : '↺'}</button>`).join('')}</div></div>`).join('')
+    + '<div class="row"><button id="g-ok" class="big">Terminé</button><button id="g-rnd" class="big alt">Au hasard</button><button id="g-reset" class="link">Tout remettre</button></div>';
+  const focus = garage.at; PARTS.forEach((_, p) => (p === 4 ? HATS : PAINTS).forEach((_, i) => { $(`g-${p}-${i}`).onclick = () => { garage.at = `g-${p}-${i}`; const l = look.slice(); l[p] = i; wear(l); }; })); if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  $('g-ok').onclick = () => { Sound.play('ui'); garage.at = ''; garage(false); }; $('g-reset').onclick = () => { garage.at = 'g-reset'; wear([0, 0, 0, 0, 0]); };
+  $('g-rnd').onclick = () => { garage.at = 'g-rnd'; const n = k => Math.floor(Math.random() * k); wear([n(PAINTS.length), n(PAINTS.length), n(PAINTS.length), n(PAINTS.length), n(HATS.length)]); };
+}
+$('custom-btn').onclick = () => { Sound.init(); Sound.play('ui'); garage(true); };
+function startRace(track, grid, names, looks) {
+  screen = ''; loadWorld(track); setupGrid(grid, sel.racer, names, looks); state = 'grid'; count = 4.4; startPress = null; paused = false; msgT = 0; $('msg').textContent = ''; $('menu').hidden = true; $('panel').hidden = true; $('hud').hidden = false; document.body.classList.remove('in-menu'); if (document.activeElement) document.activeElement.blur(); Sound.music(null); camY = me.y; look = 0; for (const k in keys) keys[k] = false;
   say(world.def.name, 1.2, true);
 }
 const shuffled = () => { const a = RACERS.map((_, i) => i).filter(i => i !== sel.racer).sort(() => Math.random() - .5); a.splice(5, 0, sel.racer); return a; };

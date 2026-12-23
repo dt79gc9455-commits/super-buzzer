@@ -10,6 +10,7 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 |---|---|
 | `js/tracks.js` | circuits : tracé, couleurs, position des boîtes, pièces, tremplins, musique |
 | `js/models.js` | pilotes (et leurs statistiques), karts, objets, éléments de décor |
+| (même fichier) | garage : couleurs (`PAINTS`) et chapeaux (`HATS`) |
 | `js/world.js` | construction de la scène d'un circuit |
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/net.js` | connexion au serveur, horloge commune |

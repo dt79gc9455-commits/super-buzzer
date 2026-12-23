@@ -154,3 +154,13 @@ body.compact #stick { width: 118px; height: 118px; left: 20px; bottom: 18px; }
 .seg.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } body.compact .seg.six button { min-height: 27px; font-size: 13px; }
 body.compact #tracks { gap: 5px; } body.compact #tracks button { height: 41px; border-radius: 10px; } body.compact #tracks b { font-size: 13px; } body.compact #tracks svg { width: 24px; height: 30px; }
 @container (max-width: 420px) { #tracks svg { display: none; } }
+
+/* Garage */
+#custom-btn { width: 100%; min-height: 34px; margin-top: 8px; background: var(--ink); color: #fff; border-radius: 11px; font-size: 14px; } #custom-btn[hidden] { display: none; }
+#garage { display: none; } .custom #sheet .blk { display: none; } .custom #sheet #garage { display: block; grid-column: 1 / -1; width: min(760px, 100%); margin: 0 auto; }
+#garage h2 small { font: 500 14px Fredoka, system-ui, sans-serif; }
+.part { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; margin-bottom: 6px; } .part > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.part button { height: 38px; background: var(--c); border-radius: 11px; border: 2px solid rgba(42, 26, 46, .25); font-size: 17px; padding: 0; overflow: hidden; } .part img { width: 100%; height: 100%; object-fit: contain; display: block; } .part [aria-checked=true] { border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
+#garage .row { display: flex; gap: 12px; align-items: center; margin-top: 12px; } #garage .big { font-size: 19px; min-height: 46px; }
+body.compact .part { grid-template-columns: 66px minmax(0, 1fr); font-size: 14px; } body.compact .part > div { gap: 4px; } body.compact #garage .row { gap: 8px; margin-top: 9px; } body.compact #garage .big { font-size: 16px; min-height: 42px; padding: 4px 12px; } body.compact #custom-btn { margin-top: 5px; min-height: 32px; }
+body.compact .custom h1, .custom #stats { display: none; }

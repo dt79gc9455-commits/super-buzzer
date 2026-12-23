@@ -53,7 +53,9 @@ const RACERS = [
   { id: 'zed', name: 'Zed', kind: 'robot', fur: '#b9c6cf', belly: '#26343f', kart: '#0fa3a3', trim: '#ff8a1f', vmax: 1.02, acc: .95, turn: .95, w: 1.15 }
 ];
 
-function headParts(r) {
+function headParts(r) { const up = { grenouille: [.12, -.14], robot: [.12, 0] }[r.kind] || [0, 0]; // le chapeau évite les yeux ou les angles
+  return skull(r).concat(HATS[r.hat || 0][1]().map(([g, c, q, ...z]) => [g, c, [q[0], q[1] + up[0], q[2] + up[1]], ...z])); }
+function skull(r) {
   const F = r.fur, B = r.belly, K = '#20161c', P = [], S = G.sph;
   const eyes = (x, y, z, s = 1) => { for (const d of [-1, 1]) P.push([S(.15 * s), '#fff', [d * x, y, z], [0, 0, 0], [.85, 1.15, .6]], [S(.085 * s), K, [d * x * .93, y, z + .075 * s], [0, 0, 0], [.9, 1.2, .6]], [S(.03 * s, 8, 6), '#fff', [d * x * .93 + .03, y + .05, z + .125 * s]]); };
   const pair = f => { f(-1); f(1); };
@@ -91,8 +93,25 @@ function headParts(r) {
   return P;
 }
 
-const WHEEL = () => bake([[G.cyl(.36, .36, .34, 20), '#26232b', [0, 0, 0], [0, 0, Math.PI / 2]], [G.cyl(.2, .2, .37, 14), '#e9e4d8', [0, 0, 0], [0, 0, Math.PI / 2]], [G.box(.39, .09, .3), '#8c8794']]);
-let wheelGeo, wheelMat;
+/* Personnalisation : un look = [carrosserie, détails, pelage, roues, chapeau], 0 = d'origine. */
+const PAINTS = [null, '#e8262c', '#ff8a1f', '#ffd23f', '#3fb950', '#22c7bd', '#2f7df0', '#7b4fd6', '#ff5fa0', '#ffffff', '#2b2d3a'];
+const HATS = [
+  ['Aucun', () => []],
+  ['Casquette', () => [[new THREE.SphereGeometry(.5, 20, 10, 0, 6.283, 0, 1.5), '#2f7df0', [0, .24, -.03], [0, 0, 0], [1, .86, 1]], [G.cyl(.36, .36, .05, 20), '#1d56b8', [0, .28, .45], [.12, 0, 0], [1, 1, .95]], [G.sph(.06, 8, 6), '#ffd23f', [0, .67, -.03]]]],
+  ['Couronne', () => [[G.cyl(.36, .32, .2, 20), '#ffc21f', [0, .58, 0]], ...[0, 1, 2, 3, 4, 5].flatMap(i => { const a = i * 1.047, x = Math.sin(a) * .31, z = Math.cos(a) * .31; return [[G.cone(.12, .28, 8), '#ffc21f', [x, .78, z]], [G.sph(.055, 8, 6), i % 2 ? '#27a7e0' : '#e8262c', [x, .94, z]]]; })]],
+  ['Haut-de-forme', () => [[G.cyl(.5, .5, .05, 24), '#2a2433', [0, .5, 0]], [G.cyl(.35, .31, .55, 24), '#2a2433', [0, .78, 0]], [G.cyl(.335, .325, .12, 24), '#e8262c', [0, .59, 0]]]],
+  ['Fête', () => [[G.cone(.33, .75, 18), '#ff5fa0', [0, .84, 0]], [G.tor(.25, .045), '#ffd23f', [0, .66, 0], [1.57, 0, 0]], [G.tor(.14, .04), '#5ad1f0', [0, .92, 0], [1.57, 0, 0]], [G.sph(.11, 10, 8), '#fff', [0, 1.24, 0]]]],
+  ['Sorcier', () => [[G.cyl(.58, .58, .05, 22), '#4a2c8f', [0, .5, 0]], [G.cone(.36, .62, 16), '#5b38ad', [0, .8, 0]], [G.cone(.17, .5, 12), '#5b38ad', [.07, 1.12, -.05], [-.25, 0, -.4]], [G.tor(.32, .05), '#ffd23f', [0, .56, 0], [1.57, 0, 0]]]],
+  ['Cow-boy', () => [[G.cyl(.62, .62, .06, 22), '#a8683a', [0, .5, 0], [0, 0, 0], [1.1, 1, .85]], [G.sph(.36, 16, 10), '#b9763f', [0, .6, 0], [0, 0, 0], [1, .95, .9]], [G.cyl(.35, .37, .09, 20), '#4a2716', [0, .56, 0], [0, 0, 0], [1, 1, .92]]]],
+  ['Fleur', () => [...[0, 1, 2, 3, 4].map(i => [G.sph(.14, 10, 8), '#ff7fb5', [Math.cos(i * 1.257) * .17, .72 + Math.sin(i * 1.257) * .17, .14], [0, 0, 0], [1, 1, .5]]), [G.sph(.11, 10, 8), '#ffd23f', [0, .72, .2], [0, 0, 0], [1, 1, .6]], [G.cyl(.03, .03, .3, 6), '#3fae4b', [0, .52, .1]]]],
+  ['Auréole', () => [[G.tor(.34, .055, 26), '#ffe45a', [0, .98, 0], [1.4, 0, 0]]]],
+  ['Viking', () => [[new THREE.SphereGeometry(.47, 20, 10, 0, 6.283, 0, 1.5), '#9aa4ad', [0, .26, 0], [0, 0, 0], [1, .9, 1]], [G.cyl(.48, .48, .1, 20), '#c98f42', [0, .32, 0]], ...[-1, 1].flatMap(d => [[G.cone(.12, .34, 10), '#fff3da', [d * .58, .5, 0], [0, 0, -d * 1.1]], [G.cone(.085, .32, 10), '#fff3da', [d * .76, .72, 0], [0, 0, -d * .15]]])]]
+];
+const cleanLook = l => [0, 1, 2, 3, 4].map(i => { const v = l && Number.isInteger(l[i]) ? l[i] : 0; return v >= 0 && v < (i === 4 ? HATS : PAINTS).length ? v : 0; });
+function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]] || '#e9e4d8', hat: l[4] }; }
+
+const WHEEL = rim => bake([[G.cyl(.36, .36, .34, 20), '#26232b', [0, 0, 0], [0, 0, Math.PI / 2]], [G.cyl(.2, .2, .37, 14), rim, [0, 0, 0], [0, 0, Math.PI / 2]], [G.box(.39, .09, .3), '#8c8794']]);
+const wheelGeo = {}; let wheelMat;
 
 /* Un kart complet. L'avant regarde vers +z. */
 function makeKart(r) {
@@ -118,9 +137,9 @@ function makeKart(r) {
   const steer = new THREE.Group(); steer.position.set(0, .95, .36); steer.rotation.x = -.95; // volant
   const sw = new THREE.Mesh(bake([[G.tor(.25, .045), D], [G.box(.44, .06, .04), T]]), mat); steer.add(sw); tilt.add(steer);
   const head = new THREE.Mesh(bake(headParts(r)), mat); head.position.set(0, 1.62, -.3); head.castShadow = true; tilt.add(head);
-  wheelGeo = wheelGeo || WHEEL(); wheelMat = wheelMat || PAINT();
+  const rim = r.rim || '#e9e4d8', wg = wheelGeo[rim] = wheelGeo[rim] || WHEEL(rim); wheelMat = wheelMat || PAINT();
   const wheels = [[-.86, 1.02], [.86, 1.02], [-.9, -1], [.9, -1]].map(([x, z], i) => {
-    const g = new THREE.Group(), w = new THREE.Mesh(wheelGeo, wheelMat); g.position.set(x, .36, z); if (i > 1) w.scale.setScalar(1.12); w.castShadow = true; g.add(w); tilt.add(g); return { g, w };
+    const g = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat); g.position.set(x, .36, z); if (i > 1) w.scale.setScalar(1.12); w.castShadow = true; g.add(w); tilt.add(g); return { g, w };
   });
   const bubble = new THREE.Mesh(G.sph(1.95, 24, 16), new THREE.MeshPhongMaterial({ color: '#8fe9ff', transparent: true, opacity: .32, shininess: 120, depthWrite: false })); bubble.position.y = .9; bubble.visible = false; root.add(bubble);
   const flames = new THREE.Group(); for (const x of [-.32, .32]) { const f = new THREE.Mesh(new THREE.ConeGeometry(.17, 1, 10), new THREE.MeshBasicMaterial({ color: '#ffb52e' })); f.rotation.x = -Math.PI / 2 - .1; f.position.set(x, .6, -2.25); flames.add(f); } flames.visible = false; tilt.add(flames);
