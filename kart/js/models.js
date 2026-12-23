@@ -6,6 +6,15 @@ const G = {
   cyl: (r1, r2, h, n = 14) => new THREE.CylinderGeometry(r1, r2, h, n),
   cone: (r, h, n = 12) => new THREE.ConeGeometry(r, h, n),
   cap: (r, h) => new THREE.CapsuleGeometry(r, h, r < .1 ? 2 : 5, r < .1 ? 6 : 12),
+  loft(secs, e = 3.2, n = 22) { // coque lisse : sections [z, demi-largeur, bas, haut] reliées en douceur
+    const pos = [], idx = [], R = [], at = (i, k) => secs[Math.max(0, Math.min(secs.length - 1, i))][k], pw = v => Math.sign(v) * Math.pow(Math.abs(v), 2 / e);
+    for (let i = 0; i < secs.length - 1; i++) for (let q = 0; q < 4; q++) { const t = q / 4; R.push([0, 1, 2, 3].map(k => { const a = at(i - 1, k), b = at(i, k), c = at(i + 1, k), d = at(i + 2, k); return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); })); } R.push(secs[secs.length - 1]);
+    const ring = ([z, w, lo, hi]) => { for (let j = 0; j < n; j++) { const a = j / n * 6.28318; pos.push(pw(Math.cos(a)) * w, (lo + hi) / 2 + pw(Math.sin(a)) * (hi - lo) / 2, z); } };
+    R.forEach(ring); for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; idx.push(a, b, a + n, b, b + n, a + n); }
+    for (const [q, f] of [[R[0], 0], [R[R.length - 1], 1]]) { const o = pos.length / 3; ring(q); pos.push(0, (q[2] + q[3]) / 2, q[0]); for (let j = 0; j < n; j++) { const a = o + j, b = o + (j + 1) % n; idx.push(o + n, ...(f ? [a, b] : [b, a])); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  },
+  tube: (pts, r = .05, n = 24) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, 8),
   tor: (r, t, a = 22, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 9, a, arc),
   ico: (r, d = 0) => new THREE.IcosahedronGeometry(r, d),
   round(x, y, z, r = .12) { // boîte aux arêtes arrondies
@@ -140,7 +149,7 @@ function makeHead(r) {
   fill(); if (!headsIn) headsReady.then(ok => { if (ok && head.parent) { head.clear(); fill(); } }); return head;
 }
 
-/* Personnalisation : un look = [carrosserie, détails, pelage, roues, chapeau], 0 = d'origine. */
+/* Personnalisation : un look = [carrosserie, détails, pelage, roues, chapeau, modèle, motif], 0 = d'origine. */
 const PAINTS = [null, '#e8262c', '#ff8a1f', '#ffd23f', '#3fb950', '#22c7bd', '#2f7df0', '#7b4fd6', '#ff5fa0', '#ffffff', '#2b2d3a'];
 const HATS = [
   ['Aucun', () => []],
@@ -154,28 +163,85 @@ const HATS = [
   ['Auréole', () => [[G.tor(.34, .055, 26), '#ffe45a', [0, .98, 0], [1.4, 0, 0]]]],
   ['Viking', () => [[new THREE.SphereGeometry(.47, 20, 10, 0, 6.283, 0, 1.5), '#9aa4ad', [0, .26, 0], [0, 0, 0], [1, .9, 1]], [G.cyl(.48, .48, .1, 20), '#c98f42', [0, .32, 0]], ...[-1, 1].flatMap(d => [[G.cone(.12, .34, 10), '#fff3da', [d * .58, .5, 0], [0, 0, -d * 1.1]], [G.cone(.085, .32, 10), '#fff3da', [d * .76, .72, 0], [0, 0, -d * .15]]])]]
 ];
-const cleanLook = l => [0, 1, 2, 3, 4].map(i => { const v = l && Number.isInteger(l[i]) ? l[i] : 0; return v >= 0 && v < (i === 4 ? HATS : PAINTS).length ? v : 0; });
-function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]] || '#e9e4d8', hat: l[4] }; }
+const D = '#2c2933', CHROME = '#dfe3ea', two = f => [-1, 1].flatMap(f);
+const lampe = (x, y, z, r = .13) => [[G.sph(r * 1.15, 14, 10), CHROME, [x, y, z - .03], [0, 0, 0], [1, 1, .6]], [G.sph(r, 14, 10), '#fff6c9', [x, y, z + .03], [0, 0, 0], [1, 1, .6]]];
+const pot = (x, y, z, r = .13) => [[G.cyl(r, r * .8, .55), CHROME, [x, y, z], [1.4, 0, 0]], [G.cyl(r * .72, r * .72, .02), '#1a1620', [x, y + .05, z - .28], [1.4, 0, 0]]];
+const siege = [[G.round(.84, .9, .2, .1), D, [0, .84, -.74], [-.18, 0, 0]], [G.round(.6, .62, .1, .05), '#4a4552', [0, .86, -.62], [-.18, 0, 0]]];
+/* Modèles de kart : coque peinte (reçoit le motif), puis pièces [géométrie, couleur…]. T = couleur des détails. roues = taille avant, arrière. */
+const BODIES = [
+  { name: 'Classique', roues: [1, 1.12], coque: () => [
+    [G.loft([[-.2, .5, .22, .42], [.5, .5, .2, .6], [1.1, .42, .2, .6], [1.6, .3, .22, .42], [1.72, .2, .26, .36]])], [G.loft([[-1.55, .3, .3, .5], [-1.35, .5, .26, .68], [-.95, .52, .24, .66], [-.8, .5, .24, .5]])],
+    ...two(d => [[G.loft([[-.62, .12, .3, .5], [-.5, .23, .22, .62], [.35, .23, .22, .56], [.62, .1, .3, .44]]), [d * .7, 0, 0]]])],
+    reste: T => [[G.box(1.1, .1, 2.4), D, [0, .22, 0]], [G.tube([[-.95, .3, 1.35], [-.7, .28, 1.75], [0, .28, 1.9], [.7, .28, 1.75], [.95, .3, 1.35]], .075), T], ...siege, [G.round(1.7, .08, .42, .035), T, [0, 1.16, -1.42], [.12, 0, 0]],
+      ...two(d => [[G.round(.08, .3, .5, .03), T, [d * .86, 1.14, -1.42]], [G.box(.07, .5, .16), D, [d * .4, .9, -1.36]], [G.tube([[d * .93, .34, -.55], [d * .97, .34, 0], [d * .93, .34, .55]], .05, 10), T], ...lampe(d * .34, .5, 1.42), ...pot(d * .32, .56, -1.6)])] },
+  { name: 'Formule', roues: [1, 1.2], coque: () => [
+    [G.loft([[-.2, .44, .2, .44], [.45, .42, .2, .66], [1.1, .27, .22, .52], [1.8, .17, .24, .38], [2.05, .1, .26, .33]])], [G.loft([[-1.75, .12, .34, .5], [-1.4, .28, .28, .78], [-1, .36, .24, .92], [-.86, .34, .24, .6]])],
+    ...two(d => [[G.loft([[-.75, .1, .24, .4], [-.4, .24, .2, .56], [.25, .3, .2, .64], [.42, .26, .24, .6]], 4), [d * .68, 0, 0]]])],
+    reste: T => [[G.box(1.2, .07, 2.6), D, [0, .2, -.1]], ...siege, [G.round(2.1, .06, .42, .025), T, [0, .22, 1.9]], [G.round(2, .05, .24, .02), T, [0, .36, 1.78], [.25, 0, 0]], [G.round(1.75, .07, .4, .03), T, [0, 1.3, -1.6], [.2, 0, 0]], [G.round(1.7, .06, .26, .025), D, [0, 1.12, -1.68], [.2, 0, 0]],
+      ...two(d => [[G.round(.05, .34, .6, .02), D, [d * 1.03, .32, 1.86]], [G.round(.05, .52, .62, .02), T, [d * .87, 1.16, -1.6]], [G.box(.05, .7, .14), D, [d * .2, .92, -1.5]], [G.round(.4, .32, .04, .015), '#15121a', [d * .68, .42, .42]], ...pot(d * .32, .56, -1.62, .1), ...[1.15, .9].map(z => [G.cyl(.025, .025, .8, 6), D, [d * .5, .42, z], [0, 0, 1.45 * d]])]), [G.sph(.1), '#ff3b30', [0, .55, -1.76]]] },
+  { name: 'Buggy', roues: [1.28, 1.42], coque: () => [
+    [G.loft([[-.2, .46, .34, .56], [.45, .48, .34, .72], [1, .42, .36, .74], [1.45, .3, .42, .62]], 4.5)], ...two(d => [[G.loft([[-.55, .16, .36, .62], [.5, .16, .36, .58]], 5), [d * .6, 0, 0]], [G.round(.36, .07, .62, .03), [d * .86, .98, 1.06], [.08, 0, 0]], [G.round(.4, .07, .7, .03), [d * .9, 1.1, -1.02], [-.08, 0, 0]]])],
+    reste: T => [[G.box(1, .1, 2.5), D, [0, .34, 0]], ...siege, [G.tube([[-.6, .5, -.95], [-.58, 1.35, -1.12], [-.4, 1.6, -1.16], [.4, 1.6, -1.16], [.58, 1.35, -1.12], [.6, .5, -.95]], .055, 34), T], [G.tube([[-.5, .4, 1.5], [-.48, .82, 1.72], [.48, .82, 1.72], [.5, .4, 1.5]], .05), T], [G.tube([[-.75, .36, 1.6], [0, .36, 1.82], [.75, .36, 1.6]], .07), D], [G.tor(.34, .16, 20), '#26232b', [0, .98, -1.42]], [G.cyl(.2, .2, .2), T, [0, .98, -1.42], [1.57, 0, 0]], [G.box(.7, .4, .5), '#5b5664', [0, .58, -1.2]],
+      ...two(d => [[G.tube([[d * .56, 1.3, -1.1], [d * .5, .8, -1.6], [d * .4, .45, -1.65]], .045, 12), T], ...[-1, 1.02].map(z => [G.cyl(.09, .09, .5, 10), '#ffd23f', [d * .58, .72, z], [0, 0, d * .5]]), ...lampe(d * .24, .74, 1.52, .15), ...lampe(d * .22, 1.68, -1.1, .1), ...pot(d * .32, .6, -1.62, .11)])] },
+  { name: 'Rétro', roues: [1.08, 1.12], coque: () => [
+    [G.loft([[-.15, .5, .24, .5], [.45, .48, .24, .74], [1.1, .36, .26, .78], [1.62, .28, .28, .74]], 2.7)], [G.loft([[-1.95, .05, .42, .52], [-1.6, .3, .32, .7], [-1.15, .5, .26, .86], [-.85, .54, .24, .74]], 2.5)],
+    ...two(d => [[G.loft([[.5, .1, .38, .5], [.7, .22, .62, .86], [1.05, .24, .8, .95], [1.42, .2, .6, .84], [1.55, .1, .46, .62]], 2.6), [d * .84, 0, 0]], [G.loft([[-1.6, .1, .4, .52], [-1.42, .23, .62, .88], [-1, .26, .84, 1], [-.6, .22, .62, .86], [-.45, .1, .36, .5]], 2.6), [d * .88, 0, 0]]])],
+    reste: T => [[G.box(1.1, .1, 2.6), D, [0, .24, 0]], ...siege, [G.round(.46, .5, .1, .05), CHROME, [0, .52, 1.64]], ...[-.14, -.07, 0, .07, .14].map(x => [G.box(.025, .4, .04), D, [x, .52, 1.71]]), [G.tube([[-.9, .3, 1.62], [0, .28, 1.86], [.9, .3, 1.62]], .065), CHROME], [G.cone(.06, .22, 8), CHROME, [0, .88, 1.56], [.7, 0, 0]], [G.round(.1, .03, 1, .012), T, [0, .795, .95], [-.03, 0, 0]],
+      ...two(d => [...lampe(d * .44, .74, 1.6, .17), [G.round(.32, .07, 1.1, .03), T, [d * .82, .36, .02]], [G.tube([[d * .5, .5, .9], [d * .62, .42, .6], [d * .6, .36, -.4], [d * .4, .5, -1.7]], .055, 20), CHROME], ...pot(d * .32, .54, -1.72, .09)])] },
+  { name: 'Fusée', roues: [.95, 1.05], coque: () => [
+    [G.loft([[-.2, .5, .22, .46], [.45, .5, .2, .72], [1.05, .4, .2, .68], [1.5, .28, .26, .58]], 2.2)], [G.loft([[-1.6, .36, .3, .86], [-1.2, .48, .24, .96], [-.9, .5, .24, .8]], 2.2)], ...two(d => [[G.loft([[-1.3, .1, .34, .5], [-1, .2, .26, .62], [.2, .2, .26, .62], [.7, .04, .4, .48]], 2.2), [d * .7, 0, 0]]])],
+    reste: T => [[G.box(1, .08, 2.3), D, [0, .22, 0]], ...siege, [G.loft([[1.48, .285, .255, .585], [1.8, .18, .3, .5], [2.12, .02, .39, .42]], 2.2), T], [G.cyl(.34, .42, .4, 18), CHROME, [0, .6, -1.75], [1.57, 0, 0]], [G.cyl(.33, .33, .05, 18), '#ff8a1f', [0, .6, -1.94], [1.57, 0, 0]], [G.profile([[-.95, .8], [-1.5, 1.65], [-1.85, 1.65], [-1.6, .8]], .1, .03), T],
+      ...two(d => [[G.profile([[-.7, .4], [-1.45, .75], [-1.9, .75], [-1.5, .4]], .09, .03), T, [d * .98, 0, 0], [0, 0, -d * .5]], [G.tor(.13, .035, 16), CHROME, [d * .49, .5, .62], [0, 1.57, 0]], [G.sph(.12, 12, 8), '#8fe9ff', [d * .47, .5, .62], [0, 0, 0], [.4, 1, 1]], ...lampe(d * .3, .5, 1.42, .09), ...pot(d * .32, .62, -1.66, .09)])] },
+  { name: 'Baignoire', roues: [.95, 1], coque: () => [[G.loft([[-1.55, .3, .4, .72], [-1.4, .62, .24, .74], [-.9, .72, .2, .74], [.6, .72, .2, .74], [1.3, .62, .24, .74], [1.6, .3, .4, .72]], 3)]],
+    reste: T => [[G.box(1.24, .1, 2.5), '#8fdcf5', [0, .72, -.05]], ...siege, [G.tube([[0, .8, -1.6], [-.6, .8, -1.45], [-.75, .8, -.8], [-.76, .8, .6], [-.62, .8, 1.35], [0, .8, 1.66], [.62, .8, 1.35], [.76, .8, .6], [.75, .8, -.8], [.6, .8, -1.45], [0, .8, -1.6]], .1, 60), T], ...[...Array(22)].map((_, i) => [G.sph(.13 + i % 4 * .045, 10, 7), i % 5 ? '#ffffff' : '#d8f4ff', [Math.sin(i * 2.4) * .56, .8 + i % 3 * .05, .62 + i % 7 * .12]]),
+      [G.tube([[0, .7, 1.62], [0, 1.25, 1.6], [0, 1.36, 1.42], [0, 1.2, 1.26]], .07, 16), CHROME], [G.cyl(.09, .09, .1, 12), CHROME, [0, 1.18, 1.26]], [G.sph(.17, 12, 8), '#ffd23f', [.42, .98, .95]], [G.sph(.11, 10, 8), '#ffd23f', [.42, 1.16, 1.02]], [G.cone(.05, .1, 6), '#ff8a1f', [.42, 1.15, 1.15], [1.57, 0, 0]],
+      ...two(d => [[G.cyl(.05, .05, .3, 8), CHROME, [d * .22, .98, 1.62]], [G.box(.24, .06, .06), d < 0 ? '#e8262c' : '#2f7df0', [d * .22, 1.14, 1.62]], ...lampe(d * .42, .5, 1.54, .12), ...pot(d * .32, .56, -1.7)])] }
+];
+/* Motifs peints sur la coque : c est une toile de 256 × 512, le nez du kart est en haut. */
+const MOTIFS = [
+  ['Uni', () => {}],
+  ['Bandes', c => { c.fillRect(92, 0, 26, 512); c.fillRect(138, 0, 26, 512); }],
+  ['Flammes', c => { for (const [k, col] of [[1, c.fillStyle], [.62, '#fff2b0']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 0); for (let i = 8; i >= 0; i--) { const x = i * 32; c.quadraticCurveTo(x + 26, 130 * k, x + 16, (i % 2 ? 330 : 240) * k); c.quadraticCurveTo(x + 8, 150 * k, x, 110 * k); } c.closePath(); c.fill(); } }],
+  ['Éclairs', c => { for (const [x, y] of [[20, 30], [140, 150], [20, 280], [140, 400]]) { c.beginPath(); [[50, 0], [0, 66], [36, 66], [18, 124], [86, 46], [48, 46], [76, 0]].forEach(([a, b]) => c.lineTo(x + a, y + b)); c.fill(); } }],
+  ['Étoiles', c => { for (let n = 0; n < 15; n++) { const x = 40 + n % 3 * 86 + (Math.floor(n / 3) % 2) * 30, y = 45 + Math.floor(n / 3) * 104, r = 26 + n % 2 * 10; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .6283 - 1.571, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); } }],
+  ['Damier', c => { for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) c.fillRect(x * 32, y * 32, 32, 32); }],
+  ['Pois', c => { for (let y = 0; y < 9; y++) for (let x = -1; x < 5; x++) { c.beginPath(); c.arc(x * 64 + (y % 2) * 32 + 16, y * 60 + 16, 17, 0, 7); c.fill(); } }],
+  ['Zèbre', c => { for (let y = -1; y < 11; y++) { const Y = y * 50, h = 20 + (y & 1) * 8; c.beginPath(); c.moveTo(0, Y + 30); c.bezierCurveTo(70, Y - 20, 110, Y + 60, 128, Y + 34); c.bezierCurveTo(146, Y + 60, 186, Y - 20, 256, Y + 30); c.lineTo(256, Y + 30 + h); c.bezierCurveTo(186, Y + 4, 146, Y + 74, 128, Y + 44); c.bezierCurveTo(110, Y + 74, 70, Y + 4, 0, Y + 30 + h); c.fill(); } }]
+];
+const LOOKS = [PAINTS, PAINTS, PAINTS, PAINTS, HATS, BODIES, MOTIFS];
+const cleanLook = l => LOOKS.map((a, i) => { const v = l && Number.isInteger(l[i]) ? l[i] : 0; return v >= 0 && v < a.length ? v : 0; });
+function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]] || '#e9e4d8', hat: l[4], body: l[5], motif: l[6] }; }
 
-const WHEEL = rim => bake([[G.cyl(.36, .36, .34, 20), '#26232b', [0, 0, 0], [0, 0, Math.PI / 2]], [G.cyl(.2, .2, .37, 14), rim, [0, 0, 0], [0, 0, Math.PI / 2]], [G.box(.39, .09, .3), '#8c8794']]);
+const shine = { env: null }; // reflets de la peinture, préparés par game.js
+const skins = new Map(); // peintures déjà faites, par couleurs et motif
+function skin(r) {
+  const key = [r.kart, r.trim, r.motif || 0].join(); let m = skins.get(key); if (m) return m;
+  if (skins.size > 30) { for (const x of skins.values()) { x.map.dispose(); x.dispose(); } skins.clear(); }
+  m = new THREE.MeshStandardMaterial({ map: canvasTex(256, 512, (c, w, h) => { c.fillStyle = r.kart; c.fillRect(0, 0, w, h); c.fillStyle = r.trim === r.kart ? '#ffffff' : r.trim; MOTIFS[r.motif || 0][1](c); }), roughness: .22, metalness: .08, envMap: shine.env, envMapIntensity: .75 }); skins.set(key, m); return m;
+}
+/* Projette le motif : vu de dessus sur le capot, de profil sur les flancs. */
+function wrapSkin(g) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i += 3) { const top = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) > 1.6; for (let k = i; k < i + 3; k++) { uv[k * 2] = top ? p.getX(k) / 2.2 + .5 : (p.getY(k) - .5) / 2.2 + .5; uv[k * 2 + 1] = (p.getZ(k) + 2.1) / 4.2; } }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
+}
+const WHEEL = rim => bake([[G.tor(.25, .115, 24), '#26232b', [-.1, 0, 0], [0, Math.PI / 2, 0]], [G.tor(.25, .115, 24), '#26232b', [.1, 0, 0], [0, Math.PI / 2, 0]], [G.cyl(.362, .362, .2, 24), '#312d38', [0, 0, 0], [0, 0, Math.PI / 2]], ...[...Array(12)].map((_, i) => [G.box(.3, .05, .05), '#1b1920', [0, Math.cos(i * .5236) * .352, Math.sin(i * .5236) * .352], [i * .5236, 0, 0]]),
+  [G.cyl(.215, .215, .3, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.205, .028, 20), rim, [d * .16, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.04, .2, .07), rim, [d * .165, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.06, 10, 8), CHROME, [d * .175, 0, 0]]])]);
 const wheelGeo = {}; let wheelMat;
+function chassis(r) { // le kart sans son pilote
+  const g = new THREE.Group(), b = BODIES[r.body || 0], add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; g.add(x); return x; };
+  add(wrapSkin(bake(b.coque().map(([q, ...z]) => [q, '#fff', ...z]))), skin(r));
+  const rim = r.rim || '#e9e4d8', wg = wheelGeo[rim] = wheelGeo[rim] || WHEEL(rim); wg.userData.keep = true; wheelMat = wheelMat || PAINT();
+  const [f, a] = b.roues, axles = [[1.02, f], [-1, a]].map(([z, s]) => [G.cyl(.06, .06, 1.6), '#6d6874', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
+  add(bake([...b.reste(r.trim), ...axles, [G.cyl(.03, .03, .62), D, [0, .72, .5], [-.95, 0, 0]]]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .15, envMap: shine.env, envMapIntensity: .55 }));
+  g.wheels = [[-.9, 1.02], [.9, 1.02], [-.94, -1], [.94, -1]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.setScalar(s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
+  return g;
+}
 
 /* Un kart complet. L'avant regarde vers +z. */
 function makeKart(r) {
-  const root = new THREE.Group(), tilt = new THREE.Group(), mat = PAINT(), C = r.kart, T = r.trim, D = '#2c2933';
-  root.add(tilt);
-  const parts = [
-    [G.profile([[1.55, .2], [1.6, .36], [.75, .62], [.35, .56], [.2, .36], [-1.05, .36], [-1.2, .75], [-1.35, .75], [-1.35, .2]], .98), C],
-    [G.round(1.9, .16, .42, .07), T, [0, .26, 1.6]], [G.round(1.75, .2, .3, .08), D, [0, .32, -1.42]],
-    [G.round(.44, .4, 1.2, .14), C, [.68, .4, -.05]], [G.round(.44, .4, 1.2, .14), C, [-.68, .4, -.05]],
-    [G.round(.1, .12, 1.0, .04), T, [.89, .46, -.05]], [G.round(.1, .12, 1.0, .04), T, [-.89, .46, -.05]],
-    [G.profile([[1.35, .47], [.8, .68], [.72, .66], [1.3, .43]], .34, .02), T],
-    [G.round(.8, .85, .22, .1), D, [0, .8, -.72], [-.18, 0, 0]],
-    [G.round(1.65, .09, .42, .04), T, [0, 1.18, -1.42], [.12, 0, 0]], [G.box(.08, .5, .2), D, [.5, .92, -1.36]], [G.box(.08, .5, .2), D, [-.5, .92, -1.36]],
-    [G.cyl(.03, .03, .62), D, [0, .72, .5], [-.95, 0, 0]]
-  ];
-  for (const x of [-.32, .32]) parts.push([G.cyl(.12, .1, .5), '#cfd2d8', [x, .55, -1.55], [1.35, 0, 0]], [G.cyl(.09, .09, .02), '#1a1620', [x, .605, -1.8], [1.35, 0, 0]], [G.sph(.12), '#fff6c9', [x * 1.55, .42, 1.42], [0, 0, 0], [1, .8, .6]]);
-  for (const z of [1.02, -1.0]) parts.push([G.cyl(.06, .06, 1.7), '#6d6874', [0, .36, z], [0, 0, Math.PI / 2]]);
+  const root = new THREE.Group(), tilt = new THREE.Group(), mat = PAINT(), T = r.trim, car = chassis(r), parts = [];
+  root.add(tilt); tilt.add(car);
   // buste, bras et queue, habillés comme sur les dessins
   const [S1, S2, S3] = r.suit, bear = r.id === 'grizou', fur = r.fur;
   parts.push([G.cap(.34, .3), bear ? S2 : S1, [0, .86, -.34]], [G.box(.05, .5, .05), S2, [0, .92, .0], [-.12, 0, 0]], [G.tor(.25, .08), r.id === 'rouki' ? '#ffc928' : S2, [0, 1.15, -.33], [Math.PI / 2, 0, 0]]);
@@ -191,13 +257,9 @@ function makeKart(r) {
   const steer = new THREE.Group(); steer.position.set(0, .95, .36); steer.rotation.x = -.95; // volant
   const sw = new THREE.Mesh(bake([[G.tor(.25, .045), D], [G.box(.44, .06, .04), T]]), mat); steer.add(sw); tilt.add(steer);
   const head = makeHead(r); head.position.set(0, 1.62, -.3); tilt.add(head);
-  const rim = r.rim || '#e9e4d8', wg = wheelGeo[rim] = wheelGeo[rim] || WHEEL(rim); wheelMat = wheelMat || PAINT();
-  const wheels = [[-.86, 1.02], [.86, 1.02], [-.9, -1], [.9, -1]].map(([x, z], i) => {
-    const g = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat); g.position.set(x, .36, z); if (i > 1) w.scale.setScalar(1.12); w.castShadow = true; g.add(w); tilt.add(g); return { g, w };
-  });
   const bubble = new THREE.Mesh(G.sph(1.95, 24, 16), new THREE.MeshPhongMaterial({ color: '#8fe9ff', transparent: true, opacity: .32, shininess: 120, depthWrite: false })); bubble.position.y = .9; bubble.visible = false; root.add(bubble);
   const flames = new THREE.Group(); for (const x of [-.32, .32]) { const f = new THREE.Mesh(new THREE.ConeGeometry(.17, 1, 10), new THREE.MeshBasicMaterial({ color: '#ffb52e' })); f.rotation.x = -Math.PI / 2 - .1; f.position.set(x, .6, -2.25); flames.add(f); } flames.visible = false; tilt.add(flames);
-  return { root, tilt, head, sw, wheels, bubble, flames };
+  return { root, tilt, head, sw, wheels: car.wheels, bubble, flames };
 }
 
 const ITEMS = {

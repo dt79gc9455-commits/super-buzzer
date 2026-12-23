@@ -1,5 +1,5 @@
 'use strict';
-/* Zinzin Kart en ligne : fichiers du jeu sous /kart/ et salons temps réel sur /kart/ws (6 joueurs max).
+/* Zinzin Kart en ligne : fichiers du jeu sous /kart/ et salons temps réel sur /kart/ws (8 joueurs max).
    Chaque joueur calcule son propre kart ; un « pilote » (un des joueurs) calcule les robots.
    Le serveur gère les salons, l'horloge commune, qui a le droit d'envoyer quoi, et relaie le reste. */
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 
 const ROOT = path.join(__dirname, '..', 'kart');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const MAX = 6, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
+const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000;
 const rooms = new Map();
 
 /* ---------- Fichiers ---------- */
@@ -38,7 +38,7 @@ const all = (r, o, except) => { const s = JSON.stringify(o); for (const p of r.p
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const int = (v, n, d = 0) => Number.isInteger(v) && v >= 0 && v < n ? v : d;
 const cleanName = s => String(s || '').replace(/[\p{C}<>&"']/gu, '').trim().slice(0, 12) || 'Joueur';
-const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
+const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
 function newCode() { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c)); return c; }
 function freeRacer(r, want, self) { const used = new Set(r.players.filter(p => p !== self).map(p => p.racer)); want = int(want, KARTS); for (let i = 0; i < KARTS; i++) if (!used.has((want + i) % KARTS)) return (want + i) % KARTS; return 0; }
@@ -56,7 +56,7 @@ function checkEnd(r) {
   r.state = 'lobby'; publish(r);
 }
 function start(r) {
-  const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0] }));
+  const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0] }));
   if (r.bots) for (const id of shuffle([...Array(KARTS).keys()])) if (!taken.has(id)) grid.push({ id, pid: 0 });
   if (grid.length < 2) return;
   shuffle(grid); r.grid = grid; r.state = 'race'; r.at = Date.now() + START_MS; r.buf = {}; r.drv = null; r.pilot = null; r.firstDone = 0;
@@ -70,8 +70,8 @@ function remove(p) {
   if (r.host === p.pid) r.host = (r.players.find(q => q.ws) || r.players[0]).pid;
   drivers(r); checkEnd(r); publish(r);
 }
-/* Tenue d'un pilote : cinq petits numéros, vérifiés à nouveau par le jeu. */
-const cleanLook = l => [0, 1, 2, 3, 4].map(i => Array.isArray(l) ? int(l[i], 32, 0) : 0);
+/* Tenue d'un pilote : sept petits numéros, vérifiés à nouveau par le jeu. */
+const cleanLook = l => [0, 1, 2, 3, 4, 5, 6].map(i => Array.isArray(l) ? int(l[i], 32, 0) : 0);
 function enter(p, r, m) {
   if (p.room) remove(p);
   p.name = cleanName(m.name); p.room = r; p.race = p.away = p.done = p.gone = false; p.looks = Array.isArray(m.looks) ? m.looks.slice(0, KARTS).map(cleanLook) : []; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; p.racer = freeRacer(r, m.racer, p); r.players.push(p);

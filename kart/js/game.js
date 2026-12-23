@@ -20,6 +20,11 @@ let sel = { racer: clamp(save.racer | 0, 0, 7), track: clamp(save.track === unde
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .2, 1500);
+{ // un petit ciel de studio, pour les reflets sur la peinture des karts
+  const s = new THREE.Scene(), box = (w, h, d, x, y, z, c, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };
+  box(40, 20, 40, 0, 6, 0, '#a9c4dc', .75); box(38, .1, 38, 0, -2, 0, '#6d6460', .6); box(14, .1, 5, 0, 14, 4, '#fff', 7); box(5, .1, 14, -9, 13, -3, '#fff', 5); box(.1, 5, 12, 18, 6, 0, '#fff', 3);
+  const g = new THREE.PMREMGenerator(renderer); shine.env = g.fromScene(s, .03).texture; g.dispose();
+}
 let pixel = Math.min(window.devicePixelRatio || 1, 2);
 
 /* Vignettes des pilotes et des objets : photographiées depuis les vrais modèles. */
@@ -28,7 +33,7 @@ const pics = {}, hatPics = [], faces = {}; let shoot; // shoot : photographie un
   renderer.setClearColor(0, 0);
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2));
   const ready = () => { renderer.setPixelRatio(1); renderer.setSize(192, 192, false); };
-  shoot = (geo, y, dist, ry) => { const m = geo.isObject3D ? geo : new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); const u = renderer.domElement.toDataURL(); s.remove(m); m.traverse(x => { if (x.geometry) { if (!x.geometry.userData.keep) x.geometry.dispose(); x.material.dispose(); } }); return u; };
+  shoot = (geo, y, dist, ry) => { const m = geo.isObject3D ? geo : new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); const u = renderer.domElement.toDataURL(); s.remove(m); m.traverse(x => { if (x.geometry) { if (!x.geometry.userData.keep) x.geometry.dispose(); if (![...skins.values()].includes(x.material)) x.material.dispose(); } }); return u; };
   shoot.ready = ready; ready(); const shot = (k, ...a) => { pics[k] = shoot(...a); };
   HATS.forEach((h, i) => { hatPics.push(i ? shoot(bake(h[1]()), i === 1 || i === 9 ? .42 : i === 4 || i === 5 ? .88 : .72, i === 4 || i === 5 ? 2.7 : 2.3, -.35) : ''); });
   for (const k in ITEMS) shot(k, ITEMS[k].geo(), k === 'miel' ? 0 : .05, 4.4, k === 'orage' ? 0 : -.5);
@@ -45,7 +50,13 @@ function resize() {
   c.toggle('rotated', rotated); c.toggle('scaled', k < 1); c.toggle('narrow', vw <= 860); c.toggle('tiny', vw <= 420); c.toggle('low', vh <= 640); c.toggle('compact', small); c.toggle('vlow', vh <= 420);
   renderer.setPixelRatio(pixel); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', () => { if (!zoomed()) resize(); }); resize();
+// L'iPhone ignore « user-scalable=no » : on bloque le pincement, et une page restée zoomée revient à sa taille.
+function zoomed() { return !!window.visualViewport && visualViewport.scale > 1.02; }
+for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+for (const n of ['touchstart', 'touchmove']) document.addEventListener(n, e => { if (e.touches.length > 1 && e.cancelable && !e.target.closest('#touch')) e.preventDefault(); }, { passive: false });
+function unzoom() { if (!zoomed()) return; const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1.01'; setTimeout(() => { m.content = c; scrollTo(0, 0); resize(); }, 60); }
+document.addEventListener('touchend', () => setTimeout(unzoom, 80)); addEventListener('pageshow', () => setTimeout(unzoom, 300));
 /* Tenue choisie pour chaque pilote, et portrait qui va avec. */
 save.looks = save.looks || {}; const myLook = id => cleanLook(save.looks[RACERS[id].id]);
 function face(id, look) {
@@ -84,7 +95,7 @@ function setupGrid(ids, player, names = {}, looks = {}) {
   clearRace(); for (const id of ids) pics[RACERS[id].id] = face(id, looks[id] || id === player && myLook(id));
   finishers = 0; raceT = 0;
   ids.forEach((id, i) => {
-    const r = dress(RACERS[id], looks[id] || id === player && myLook(id)), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
+    const r = dress(RACERS[id], looks[id] || (id === player ? myLook(id) : !names[id] && [0, 0, 0, 0, 0, [1, 2, 4, 3, 2, 5, 0, 4][id], [2, 4, 3, 0, 1, 6, 7, 1][id]])), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
     const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
     k.y = k.gy = world.ground(u, lat); scene.add(m.root, blob); karts.push(k); if (k.me) me = k; else if (names[id]) m.root.add(k.tag = nameTag(names[id]));
   });
@@ -373,7 +384,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 let screen = '';
 function entry(err = '') {
   screen = 'entry'; if (!flat) { flat = true; resize(); } const inv = (new URLSearchParams(location.search).get('salon') || '').slice(0, 4).toUpperCase(), keep = $('on-name') ? $('on-name').value : save.name || '', kc = $('on-code') ? $('on-code').value : inv;
-  $('card').innerHTML = `<h3>Jouer en ligne</h3><p>Jusqu'à 6 joueurs, chacun sur son écran.</p><p id="on-err" role="alert" ${err ? '' : 'hidden'}>${esc(err)}</p><label for="on-name">Ton prénom ou pseudo</label><input id="on-name" maxlength="12" autocomplete="nickname" value="${esc(keep)}"><label for="on-code">Code du salon d'un ami</label><div class="duo"><input id="on-code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${esc(kc)}"><button id="on-join" class="big">Rejoindre</button></div><div class="row"><button id="on-create" class="big alt">Créer un salon</button><button id="on-back" class="link">Retour au menu</button></div>`;
+  $('card').innerHTML = `<h3>Jouer en ligne</h3><p>Jusqu'à 8 joueurs, chacun sur son écran.</p><p id="on-err" role="alert" ${err ? '' : 'hidden'}>${esc(err)}</p><label for="on-name">Ton prénom ou pseudo</label><input id="on-name" maxlength="12" autocomplete="nickname" value="${esc(keep)}"><label for="on-code">Code du salon d'un ami</label><div class="duo"><input id="on-code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${esc(kc)}"><button id="on-join" class="big">Rejoindre</button></div><div class="row"><button id="on-create" class="big alt">Créer un salon</button><button id="on-back" class="link">Retour au menu</button></div>`;
   $('panel').hidden = false; $('on-back').onclick = () => { Net.leave(); closeOnline(); };
   const go = async (o, b) => { save.name = $('on-name').value.trim().slice(0, 12); persist(); Sound.init(); for (const x of $('card').querySelectorAll('button')) x.disabled = true; b.textContent = 'Connexion…'; const slow = setTimeout(() => { b.textContent = 'Le serveur se réveille…'; }, 3500);
     let ok = false; for (let i = 0; i < 5 && !ok && screen === 'entry'; i++) { try { await Net.connect(); ok = true; } catch (e) { if (!/^https?:$/.test(location.protocol) || i === 0 && !(await serverHere())) break; await new Promise(z => setTimeout(z, 3000)); } } clearTimeout(slow);
@@ -386,7 +397,7 @@ function closeOnline() { screen = ''; flat = false; resize(); $('panel').hidden 
 function lobby() {
   const r = Net.room; if (!r) return; screen = 'lobby'; if (flat) { flat = false; resize(); } const h = Net.host, me_ = r.players.find(p => p.pid === Net.pid), taken = new Map(r.players.map(p => [p.racer, p])), busy = r.state === 'race', dis = h ? '' : 'disabled', alone = r.players.length < 2 && !r.bots;
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
-  $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(6)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
+  $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(8)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
     <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
     <h3>Course</h3><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" class="pic" style="--pic:url(img/mini${i + 1}.jpg)" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
@@ -471,16 +482,23 @@ function drawMenu() {
 }
 function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
 /* Garage : on habille le pilote choisi, le kart à l'écran change aussitôt. */
-const PARTS = [['Kart', 'Carrosserie'], ['Détails', 'Détails'], ['Pelage', 'Pelage'], ['Roues', 'Roues'], ['Chapeau', 'Chapeau']];
+const TABS = [['Le kart', [[5, 'Modèle'], [6, 'Motif'], [0, 'Couleur'], [1, 'Détails'], [3, 'Roues']]], ['Le pilote', [[4, 'Chapeau'], [2, 'Pelage']]]], thumbs = {};
+function thumb(p, i, r) { // vignettes des modèles et des motifs, aux couleurs choisies
+  const key = [p, i, r.kart, r.trim, p === 5 ? [r.rim, r.motif] : ''].join(); if (thumbs[key]) return thumbs[key];
+  if (p === 6) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 64; x.fillStyle = r.kart; x.fillRect(0, 0, 128, 64); x.scale(.5, .5); x.translate(256, 0); x.rotate(Math.PI / 2); x.scale(.5, .5); x.fillStyle = r.trim === r.kart ? '#ffffff' : r.trim; MOTIFS[i][1](x); return thumbs[key] = c.toDataURL(); }
+  shoot.ready(); thumbs[key] = shoot(chassis({ ...r, body: i }), .62, 8.2, .75); return thumbs[key];
+}
 function garage(open) {
   $('menu').classList.toggle('custom', open); $('custom-btn').hidden = open; if (!open) { drawMenu(); return; }
-  const r = RACERS[sel.racer], base = [r.kart, r.trim, r.fur, '#e9e4d8'], look = myLook(sel.racer), names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'];
+  const r = RACERS[sel.racer], base = [r.kart, r.trim, r.fur, '#e9e4d8'], look = myLook(sel.racer), now = dress(r, look), names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'], tab = garage.tab || 0, rows = TABS[tab][1];
   const wear = l => { save.looks[r.id] = l; persist(); Sound.init(); Sound.play('ui'); preview(); garage(true); };
-  $('garage').innerHTML = `<h2>${r.name} <small>à ton goût</small></h2>` + PARTS.map(([n, full], p) => `<div class="part"><span>${n}</span><div role="radiogroup" aria-label="${full}">${(p === 4 ? HATS : PAINTS).map((c, i) => `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${p === 4 ? c[0] : names[i]}" style="--c:${p === 4 ? '#f1dfbd' : c || base[p]}">${p === 4 && i ? `<img src="${hatPics[i]}" alt="">` : i ? '' : p === 4 ? '✕' : '↺'}</button>`).join('')}</div></div>`).join('')
+  const btn = (p, i, c) => { const [name, inner] = p === 5 ? [c.name, `<img class="fill" src="${thumb(5, i, now)}" alt="">`] : p === 6 ? [c[0], `<img class="fill" src="${thumb(6, i, now)}" alt="">`] : p === 4 ? [c[0], i ? `<img src="${hatPics[i]}" alt="">` : '✕'] : [names[i], i ? '' : '↺']; return `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${name}" title="${name}" style="--c:${p > 3 ? '#f1dfbd' : c || base[p]}">${inner}</button>`; };
+  $('garage').innerHTML = `<div class="tabs"><h2>${r.name}</h2><div class="seg">${TABS.map(([n], i) => `<button id="gt-${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div></div>` + rows.map(([p, n]) => `<div class="part${p === 5 ? ' big-pics' : ''}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${LOOKS[p].map((c, i) => btn(p, i, c)).join('')}</div></div>`).join('')
     + '<div class="row"><button id="g-ok" class="big">Terminé</button><button id="g-rnd" class="big alt">Au hasard</button><button id="g-reset" class="link">Tout remettre</button></div>';
-  const focus = garage.at; PARTS.forEach((_, p) => (p === 4 ? HATS : PAINTS).forEach((_, i) => { $(`g-${p}-${i}`).onclick = () => { garage.at = `g-${p}-${i}`; const l = look.slice(); l[p] = i; wear(l); }; })); if (focus && $(focus)) $(focus).focus({ preventScroll: true });
-  $('g-ok').onclick = () => { Sound.play('ui'); garage.at = ''; garage(false); }; $('g-reset').onclick = () => { garage.at = 'g-reset'; wear([0, 0, 0, 0, 0]); };
-  $('g-rnd').onclick = () => { garage.at = 'g-rnd'; const n = k => Math.floor(Math.random() * k); wear([n(PAINTS.length), n(PAINTS.length), n(PAINTS.length), n(PAINTS.length), n(HATS.length)]); };
+  resize(); const focus = garage.at; rows.forEach(([p]) => LOOKS[p].forEach((_, i) => { $(`g-${p}-${i}`).onclick = () => { garage.at = `g-${p}-${i}`; const l = look.slice(); l[p] = i; wear(l); }; })); if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  TABS.forEach((_, i) => { $('gt-' + i).onclick = () => { garage.tab = i; garage.at = 'gt-' + i; Sound.play('ui'); garage(true); }; });
+  $('g-ok').onclick = () => { Sound.play('ui'); garage.at = ''; garage(false); }; $('g-reset').onclick = () => { garage.at = 'g-reset'; wear(LOOKS.map(() => 0)); };
+  $('g-rnd').onclick = () => { garage.at = 'g-rnd'; wear(LOOKS.map(a => Math.floor(Math.random() * a.length))); };
 }
 $('custom-btn').onclick = () => { Sound.init(); Sound.play('ui'); garage(true); };
 function startRace(track, grid, names, looks) {

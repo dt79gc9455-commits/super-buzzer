@@ -4,14 +4,14 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 
 **Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`, conseillé : ouvert directement, le navigateur bloque les images de `img/` et le jeu utilise des motifs simples). Rien à installer ni à compiler.
 
-**Jouer en ligne (6 joueurs max) :** le serveur du quiz sert aussi le jeu sur `/kart/`, sans réglage de plus (`npm start`, puis `http://localhost:8080/kart/`). `npm run start:kart` lance le jeu seul, sans le quiz. Créer un salon, partager le lien, l'hôte lance la course. Chaque joueur calcule son kart, l'un d'eux calcule les robots ; en cas de coupure, un autre prend le relais et la place est gardée 25 s.
+**Jouer en ligne (8 joueurs max) :** le serveur du quiz sert aussi le jeu sur `/kart/`, sans réglage de plus (`npm start`, puis `http://localhost:8080/kart/`). `npm run start:kart` lance le jeu seul, sans le quiz. Créer un salon, partager le lien, l'hôte lance la course. Chaque joueur calcule son kart, l'un d'eux calcule les robots ; en cas de coupure, un autre prend le relais et la place est gardée 25 s.
 
 | Fichier | Rôle |
 |---|---|
 | `js/tracks.js` | circuits : tracé, couleurs, position des boîtes, pièces, tremplins, musique |
 | `js/heads.js` | relief 3D des têtes, calculé à partir des dessins des pilotes (fichier généré, ne pas modifier à la main) |
 | `js/models.js` | pilotes (et leurs statistiques), karts, objets, éléments de décor |
-| (même fichier) | garage : couleurs (`PAINTS`) et chapeaux (`HATS`) |
+| (même fichier) | garage : couleurs (`PAINTS`), chapeaux (`HATS`), modèles de kart (`BODIES`) et motifs (`MOTIFS`) |
 | `js/world.js` | construction de la scène d'un circuit |
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/net.js` | connexion au serveur, horloge commune |

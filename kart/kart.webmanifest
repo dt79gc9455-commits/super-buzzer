@@ -2,7 +2,7 @@
   "id": "/kart/",
   "name": "Zinzin Kart",
   "short_name": "Zinzin Kart",
-  "description": "Course de karts, seul ou en ligne à 6.",
+  "description": "Course de karts, seul ou en ligne à 8.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
