@@ -2,7 +2,7 @@
 
 Course de karts en 3D dans le navigateur : 8 pilotes, 3 circuits, Grand Prix, objets, dérapages. Indépendant de Super Buzzer.
 
-**Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`). Rien à installer ni à compiler.
+**Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`, conseillé : ouvert directement, le navigateur bloque les images de `img/` et le jeu utilise des motifs simples). Rien à installer ni à compiler.
 
 | Fichier | Rôle |
 |---|---|
@@ -12,5 +12,6 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 3 circuits, Grand Prix, ob
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/audio.js` | sons et musique synthétisés |
 | `js/three.min.js` | Three.js 0.160.0 (licence MIT) |
+| `img/` | textures : `sol`, `route` et `ciel` 1 à 3 (plage, glacier, foraine), `affiche` |
 
 Réglages courants en haut de `game.js` : nombre de tours, vitesse, niveaux de difficulté, points du Grand Prix.

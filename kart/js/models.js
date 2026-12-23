@@ -159,3 +159,11 @@ function canvasTex(w, h, draw, rep) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t;
 }
+
+/* Images du dossier img/. Le jeu démarre avec un motif dessiné par le code, remplacé dès que l'image arrive ;
+   sans réseau ou en ouvrant le fichier directement, ce motif reste en place. */
+const loadImage = (() => { const cache = {}; return n => cache[n] = cache[n] || fetch(`img/${n}.jpg`).then(r => { if (!r.ok) throw new Error(n); return r.blob(); }).then(b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(b); })); })();
+function imageTex(name, w, h, fallback, over, rep) {
+  let ctx; const t = canvasTex(w, h, c => { ctx = c; fallback(c, w, h); if (over) over(c, w, h); }, rep);
+  t.ready = loadImage(name).then(i => { ctx.globalAlpha = 1; ctx.drawImage(i, 0, 0, w, h); if (over) over(ctx, w, h); t.needsUpdate = true; }).catch(() => {}); return t;
+}

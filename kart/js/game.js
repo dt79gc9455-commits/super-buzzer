@@ -52,7 +52,7 @@ const blobGeo = new THREE.PlaneGeometry(3, 4).rotateX(-Math.PI / 2);
 function loadWorld(i) {
   if (world && world.def === TRACKS[i]) return;
   if (world) { scene.remove(world.group); world.dispose(); }
-  world = buildWorld(TRACKS[i]); scene.add(world.group); scene.fog = world.fog; drawMapBase();
+  world = buildWorld(TRACKS[i]); scene.add(world.group); scene.fog = world.fog; scene.background = world.fog.color; drawMapBase();
 }
 function clearRace() { for (const k of karts) { scene.remove(k.m.root, k.blob); k.m.root.traverse(o => { if (o.geometry && o.geometry !== undefined && !k.m.wheels.some(w => w.w === o)) o.geometry.dispose(); }); } for (const o of objs) scene.remove(o.mesh); karts = []; objs = []; puffs.forEach(p => { p.t = 0; }); }
 
