@@ -63,11 +63,11 @@ h2 { font-size: 20px; margin: 0 0 8px; line-height: 1; }
 #touch button { position: absolute; border-radius: 50%; background: rgba(42, 26, 46, .62); border: 4px solid rgba(255, 246, 226, .85); touch-action: none; }
 #t-drift { right: 22px; bottom: 34px; width: 116px; height: 116px; font-size: 20px; } #t-brake { right: 146px; bottom: 24px; width: 68px; height: 68px; font-size: 15px; }
 #touch .on { background: var(--red) !important; }
-#stick { position: absolute; left: 26px; bottom: 24px; width: 132px; height: 132px; border-radius: 50%; background: rgba(42, 26, 46, .42); border: 4px solid rgba(255, 246, 226, .75); pointer-events: none; }
+#stick { position: absolute; left: 8px; bottom: 2px; width: 132px; height: 132px; border-radius: 50%; background: rgba(42, 26, 46, .42); border: 4px solid rgba(255, 246, 226, .75); pointer-events: none; }
 #stick::before, #stick::after { content: ""; position: absolute; top: 50%; margin-top: -8px; border: 8px solid transparent; } #stick::before { left: -1px; border-right-color: var(--cream); } #stick::after { right: -1px; border-left-color: var(--cream); }
 #stick.held { background: rgba(42, 26, 46, .6); }
 #knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #ff7a70, var(--red) 55%, #a8161c); border: 4px solid var(--cream); }
-.touch #speed { display: none; } .touch #pos { bottom: 162px; font-size: 76px; } .touch #slot { left: auto; right: 34px; top: auto; bottom: 166px; }
+.touch #speed { display: none; } .touch #pos { bottom: 140px; font-size: 76px; } .touch #slot { left: auto; right: 34px; top: auto; bottom: 166px; }
 
 /* Panneaux : résultats, pause, aide */
 #panel { position: fixed; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(42, 26, 46, .45); }
@@ -150,7 +150,7 @@ body.narrow:not(.compact) #lob { grid-template-columns: minmax(0, 1fr); } body.n
 body.compact #blk-go { grid-template-columns: 1fr 1fr; } body.compact #blk-go #online { order: 1; min-height: 46px; } body.compact #help-btn { order: 3; grid-column: 1 / -1; min-height: 26px; }
 body.compact.narrow .code b { font-size: 27px; letter-spacing: .02em; } body.compact.narrow #card #lob .code .big { font-size: 13px; padding: 4px 9px; } .code span { white-space: nowrap; }
 body.compact.narrow .big { font-size: 18px; padding-inline: 8px; } body.vlow #map { width: 92px; height: 92px; margin-top: -8px; } body.vlow.touch #slot { width: 74px; height: 74px; bottom: 128px; }
-body.compact #stick { width: 118px; height: 118px; left: 20px; bottom: 18px; }
+body.compact #stick { width: 118px; height: 118px; left: 4px; bottom: 0; }
 .seg.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } body.compact .seg.six button { min-height: 27px; font-size: 13px; }
 body.compact #tracks { gap: 5px; } body.compact #tracks button { height: 41px; border-radius: 10px; } body.compact #tracks b { font-size: 13px; } body.compact #tracks svg { width: 24px; height: 30px; }
 @container (max-width: 420px) { #tracks svg { display: none; } }
@@ -164,3 +164,12 @@ body.compact #tracks { gap: 5px; } body.compact #tracks button { height: 41px; b
 #garage .row { display: flex; gap: 12px; align-items: center; margin-top: 12px; } #garage .big { font-size: 19px; min-height: 46px; }
 body.compact .part { grid-template-columns: 66px minmax(0, 1fr); font-size: 14px; } body.compact .part > div { gap: 4px; } body.compact #garage .row { gap: 8px; margin-top: 9px; } body.compact #garage .big { font-size: 16px; min-height: 42px; padding: 4px 12px; } body.compact #custom-btn { margin-top: 5px; min-height: 32px; }
 body.compact .custom h1, .custom #stats { display: none; }
+
+/* Vues des circuits : boutons du menu et présentation avant la course */
+.pic { background: linear-gradient(180deg, rgba(42, 26, 46, 0) 30%, rgba(42, 26, 46, .82)), var(--pic) center / cover var(--c, #6a5a70) !important; color: #fff !important; text-shadow: 0 1px 3px #2a1a2e, 0 0 6px rgba(42, 26, 46, .8); }
+.pic.cup { background: linear-gradient(180deg, rgba(42, 26, 46, .15), rgba(42, 26, 46, .72)), var(--pic) !important; background-size: auto, 34% 100%, 34% 100%, 34% 100% !important; background-position: 0 0, 0 0, 50% 0, 100% 0 !important; background-repeat: no-repeat !important; }
+#tracks .pic { align-items: flex-end; } #tracks .pic:not(.cup) svg { display: none; }
+.seg .pic { border-radius: 10px; opacity: .8; } .seg .pic[aria-pressed=true] { opacity: 1; box-shadow: 0 0 0 3px var(--yellow), 0 0 0 5px var(--ink); } .seg.six { gap: 6px; }
+#poster { position: fixed; inset: 0; pointer-events: none; background: #2a1a2e center / cover; animation: poster 1.7s both; } #poster[hidden] { display: none; }
+#poster b, #poster span { position: absolute; left: 5%; color: var(--cream); text-shadow: 0 3px 0 #2a1a2e, 0 0 18px rgba(42, 26, 46, .9); } #poster b { bottom: 15%; font: 400 clamp(38px, 8vmin, 84px) "Titan One", system-ui, sans-serif; } #poster span { bottom: 8%; font-size: clamp(17px, 3.4vmin, 30px); font-weight: 600; }
+@keyframes poster { 0%, 68% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }

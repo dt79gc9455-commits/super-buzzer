@@ -28,7 +28,7 @@ const pics = {}, hatPics = [], faces = {}; let shoot; // shoot : photographie un
   renderer.setClearColor(0, 0);
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2));
   const ready = () => { renderer.setPixelRatio(1); renderer.setSize(192, 192, false); };
-  shoot = (geo, y, dist, ry) => { const m = new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); const u = renderer.domElement.toDataURL(); s.remove(m); geo.dispose(); m.material.dispose(); return u; };
+  shoot = (geo, y, dist, ry) => { const m = geo.isObject3D ? geo : new THREE.Mesh(geo, PAINT()); m.rotation.y = ry; s.add(m); c.position.set(0, y + .35, dist); c.lookAt(0, y, 0); renderer.render(s, c); const u = renderer.domElement.toDataURL(); s.remove(m); m.traverse(x => { if (x.geometry) { if (!x.geometry.userData.keep) x.geometry.dispose(); x.material.dispose(); } }); return u; };
   shoot.ready = ready; ready(); const shot = (k, ...a) => { pics[k] = shoot(...a); };
   HATS.forEach((h, i) => { hatPics.push(i ? shoot(bake(h[1]()), i === 1 || i === 9 ? .42 : i === 4 || i === 5 ? .88 : .72, i === 4 || i === 5 ? 2.7 : 2.3, -.35) : ''); });
   for (const k in ITEMS) shot(k, ITEMS[k].geo(), k === 'miel' ? 0 : .05, 4.4, k === 'orage' ? 0 : -.5);
@@ -50,7 +50,7 @@ addEventListener('resize', resize); resize();
 save.looks = save.looks || {}; const myLook = id => cleanLook(save.looks[RACERS[id].id]);
 function face(id, look) {
   const l = cleanLook(look), key = id + ':' + l; if (faces[key]) return faces[key];
-  const r = dress(RACERS[id], l), tall = r.kind === 'lapin', up = l[4] ? .26 : tall ? .4 : .14; shoot.ready(); faces[key] = shoot(bake(headParts(r)), up, l[4] || tall ? 4.6 : 3.6, -.35); resize(); return faces[key];
+  const r = dress(RACERS[id], l), tall = r.kind === 'lapin' || r.kind === 'robot', up = l[4] ? .28 : tall ? .34 : .16; shoot.ready(); faces[key] = shoot(makeHead(r), up, l[4] || tall ? 4.6 : 3.5, -.22); resize(); return faces[key];
 }
 
 /* ---------- Particules ---------- */
@@ -73,7 +73,7 @@ function loadWorld(i) {
   if (world) { scene.remove(world.group); world.dispose(); }
   world = buildWorld(TRACKS[i]); scene.add(world.group); scene.fog = world.fog; scene.background = world.fog.color; drawMapBase();
 }
-function clearRace() { for (const k of karts) { scene.remove(k.m.root, k.blob); if (k.tag) { k.m.root.remove(k.tag); k.tag.material.map.dispose(); k.tag.material.dispose(); } k.m.root.traverse(o => { if (o.geometry && o.geometry !== undefined && !k.m.wheels.some(w => w.w === o)) o.geometry.dispose(); }); } for (const o of objs) scene.remove(o.mesh); karts = []; objs = []; puffs.forEach(p => { p.t = 0; }); }
+function clearRace() { for (const k of karts) { scene.remove(k.m.root, k.blob); if (k.tag) { k.m.root.remove(k.tag); k.tag.material.map.dispose(); k.tag.material.dispose(); } k.m.root.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !k.m.wheels.some(w => w.w === o)) o.geometry.dispose(); }); } for (const o of objs) scene.remove(o.mesh); karts = []; objs = []; puffs.forEach(p => { p.t = 0; }); }
 
 function nameTag(name) {
   const t = canvasTex(256, 64, (c, w, h) => { c.font = '700 38px Fredoka, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const l = Math.min(w, c.measureText(name).width + 34); c.fillStyle = 'rgba(42,26,46,.8)'; c.beginPath(); c.roundRect ? c.roundRect((w - l) / 2, 4, l, h - 8, 24) : c.rect((w - l) / 2, 4, l, h - 8); c.fill(); c.fillStyle = '#fff'; c.fillText(name, w / 2, h / 2 + 2, w - 24); });
@@ -275,7 +275,7 @@ for (const [id, k] of [['t-drift', 'drift'], ['t-brake', 'brk']]) {
 $('slot').addEventListener('pointerdown', e => { e.preventDefault(); keys.useNow = true; });
 /* Joystick : il se place sous le pouce, n'importe où dans la moitié gauche, et suit s'il en sort. */
 let stick = null; const RAY = 46, base = $('stick'), knob = $('knob');
-function seat() { const s = base.offsetWidth / 2, w = W / zoom, h = H / zoom; base.style.left = clamp(stick.x, s, w - s) - s + 'px'; base.style.top = clamp(stick.y, s, h - s) - s + 'px'; base.style.bottom = 'auto'; }
+function seat() { const s = base.offsetWidth / 2, w = W / zoom, h = H / zoom; base.style.left = clamp(stick.x, s, w - s) - s + 'px'; base.style.top = clamp(stick.y, s, h - s + 14) - s + 'px'; base.style.bottom = 'auto'; }
 function aim(x, y) {
   let dx = x - stick.x, dy = y - stick.y; const d = Math.hypot(dx, dy);
   if (d > RAY * 1.6) { const e = d - RAY * 1.6; stick.x += dx / d * e; stick.y += dy / d * e; seat(); }
@@ -388,7 +388,7 @@ function lobby() {
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
   $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(6)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
     <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
-    <h3>Course</h3><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
+    <h3>Course</h3><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" class="pic" style="--pic:url(img/mini${i + 1}.jpg)" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
   $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
   RACERS.forEach((_, i) => { $('lr-' + i).onclick = () => { save.racer = i; persist(); Net.send({ t: 'set', racer: i }); }; }); TRACKS.forEach((_, i) => { $('lt-' + i).onclick = () => Net.send({ t: 'set', track: i }); }); LEVELS.forEach((_, i) => { $('ll-' + i).onclick = () => Net.send({ t: 'set', level: i }); });
@@ -460,13 +460,13 @@ function hud(dt) {
 
 /* ---------- Écrans ---------- */
 function preview() { if (state !== 'menu') return; loadWorld(sel.track < CUP ? sel.track : (sel.track - CUP) * 3); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
-function menu() { online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); garage(false); preview(); }
-const radio = (host, list, key, onPick) => { host.innerHTML = list.map((x, i) => `<button role="radio" id="${host.id}-${i}" aria-checked="${sel[key] === i}" aria-label="${x.label}" style="--c:${x.c || ''}">${x.html}</button>`).join(''); [...host.children].forEach((b, i) => { b.onclick = () => { sel[key] = i; save[key] = i; persist(); Sound.init(); Sound.play('ui'); [...host.children].forEach((d, j) => d.setAttribute('aria-checked', j === i)); onPick(); }; }); };
+function menu() { online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = $('poster').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); garage(false); preview(); }
+const radio = (host, list, key, onPick) => { host.innerHTML = list.map((x, i) => `<button role="radio" id="${host.id}-${i}" aria-checked="${sel[key] === i}" aria-label="${x.label}" class="${x.img ? x.img.includes('url') ? 'pic cup' : 'pic' : ''}" style="--c:${x.c || ''}${x.img ? `;--pic:url(img/${x.img}.jpg)` : ''}">${x.html}</button>`).join(''); [...host.children].forEach((b, i) => { b.onclick = () => { sel[key] = i; save[key] = i; persist(); Sound.init(); Sound.play('ui'); [...host.children].forEach((d, j) => d.setAttribute('aria-checked', j === i)); onPick(); }; }); };
 const outline = TRACKS.map(t => { const { P } = buildPath(t), X = P.map(p => p.x), Z = P.map(p => p.z), x = Math.min(...X) - 12, z = Math.min(...Z) - 12; return `<svg viewBox="${x} ${z} ${Math.max(...X) - x + 12} ${Math.max(...Z) - z + 12}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 6 === 0).map(p => p.x.toFixed(0) + ' ' + p.z.toFixed(0)).join('L')}Z"/></svg>`; });
 function drawMenu() {
   radio($('racers'), RACERS.map((r, i) => ({ label: r.name, c: r.kart, html: `<img src="${face(i, myLook(i))}" alt="">` })), 'racer', () => { who(); preview(); });
   const info = () => { const t = TRACKS[sel.track], b = t && save.best[t.id]; $('track-info').textContent = t ? b ? 'Record ' + fmt(b.t) : t.note : TRACKS.slice((sel.track - CUP) * 3, (sel.track - CUP) * 3 + 3).map(x => x.name.split(' ')[1]).join(', '); };
-  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: SHORT[i], html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, c: ['#e8262c', '#d98200'][i], html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
+  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: SHORT[i], img: `mini${i + 1}`, html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, c: ['#e8262c', '#d98200'][i], img: `mini${i * 3 + 1}.jpg), url(img/mini${i * 3 + 2}.jpg), url(img/mini${i * 3 + 3}`, html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
   radio($('levels'), LEVELS.map(l => ({ label: l.name, html: l.name })), 'level', () => {}); who();
 }
 function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
@@ -485,7 +485,7 @@ function garage(open) {
 $('custom-btn').onclick = () => { Sound.init(); Sound.play('ui'); garage(true); };
 function startRace(track, grid, names, looks) {
   screen = ''; loadWorld(track); setupGrid(grid, sel.racer, names, looks); state = 'grid'; count = 4.4; startPress = null; paused = false; msgT = 0; $('msg').textContent = ''; $('menu').hidden = true; $('panel').hidden = true; $('hud').hidden = false; document.body.classList.remove('in-menu'); if (document.activeElement) document.activeElement.blur(); Sound.music(null); camY = me.y; look = 0; for (const k in keys) keys[k] = false;
-  say(world.def.name, 1.2, true);
+  const n = TRACKS.indexOf(world.def) + 1, c = $('poster').cloneNode(false); c.innerHTML = `<b>${world.def.name}</b><span>${world.def.note}</span>`; c.style.backgroundImage = `url(img/vue${n}.jpg)`; c.hidden = false; c.onanimationend = e => { if (e.target === c) c.hidden = true; }; $('poster').replaceWith(c); // présentation du circuit
 }
 const shuffled = () => { const a = RACERS.map((_, i) => i).filter(i => i !== sel.racer).sort(() => Math.random() - .5); a.splice(5, 0, sel.racer); return a; };
 $('online').onclick = () => { Sound.init(); entry(); };
@@ -528,6 +528,10 @@ if (save.mute) Sound.set(false);
 menu();
 if (/[?&]salon=/.test(location.search)) entry();
 if (document.fonts && document.fonts.ready) document.fonts.load('40px "Titan One"').then(() => { if (state === 'menu') { const d = world.def; scene.remove(world.group); world.dispose(); world = null; loadWorld(TRACKS.indexOf(d)); } }).catch(() => {});
+headsReady.then(ok => { // les vrais visages remplacent les portraits provisoires
+  if (!ok) return; for (const k in faces) delete faces[k]; if (state !== 'menu') return;
+  for (const k of karts) pics[k.r.id] = face(k.id, k.me && myLook(k.id)); if (!$('menu').classList.contains('custom')) drawMenu(); if (screen === 'lobby') lobby();
+});
 requestAnimationFrame(frame);
 
 /* Accès pour les tests automatiques. */
