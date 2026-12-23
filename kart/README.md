@@ -11,7 +11,8 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 | `js/tracks.js` | circuits : tracé, couleurs, position des boîtes, pièces, tremplins, musique |
 | `js/heads.js` | relief 3D des têtes, calculé à partir des dessins des pilotes (fichier généré, ne pas modifier à la main) |
 | `js/models.js` | pilotes (et leurs statistiques), karts, objets, éléments de décor |
-| (même fichier) | garage : couleurs (`PAINTS`), chapeaux (`HATS`), modèles de kart (`BODIES`) et motifs (`MOTIFS`) |
+| `js/karts.js` | les six karts dessinés : volumes 3D et peinture (`img/kart-*.jpg`, tirées des dessins de côté) |
+| `js/models.js` (suite) | garage : couleurs (`PAINTS`), chapeaux (`HATS`), modèles de kart (`BODIES`) et motifs (`MOTIFS`) |
 | `js/world.js` | construction de la scène d'un circuit |
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/net.js` | connexion au serveur, horloge commune |

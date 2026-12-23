@@ -95,7 +95,7 @@ function setupGrid(ids, player, names = {}, looks = {}) {
   clearRace(); for (const id of ids) pics[RACERS[id].id] = face(id, looks[id] || id === player && myLook(id));
   finishers = 0; raceT = 0;
   ids.forEach((id, i) => {
-    const r = dress(RACERS[id], looks[id] || (id === player ? myLook(id) : !names[id] && [0, 0, 0, 0, 0, [1, 2, 4, 3, 2, 5, 0, 4][id], [2, 4, 3, 0, 1, 6, 7, 1][id]])), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
+    const r = dress(RACERS[id], looks[id] || (id === player ? myLook(id) : !names[id] && [0, 0, 0, 0, 0, [0, 1, 4, 2, 1, 6, 5, 3][id], [0, 0, 0, 0, 0, 5, 0, 0][id]])), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
     const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
     k.y = k.gy = world.ground(u, lat); scene.add(m.root, blob); karts.push(k); if (k.me) me = k; else if (names[id]) m.root.add(k.tag = nameTag(names[id]));
   });
@@ -483,14 +483,15 @@ function drawMenu() {
 function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
 /* Garage : on habille le pilote choisi, le kart à l'écran change aussitôt. */
 const TABS = [['Le kart', [[5, 'Modèle'], [6, 'Motif'], [0, 'Couleur'], [1, 'Détails'], [3, 'Roues']]], ['Le pilote', [[4, 'Chapeau'], [2, 'Pelage']]]], thumbs = {};
+let kartsIn = false; kartsReady.then(() => { kartsIn = true; if ($('menu').classList.contains('custom')) garage(true); });
 function thumb(p, i, r) { // vignettes des modèles et des motifs, aux couleurs choisies
   const key = [p, i, r.kart, r.trim, p === 5 ? [r.rim, r.motif] : ''].join(); if (thumbs[key]) return thumbs[key];
   if (p === 6) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 64; x.fillStyle = r.kart; x.fillRect(0, 0, 128, 64); x.scale(.5, .5); x.translate(256, 0); x.rotate(Math.PI / 2); x.scale(.5, .5); x.fillStyle = r.trim === r.kart ? '#ffffff' : r.trim; MOTIFS[i][1](x); return thumbs[key] = c.toDataURL(); }
-  shoot.ready(); thumbs[key] = shoot(chassis({ ...r, body: i }), .62, 8.2, .75); return thumbs[key];
+  shoot.ready(); const pic = shoot(chassis({ ...r, body: i }), .62, 8.2, .75); if (kartsIn) thumbs[key] = pic; return pic;
 }
 function garage(open) {
   $('menu').classList.toggle('custom', open); $('custom-btn').hidden = open; if (!open) { drawMenu(); return; }
-  const r = RACERS[sel.racer], base = [r.kart, r.trim, r.fur, '#e9e4d8'], look = myLook(sel.racer), now = dress(r, look), names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'], tab = garage.tab || 0, rows = TABS[tab][1];
+  const r = RACERS[sel.racer], look = myLook(sel.racer), now = dress(r, look), base = [r.kart, r.trim, r.fur, BODIES[now.body].art ? now.trim : '#e9e4d8'], names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'], tab = garage.tab || 0, rows = TABS[tab][1];
   const wear = l => { save.looks[r.id] = l; persist(); Sound.init(); Sound.play('ui'); preview(); garage(true); };
   const btn = (p, i, c) => { const [name, inner] = p === 5 ? [c.name, `<img class="fill" src="${thumb(5, i, now)}" alt="">`] : p === 6 ? [c[0], `<img class="fill" src="${thumb(6, i, now)}" alt="">`] : p === 4 ? [c[0], i ? `<img src="${hatPics[i]}" alt="">` : '✕'] : [names[i], i ? '' : '↺']; return `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${name}" title="${name}" style="--c:${p > 3 ? '#f1dfbd' : c || base[p]}">${inner}</button>`; };
   $('garage').innerHTML = `<div class="tabs"><h2>${r.name}</h2><div class="seg">${TABS.map(([n], i) => `<button id="gt-${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div></div>` + rows.map(([p, n]) => `<div class="part${p === 5 ? ' big-pics' : ''}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${LOOKS[p].map((c, i) => btn(p, i, c)).join('')}</div></div>`).join('')
