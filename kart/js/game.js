@@ -35,8 +35,10 @@ function resize() {
   // Téléphone tenu droit : toute la page pivote d'un quart de tour, le jeu est toujours en paysage.
   rotated = !flat && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth;
   W = rotated ? innerHeight : innerWidth; H = rotated ? innerWidth : innerHeight; const w = W, h = H, c = document.body.classList;
-  document.body.style.setProperty('--w', w + 'px'); document.body.style.setProperty('--h', h + 'px');
-  c.toggle('rotated', rotated); c.toggle('narrow', w <= 860); c.toggle('tiny', w <= 420); c.toggle('low', h <= 640); c.toggle('compact', h <= 520 && w >= 560); c.toggle('vlow', h <= 420);
+  // Petit écran en paysage : l'interface est dessinée sur 640 × 345 au moins, puis réduite pour que tout tienne.
+  const small = H <= 520 && W > H, k = small ? Math.min(1, W / 640, H / 345) : 1, vw = W / k, vh = H / k, st = document.body.style;
+  st.setProperty('--w', vw + 'px'); st.setProperty('--h', vh + 'px'); st.setProperty('--k', k); st.setProperty('--tx', (rotated ? H : 0) + 'px');
+  c.toggle('rotated', rotated); c.toggle('scaled', k < 1); c.toggle('narrow', vw <= 860); c.toggle('tiny', vw <= 420); c.toggle('low', vh <= 640); c.toggle('compact', small); c.toggle('vlow', vh <= 420);
   renderer.setPixelRatio(pixel); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -395,7 +397,7 @@ function pose(k, dt) {
 function camera(dt) {
   const portrait = cam.aspect < .8, w = world, r = me.m.root;
   let fov = 62;
-  if (state === 'menu') { const a = me.h + .62 + Math.sin(T * .35) * .3, d = portrait ? 7.6 : 7.2; cam.position.set(me.x + Math.sin(a) * d, me.y + 2.3, me.z + Math.cos(a) * d); const low = cam.aspect > 1.6 && H <= 520; cam.lookAt(me.x, me.y + (portrait ? -.5 : low ? .9 : -.35), me.z); fov = portrait ? 58 : 46; if (low) cam.setViewOffset(W, H, W * .31, 0, W, H); else cam.clearViewOffset(); }
+  if (state === 'menu') { const a = me.h + .62 + Math.sin(T * .35) * .3, d = portrait ? 7.6 : 7.2; cam.position.set(me.x + Math.sin(a) * d, me.y + 2.3, me.z + Math.cos(a) * d); const low = H <= 520 && W > H; cam.lookAt(me.x, me.y + (portrait ? -.5 : low ? .9 : -.35), me.z); fov = portrait ? 58 : 46; if (low) cam.setViewOffset(W, H, W * .31, 0, W, H); else cam.clearViewOffset(); }
   else {
     cam.clearViewOffset();
     if (state === 'end') { const a = me.h + 2.4 + T * .3, d = 9; camPos.set(me.x + Math.sin(a) * d, me.y + 3.4, me.z + Math.cos(a) * d); cam.position.lerp(camPos, damp(4, dt)); cam.position.y = Math.max(cam.position.y, me.gy + 1.5); cam.lookAt(me.x, me.y + 1, me.z); }

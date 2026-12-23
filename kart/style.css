@@ -127,7 +127,8 @@ body.vlow #card ol { columns: 2; }
 body.vlow #card li { break-inside: avoid; }
 
 /* Téléphone tenu droit : la page pivote pour rester en paysage */
-body.rotated { position: fixed; left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: 0 0; transform: translateX(var(--h)) rotate(90deg); }
+body.rotated, body.scaled { position: fixed; left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: 0 0; transform: scale(var(--k)); }
+body.rotated { transform: translateX(var(--tx)) rotate(90deg) scale(var(--k)); }
 body.rotated #card, body.rotated #sheet { touch-action: auto; }
 
 /* En ligne */
@@ -147,3 +148,5 @@ body.low #card #lob li { height: 34px; } body.low #lob-r button { height: 44px; 
 body.vlow #card #lob li { height: 30px; } body.vlow #lob h3 { font-size: 16px; margin: 0 0 3px; } body.vlow #lob-r button { height: 40px; } body.vlow #panel { padding: 6px; }
 body.narrow:not(.compact) #lob { grid-template-columns: minmax(0, 1fr); } body.narrow:not(.compact) #lob ul { grid-template-columns: 1fr 1fr; } body.narrow:not(.compact) #lob-r { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 body.compact #blk-go { grid-template-columns: 1fr 1fr; } body.compact #blk-go #online { order: 1; min-height: 46px; } body.compact #help-btn { order: 3; grid-column: 1 / -1; min-height: 26px; } body.compact #tracks button { height: 80px; }
+body.compact.narrow .code b { font-size: 27px; letter-spacing: .02em; } body.compact.narrow #card #lob .code .big { font-size: 13px; padding: 4px 9px; } .code span { white-space: nowrap; }
+body.compact.narrow .big { font-size: 18px; padding-inline: 8px; } body.vlow #map { width: 92px; height: 92px; margin-top: -8px; } body.vlow.touch #slot { width: 74px; height: 74px; bottom: 128px; }
