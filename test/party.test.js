@@ -57,6 +57,15 @@ for (const b of BOARDS) { // Vrais plateaux
   for (let seed = 1; seed <= 20; seed++) { const ids = ['a', 'b', 'c', 'd'], A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; for (let n = 0; n < 6000 && !(A.over && B.over); n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 100)) if (e.t === 'press') post.push({ y, e, n: n + 30 }); for (const m of post) if (m.n === n) m.y.apply(m.e); } assert(A.over && B.over); assert.deepEqual(A.result(), B.result()); }
   ok('Pile Dix : écarts, égalité, oubli, niveau des robots, et même résultat sur deux appareils');
 }
+{ // Dalles Fondantes
+  const { Sim } = require('../party/minis/dalles'), ids = ['a', 'b', 'c', 'd'], go = (s, sec, inp = {}) => { const ev = []; for (let n = 0; n < sec * 60; n++) ev.push(...s.step(1 / 60, inp)); return ev; };
+  let s = new Sim({ ids }); assert.equal(s.tiles.length, 91); const i = s.nearest(s.p.a.x, s.p.a.z); go(s, 2.4); assert.equal(s.state(i), 0); go(s, .6); assert(s.state(i) > .4 && s.state(i) < 1); go(s, .5); assert.equal(s.state(i), 1); go(s, .8); assert(s.out('a')); assert.deepEqual(s.result().scores, { a: 0, b: 0, c: 0, d: 0 }); // immobile : tout le monde tombe en même temps, ex aequo
+  s = new Sim({ ids }); for (const id of ids) if (id !== 'a') s.apply({ t: 'fall', id, at: id === 'b' ? 5 : 5.02 }); assert.deepEqual(s.result().scores, { a: 1, b: 0, c: 0, d: 0 });
+  s = new Sim({ ids }); s.t = 5; s.apply({ t: 'touch', i: 45, at: 5 }); assert.equal(s.state(45, 6), 1); assert.equal(s.state(45, 9.4), 0); s.apply({ t: 'touch', i: 40, at: 39 }); assert.equal(s.state(40, 47), 1); for (const g of s.tiles) assert(g.doom > 40 && g.doom < 59.4); // regèle, sauf à la fin ; tout est tombé avant 60 s
+  s = new Sim({ ids: ['a', 'b'] }); const y = Math.max(...go(s, .3, { a: { press: true } }).map(() => 0), s.p.a.y); assert(y > .4 && s.p.b.y === 0);
+  let same = 0; for (let seed = 1; seed <= 12; seed++) { const A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; for (let n = 0; n < 3700; n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 60)) post.push({ y, e, n: n + 9 }); for (const m of post) if (m.n === n) { m.y.apply(m.e); m.y.apply(m.e); } if (n % 4 === 0) { for (const id of ['a', 'b']) B.setPose(id, A.pose(id)); for (const id of ['c', 'd']) A.setPose(id, B.pose(id)); } } for (const m of post) m.y.apply(m.e); assert.deepEqual(A.falls, B.falls); assert.deepEqual(A.result(), B.result()); same++; }
+  ok(`Dalles Fondantes : fissure, chute, regel, fin à 60 s, ex aequo, et même classement sur deux appareils (${same} parties)`);
+}
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
   r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);

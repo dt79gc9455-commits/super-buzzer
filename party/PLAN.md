@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues et Pile Dix, duels compris (C7). Prochaine étape : Dalles Fondantes (C8).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix et Dalles Fondantes (C8). Prochaine étape : La Barre Folle (C9).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -109,8 +109,8 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 **3. Dalles Fondantes** (60 s)
 - But : rester sur des dalles de glace qui cèdent.
 - Commandes : joystick pour courir, bouton pour sauter.
-- Détail : une dalle touchée se fissure puis tombe après 0,8 s. À partir de 40 s, les dalles du bord tombent aussi toutes seules, avec un signal 1 s avant. À 60 s, tout est tombé.
-- Gagner : le dernier debout. Tombés à moins de 0,1 s : ex aequo.
+- Détail : la glace tient 2,5 s au départ. Ensuite, une dalle touchée se fissure, tombe après 0,8 s, puis regèle au bout de 3 à 7 s (sinon les 91 dalles disparaîtraient en 10 s). À partir de 40 s, plus rien ne regèle et les dalles du bord tombent aussi toutes seules, avec un signal 1 s avant. À 60 s, tout est tombé.
+- Gagner : le dernier debout. Tombés à 3 centièmes près : ex aequo.
 - Robots : prévoient 1 / 2 / 4 dalles d'avance et ratent un saut 15 / 7 / 3 % du temps.
 
 **4. La Barre Folle** (60 s)
