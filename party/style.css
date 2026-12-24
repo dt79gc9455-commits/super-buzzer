@@ -57,3 +57,6 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .paper table{border-collapse:collapse;font-size:18px}.paper td{padding:1px 9px}.paper td img{width:42px;height:42px;display:block}.paper tr.me{background:#fff0b8}.paper .gain{font-weight:700;white-space:nowrap}
 .floats em{position:absolute;left:0;top:0;padding:3px 11px;background:#fff;border:3px solid var(--ink);border-radius:14px;font:400 23px "Titan One",Fredoka,sans-serif;white-space:nowrap}.floats .good{background:#7dea8a}.floats em.bad{background:#ffb3a8;color:var(--ink)}
 .mini .clock[hidden]{display:none}
+.floats em small{display:block;font:600 14px/1 Fredoka,sans-serif;text-align:center;padding-bottom:3px}.mini .chips[hidden]{display:none}
+.hint{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:calc(100% - 300px);padding:9px 20px;background:var(--or);border:3px solid var(--ink);border-radius:18px;font:400 22px/1.15 "Titan One",Fredoka,sans-serif;text-align:center;pointer-events:none}.hint[hidden]{display:none}
+.mini[data-phase=demo] .hint{left:73%;max-width:50%;font-size:17px}.mini[data-phase=essai] .hint{bottom:78px}

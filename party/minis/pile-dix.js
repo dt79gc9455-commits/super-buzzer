@@ -48,23 +48,27 @@
     add(new THREE.Mesh(bake(parts), mat));
     const frame = [[G.round(6.1, 2.5, .5, .24), '#ffc21f', [0, 0, 0]], [G.round(5.6, 2, .3, .12), '#2a1a2e', [0, 0, .16]], ...[-1, 1].map((d) => [G.cyl(.14, .14, 3.4, 10), '#ffc21f', [d * 2.2, 2.6, -.1]])]; const box = new THREE.Group(); box.position.set(0, 5.35, -2.2); box.add(new THREE.Mesh(bake(frame), PAINT())); box.children[0].castShadow = true; scene.add(box);
     const bulbs = [...Array(26)].map((_, i) => { const k = i / 26 * 17, w = 5.86, h = 2.24, p = k < w ? [k - w / 2, h / 2] : k < w + h ? [w / 2, h / 2 - (k - w)] : k < 2 * w + h ? [w / 2 - (k - w - h), -h / 2] : [-w / 2, -h / 2 + Math.min(h, k - 2 * w - h)], m = new THREE.Mesh(G.sph(.1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3b0' })); m.position.set(p[0], p[1], .3); box.add(m); return m; });
-    let drawn = ''; const paint = (c, w, h, text, shut) => { // les chiffres, puis le rideau qui descend dessus
-      c.fillStyle = '#1b0f24'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; const small = text.length > 6; c.font = `400 ${small ? 62 : 132}px "Titan One", Fredoka, sans-serif`; c.fillStyle = small ? '#ffd23f' : '#7dff8a'; c.fillText(text, w / 2, h / 2 + (small ? 4 : 10));
-      if (shut > 0) { const y = h * shut; for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#e0303a' : '#b81d2b'; c.fillRect(i * w / 12, 0, w / 12 + 1, y); } c.fillStyle = '#ffd23f'; c.fillRect(0, y - 10, w, 10); c.font = '400 130px "Titan One", Fredoka, sans-serif'; c.fillText('?', w / 2, y - h / 2 + 10); }
-    }, tex = canvasTex(512, 184, (c, w, h) => paint(c, w, h, '0,00', 0)), ctx = tex.image.getContext('2d'), face = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.94), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = .33; box.add(face);
-    const show = (text, shut) => { const key = text + '|' + shut.toFixed(2); if (key === drawn) return; drawn = key; paint(ctx, 512, 184, text, shut); tex.needsUpdate = true; };
+    let drawn = ''; const paint = (c, w, h, text, done, shut) => { // en haut le nombre ou le rideau, en bas le chemin de 1 à 10
+      const top = 122; c.fillStyle = '#1b0f24'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; const font = (n) => { c.font = `400 ${n}px "Titan One", Fredoka, sans-serif`; }, long = text.length > 2; font(long ? 58 : 112); c.fillStyle = long ? '#ffd23f' : '#7dff8a'; c.fillText(text, w / 2, top / 2 + 6);
+      if (shut > 0) { const y = top * shut; for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#e0303a' : '#b81d2b'; c.fillRect(i * w / 12, 0, w / 12 + 1, y); } font(104); c.fillStyle = '#ffd23f'; c.fillText('?', w / 2, y - top / 2 + 8); }
+      for (let n = 1; n <= 10; n++) { const x = 28 + (n - 1) * 49.5, y = 154, goal = n === 10, r = goal ? 27 : 19; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = goal ? '#ffd23f' : n <= done ? '#7dff8a' : '#4b3a58'; c.fill(); font(goal ? 28 : 23); c.fillStyle = goal || n <= done ? '#1b0f24' : '#cdbbd8'; c.fillText(n, x, y + 2); }
+    }, tex = canvasTex(512, 184, (c, w, h) => paint(c, w, h, '0', 0, 0)), ctx = tex.image.getContext('2d'), face = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.94), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = .33; box.add(face);
+    const show = (text, done, shut) => { const key = text + '|' + done + '|' + shut.toFixed(2); if (key === drawn) return; drawn = key; paint(ctx, 512, 184, text, done, shut); tex.needsUpdate = true; };
     const stand = Object.fromEntries(sim.ids.map((id, i) => { const g = add(new THREE.Mesh(bake([[G.cyl(.92, 1.02, 1.6, 28), RACERS.find((r) => r.id === id) ? RACERS.find((r) => r.id === id).kart : '#2f7df0', [0, -.8, 0]], [G.cyl(1, 1, .14, 28), '#fff6e2', [0, -.05, 0]]]), mat)); g.position.set(X(i), .5, .4); return [id, { g, y: .5, mood: null, k: 9 }]; }));
-    const REST = [[-.5, .62, .32], [.5, .62, .32]], UP = [[-.62, 1.95, .2], [.62, 1.95, .2]], THINK = [[-.16, 1.2, .56], [.5, .62, .32]]; let round = -1;
+    const REST = [[-.5, .62, .32], [.5, .62, .32]], UP = [[-.62, 1.95, .2], [.62, 1.95, .2]], THINK = [[-.16, 1.2, .56], [.5, .62, .32]]; let round = -1, winner = null;
 
     return {
       camera: { look: [0, 3.15, 0], tilt: .2, halfW: 5, halfH: 4 },
       event(e) {
-        if (e.t === 'press' && e.id === st.me) st.tag(e.id, 'C\'est noté !'); if (e.t !== 'show') return; // les autres appuis ne se voient pas
-        const v = sim.press[sim.round][e.id], s = stand[e.id]; st.tag(e.id, v === undefined ? 'Trop tard !' : sec(v), e.gap <= 50 ? 'good' : e.gap > 150 ? 'bad' : ''); s.mood = e.best && e.gap < MISS ? 'top' : e.gap > 150 ? 'sad' : 'ok'; s.k = 0; if (s.mood === 'top') st.burst(st.pilots[e.id].root.position, 16); else if (s.mood === 'sad' && e.id === st.me) st.shake(.12);
+        if (e.t === 'press' && e.id === st.me) st.tag(e.id, 'Tu as appuyé !'); if (e.t !== 'show') return; // les autres appuis ne se voient pas
+        const v = sim.press[sim.round][e.id], s = stand[e.id]; st.tag(e.id, v === undefined ? 'Pas appuyé !' : sec(v), e.gap <= 50 ? 'good' : e.gap > 150 ? 'bad' : '', v === undefined ? '' : e.gap <= 10 ? 'pile !' : v < GOAL ? 'trop tôt' : 'trop tard'); if (e.best) winner = e.gap < MISS ? e.id : null; s.mood = e.best && e.gap < MISS ? 'top' : e.gap > 150 ? 'sad' : 'ok'; s.k = 0; if (s.mood === 'top') st.burst(st.pilots[e.id].root.position, 16); else if (s.mood === 'sad' && e.id === st.me) st.shake(.12);
       },
       update(dt, T) {
         if (sim.round !== round) { round = sim.round; for (const id of sim.ids) { st.tag(id, ''); stand[id].mood = null; } } const k = sim.k;
-        if (sim.over) show('Fini !!!', 0); else if (sim.kind === 'intro') show(`Manche ${sim.round + 1} sur ${ROUNDS}`, 0); else if (sim.kind === 'run') show(k < HIDE + .3 ? sec(Math.floor(Math.min(k, HIDE) * 100)) : '…', Math.max(0, Math.min(1, (k - HIDE) / .3))); else show('Le but : 10,00', Math.max(0, 1 - k / .4));
+        const secs = Math.floor(Math.min(k, HIDE)), mine = sim.press[Math.min(sim.round, ROUNDS - 1)][st.me] !== undefined, name = (id) => RACERS.find((x) => x.id === id).name;
+        if (sim.over) show('Fini !', 10, 0); else if (sim.kind === 'intro') { show(`Manche ${sim.round + 1}`, 0, 0); st.hint('Compte jusqu\'à 10 dans ta tête'); }
+        else if (sim.kind === 'run') { show(String(secs), secs, Math.max(0, Math.min(1, (k - HIDE - .25) / .3))); st.hint(k < HIDE + .25 ? 'Compte avec le chrono…' : mine ? 'Attends les autres…' : 'Compte… et appuie à 10 !'); }
+        else { show('Le but : 10', 10, 0); st.hint(sim.shown < sim.ids.length ? 'Qui est le plus près de 10 ?' : !winner ? 'Personne n\'a appuyé !' : winner === st.me ? 'Tu es le plus près !' : `${name(winner)} est le plus près !`); }
         const hidden = sim.kind === 'run' && k > HIDE; bulbs.forEach((b, i) => b.material.color.set(sim.kind === 'reveal' ? ((i + Math.floor(T * 8)) % 3 ? '#fff3b0' : '#ff8a1f') : hidden ? '#8a6a3a' : '#fff3b0')); // aucun clignotement pendant l'attente : il aiderait à compter
         st.still = hidden; for (const id of sim.ids) {
           const s = stand[id], p = st.pilots[id], best = s.mood === 'top'; s.k += dt; s.y += ((best ? .95 : s.mood === 'sad' ? .12 : .5) - s.y) * Math.min(1, dt * 6); s.g.position.y = s.y; const j = best && s.k < 1.5 ? Math.abs(Math.sin(s.k * 8)) * .45 : 0;
@@ -73,6 +77,6 @@
       },
     };
   }
-  return { id: 'pile-dix', name: 'Pile Dix', button: 'Stop !', verb: 'arrêter le chrono', stick: false, clock: false, cool: (sim, id) => (sim.open && sim.press[sim.round][id] === undefined ? 0 : 1), chip: (sim, id) => (sim.round || (sim.kind === 'reveal' && sim.isShown(id, 0)) ? sec(sim.score(id)) : '…'), unit: (n) => `${sec(n)} s d'écart`,
-    rules: ['Le chrono démarre, puis se cache après 3 secondes.', 'Appuie quand tu penses être à 10 secondes pile.', '2 manches : le plus petit écart gagne.'], Sim, view, BOTS };
+  return { id: 'pile-dix', name: 'Pile Dix', button: 'Stop !', verb: 'appuyer à 10', stick: false, clock: false, cool: (sim, id) => (sim.open && sim.press[sim.round][id] === undefined ? 0 : 1), chip: false, unit: (n) => `${sec(n)} s d'écart`,
+    rules: ['Le chrono compte 1, 2, 3… puis il se cache.', 'Continue de compter dans ta tête.', 'À 10, appuie ! Le plus près de 10 gagne.'], Sim, view, BOTS };
 });
