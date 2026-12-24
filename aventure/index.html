@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zinzin Aventure</title>
+<meta name="description" content="Cours, saute et sauve les Zinzins avec Rouki le renard.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#19b4ca">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Titan+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="Le niveau, vu de côté"></canvas>
+  <section id="jeu" aria-label="Partie" hidden>
+    <div id="pad"><div id="stick"><i></i></div></div>
+    <div id="zone"><button id="pouvoir" tabindex="-1">Pouvoir</button><div id="saut">Saut</div></div>
+    <button id="pause" aria-label="Pause"><i></i><i></i></button>
+  </section>
+  <p id="mot" role="status" hidden></p>
+  <section id="carte" aria-labelledby="titre" hidden>
+    <div class="feuille">
+      <h1 id="logo">Zinzin Aventure</h1>
+      <h2 id="titre"></h2>
+      <ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li></ul>
+      <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li></ul>
+      <div class="deux"><button id="encore" hidden>Recommencer</button><button id="go" class="big">Jouer</button></div>
+    </div>
+  </section>
+  <div id="voile"></div>
+  <p id="attente">Chargement…</p>
+</div>
+<section id="tourne" aria-labelledby="t-titre" hidden>
+  <div class="tel" aria-hidden="true"></div>
+  <h2 id="t-titre">Tourne ton téléphone</h2>
+  <p>Zinzin Aventure se joue couché. Si l'image ne tourne pas, désactive le verrouillage de la rotation.</p>
+  <button id="quand">Jouer comme ça</button>
+</section>
+<script src="../kart/js/three.min.js"></script>
+<script src="../kart/js/heads.js"></script>
+<script src="../kart/js/models.js"></script>
+<script src="../kart/js/fete.js"></script>
+<script src="../shared/aventure.js"></script>
+<script src="niveaux/essai.js"></script>
+<script src="js/perso.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/commandes.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

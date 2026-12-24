@@ -12,16 +12,20 @@ const TROPHEE = () => { // mesures relevées sur le dessin, en pixels depuis le 
   const reste = [[cyl(158, 154, 72, 100, 8).rotateY(Math.PI / 8), '#2c4a86'], [cyl(140, 140, 96, 112), '#c3202c'], [cyl(136, 136, 188, 214), '#34323c'], ...[-1, 1].map(z => [G.tor(28 * E, 11 * E, 20), '#2a2430', [0, 312 * E, z * 56 * E]])];
   for (const [g, m] of [[gold, or], [reste, laque]]) { const x = new THREE.Mesh(bake(g), m); x.castShadow = true; grp.add(x); } grp.scale.setScalar(1.3); return grp;
 };
-/* Pilote debout, bras articulés : hands(gauche, droite) place les mains où l'on veut. */
-function makePilot(r, medal) {
-  const root = new THREE.Group(), body = new THREE.Group(), [S1, S2, S3] = r.suit, manche = r.id === 'grizou' ? r.fur : S1, parts = [];
-  for (const d of [-1, 1]) parts.push([G.cap(.13, .2), S1, [d * .16, .26, -.34]], [G.round(.22, .14, .34, .06), S3, [d * .17, .07, -.3]]);
+/* Pilote debout, bras articulés : hands(gauche, droite) place les mains où l'on veut.
+   souple : jambes et queue à part, pour les animer (Zinzin Aventure). legs pivotent à la hanche, tail à sa base. */
+function makePilot(r, medal, souple) {
+  const root = new THREE.Group(), body = new THREE.Group(), [S1, S2, S3] = r.suit, manche = r.id === 'grizou' ? r.fur : S1, parts = [], jambes = [[], []];
+  for (const d of [-1, 1]) (souple ? jambes[(d + 1) / 2] : parts).push([G.cap(.13, .2), S1, [d * .16, .26, -.34]], [G.round(.22, .14, .34, .06), S3, [d * .17, .07, -.3]]);
   if (medal) parts.push([G.tor(.2, .022, 18), '#e8262c', [0, .98, -.02], [-.35, 0, 0], [1, 1.15, 1]], [G.cyl(.11, .11, .04, 20), medal, [0, .76, .06], [1.45, 0, 0]]);
-  const b = new THREE.Mesh(bake([...buste(r).map(([g, c, p = [0, 0, 0], ...z]) => [g, c, [p[0], p[1] + .04, p[2]], ...z]), ...parts]), PAINT()); b.position.z = .34; b.castShadow = true;
+  const queue = ([g, , p]) => souple && g.type === 'SphereGeometry' && p[2] < -.7, torse = buste(r);
+  const b = new THREE.Mesh(bake([...torse.filter(q => !queue(q)).map(([g, c, p = [0, 0, 0], ...z]) => [g, c, [p[0], p[1] + .04, p[2]], ...z]), ...parts]), PAINT()); b.position.z = .34; b.castShadow = true;
   const head = makeHead(r); head.position.set(0, 1.66, .04); body.add(b, head); root.add(body); const mat = PAINT(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
   const arms = [-1, 1].map(d => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.BufferGeometry(), mat), h = new THREE.Mesh(bake([[G.sph(.15), S3, [0, 0, 0]], [G.cyl(.13, .13, .08), S2, [0, -.12, 0]]]), mat); s.geometry = bake([[G.cyl(.1, .115, 1, 12), manche, [0, .5, 0]]]); s.castShadow = h.castShadow = true; g.position.set(d * .33, 1.08, .1); g.add(s, h); body.add(g); return { g, s, h }; });
   const reach = (a, x, y, z) => { v.set(x, y, z).sub(a.g.position); const l = v.length(); a.g.quaternion.setFromUnitVectors(up, v.normalize()); a.s.scale.y = l; a.h.position.y = l; };
-  return { root, body, head, hands(l, r) { reach(arms[0], ...l); reach(arms[1], ...r); } };
+  const piece = (list, x, y, z) => { const g = new THREE.Group(), m = new THREE.Mesh(bake(list.map(([a, c, p, ...q]) => [a, c, [p[0] - x, p[1] - y, p[2] - z], ...q])), b.material); m.castShadow = true; g.add(m); g.position.set(x, y, z + .34); body.add(g); return g; };
+  const legs = souple && jambes.map((l, i) => piece(l, (i * 2 - 1) * .16, .5, -.34)), bout = torse.filter(queue), tail = bout.length ? piece(bout, .18, .66, -.8) : null;
+  return { root, body, head, legs, tail, hands(l, r) { reach(arms[0], ...l); reach(arms[1], ...r); } };
 }
 const MARCHES = [[0, 1.15, '#f2b21a', '#ffd700'], [-2.15, .75, '#98a3b3', '#dfe5ee'], [2.15, .5, '#c0733a', '#d98a4e']];
 function makeFete(top) { // top : pilotes habillés, du premier au troisième

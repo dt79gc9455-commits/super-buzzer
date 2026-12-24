@@ -1,0 +1,98 @@
+/* L'image de Zinzin Aventure : décor de plage, terrain, caméra de côté, poussière. Ne connaît pas les règles.
+   1 case = 1 unité ; le personnage marche dans le plan z = 0. */
+'use strict';
+const Vue = (() => {
+  const $ = (id) => document.getElementById(id), app = $('app'), view = $('view'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const FOV = 28, WIDE = 16, HIGH = 7.5, FRONT = .85, BACK = -2.7, SEA = .3, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 400); scene.fog = new THREE.Fog('#d9f1ea', 45, 190); scene.background = new THREE.Color('#fbe3b8');
+  scene.add(new THREE.HemisphereLight('#eefaff', '#f0c896', 1.7)); const sun = new THREE.DirectionalLight('#fff2d2', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
+  let W = 1, H = 1, turned = false, sharp = 2, dist = 20, T = 0, tall = HIGH;
+
+  /* ---------- Écran : toujours en paysage. Téléphone tenu droit : #tourne invite à le tourner ; si sa rotation est bloquée, le jeu est couché dans la page ---------- */
+  function resize() {
+    turned = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned); W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); tall = Math.max(HIGH, WIDE / cam.aspect); dist = tall / 2 / Math.tan(FOV * Math.PI / 360);
+  }
+  let heard = () => {}; addEventListener('resize', () => { const was = turned; resize(); if (turned !== was) heard(turned); }); resize();
+  const point = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
+
+  /* ---------- Ciel, mer et îles au loin ---------- */
+  const sky = imageTex('ciel1', 1536, 1280, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#12a5cc'); g.addColorStop(.75, '#7fd9d8'); g.addColorStop(1, '#fbe3b8'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, null, true); sky.repeat.set(2, .8); sky.offset.y = .2;
+  const dome = new THREE.Mesh(new THREE.PlaneGeometry(400, 134), new THREE.MeshBasicMaterial({ map: sky, fog: false, depthWrite: false })); dome.renderOrder = -1; scene.add(dome);
+  const ripple = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#19b4ca'; c.fillRect(0, 0, w, h); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = (i * 97) % w, y = (i * 53) % h, l = 18 + (i * 31) % 30; c.strokeStyle = i % 3 ? 'rgba(255,255,255,.22)' : 'rgba(6,120,150,.28)'; c.lineWidth = 3; for (const ox of [0, -w]) { c.beginPath(); c.moveTo(x + ox, y); c.quadraticCurveTo(x + ox + l / 2, y - 7, x + ox + l, y); c.stroke(); } } }, true); ripple.repeat.set(70, 36);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 216), new THREE.MeshLambertMaterial({ map: ripple, transparent: true, opacity: .93 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+
+  /* ---------- Le terrain, d'après les caractères du niveau ---------- */
+  const LOOKS = { '#': ['#ffe3a1', '#f7c96f'], '*': ['#e9fdff', '#a9e6f2'], '>': ['#5b5566', '#ffd23f'], '<': ['#5b5566', '#ffd23f'], '%': ['#c98236', '#a3601f'] };
+  const earth = canvasTex(512, 512, (c, w, h) => { // grès orangé : couches et galets
+    c.fillStyle = '#ef9468'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? 'rgba(255,190,140,.34)' : 'rgba(190,84,58,.2)'; c.beginPath(); c.moveTo(0, k * 128 + 30); for (let x = 0; x <= w; x += 16) c.lineTo(x, k * 128 + 30 + Math.sin(x / w * 12.566 + k * 2) * 11); for (let x = w; x >= 0; x -= 16) c.lineTo(x, k * 128 + 78 + Math.sin(x / w * 6.283 + k) * 13); c.fill(); }
+    for (let i = 0; i < 26; i++) { const x = 24 + (i * 173) % (w - 48), y = 20 + (i * 89) % (h - 40), r = 6 + (i * 7) % 12; c.fillStyle = i % 3 ? 'rgba(255,214,170,.55)' : 'rgba(160,66,48,.3)'; c.beginPath(); c.ellipse(x, y, r * 1.35, r, .3, 0, 6.3); c.fill(); }
+  }, true);
+  let level = null, movers = [], palms = [];
+  const plank = (len, deep, h, a, b) => [...Array(Math.max(1, Math.round(len * 2)))].map((_, i, l) => [G.round(len / l.length - .04, h, deep, .05), i % 2 ? a : b, [-len / 2 + (i + .5) * len / l.length, -h / 2, 0]]);
+  function build(def, world) {
+    if (level) { scene.remove(level); level.traverse((o) => o.geometry && o.geometry.dispose()); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
+    const pos = [], nor = [], uv = [], quad = (p, n, flat) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
+    const char = (x, y) => (world.rows[world.h - 1 - y] || '')[x] || '.', T1 = (x, y) => world.tile(x, y), full = (x, y) => { const t = T1(x, y); return !!t && !!t.solid; }, some = (x, y) => { const t = T1(x, y); return !!t && !t.over; }, tops = [], bake1 = (parts, mat) => { const m = new THREE.Mesh(bake(parts), mat || PAINT()); m.castShadow = m.receiveShadow = true; level.add(m); return m; };
+    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
+      const t = T1(x, y); if (!t || t.over) continue; const [l, r] = t.h || [1, 1], lo = y ? y : -1;
+      quad([[x, lo, FRONT], [x + 1, lo, FRONT], [x + 1, y + r, FRONT], [x, y + l, FRONT]], [0, 0, 1]);
+      if (l && !some(x - 1, y)) quad([[x, lo, BACK], [x, lo, FRONT], [x, y + l, FRONT], [x, y + l, BACK]], [-1, 0, 0], true); if (r && !some(x + 1, y)) quad([[x + 1, lo, FRONT], [x + 1, lo, BACK], [x + 1, y + r, BACK], [x + 1, y + r, FRONT]], [1, 0, 0], true);
+      if (y && !some(x, y - 1)) quad([[x, y, BACK], [x + 1, y, BACK], [x + 1, y, FRONT], [x, y, FRONT]], [0, -1, 0]);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: earth })); body.castShadow = body.receiveShadow = true; level.add(body);
+
+    // Dessus : une dalle de sable par morceau plat, avec un bord en vagues ; une dalle penchée par pente
+    const deep = FRONT - BACK, mid = (FRONT + BACK) / 2, caps = [];
+    const lip = (len, color) => { const s = new THREE.Shape(), n = Math.max(1, Math.round(len * 1.25)), d = len / n; s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2, -.36); for (let i = n; i-- > 0;) s.quadraticCurveTo(-len / 2 + (i + .5) * d, -.36 - (i % 2 ? .34 : .5), -len / 2 + i * d, -.36); s.closePath(); return [new THREE.ShapeGeometry(s, 5), color]; };
+    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w;) {
+      const c = char(x, y), t = T1(x, y);
+      if (t && t.solid && !some(x, y + 1)) { let e = x + 1; while (char(e, y) === c && full(e, y) && !some(e, y + 1)) e++; const len = e - x, [a, b] = LOOKS[c] || LOOKS['#']; tops.push({ x, y: y + 1, len, c }); caps.push([G.round(len + .08, .34, deep + .16, .1), a, [x + len / 2, y + .83, mid]]); const [f, k] = lip(len, b); caps.push([f, k, [x + len / 2, y + .8, FRONT + .03]]); x = e; continue; }
+      if (t && t.h) { const [l, r] = t.h, len = Math.hypot(1, r - l), a = Math.atan2(r - l, 1); caps.push([G.round(len + .16, .34, deep + .16, .1), LOOKS['#'][0], [x + .5 + Math.sin(a) * .17, y + (l + r) / 2 - Math.cos(a) * .17, mid], [0, 0, a]]); const [f, k] = lip(len + .02, LOOKS['#'][1]); caps.push([f, k, [x + .5, y + (l + r) / 2 - .2, FRONT + .03], [0, 0, a]]); }
+      if (t && t.over) { let e = x + 1; while (char(e, y) === c) e++; const len = e - x; caps.push(...plank(len, 1.9, .22, '#c98a4b', '#dba262').map(([a, b, p]) => [a, b, [p[0] + x + len / 2, p[1] + y + 1, -.35]]), ...[-1, 1].map((d) => [G.round(.16, .5, 1.5, .05), '#9a6231', [x + len / 2 + d * (len / 2 - .35), y + .62, -.35]])); x = e; continue; }
+      x++;
+    }
+    if (caps.length) bake1(caps);
+
+    // Plantes sur les grands plats, toujours derrière le chemin
+    const put = (geo, x, y, z, k, turn = 0) => { const m = new THREE.Mesh(geo, plant); m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.y = turn; m.castShadow = true; level.add(m); return m; }, plant = PAINT(), palm = SCENERY.palm(), fern = SCENERY.fern(), rock = SCENERY.rock(), para = SCENERY.parasol(), bare = (x) => !(def.signs || []).some((s) => Math.abs(s[0] - x) < 2.4);
+    for (const { x, y, len, c } of tops) if (c === '#' && len >= 5) for (let i = 1.5, n = Math.round(x * 7 + y); i < len - 1; i += 3.1 + (n % 3) * .7, n += 5) { const at = x + i, k = n % 6; if (!bare(at) || some(Math.floor(at), y + 3)) continue; if (k < 2) palms.push(put(palm, at, y - .1, -2, .5 + (n % 4) * .05, n)); else if (k < 4) put(fern, at, y, -1.9, .42, n); else if (k === 4) put(rock, at, y - .12, -1.9, .42, n); else put(para, at, y - .05, -2, .62, n); }
+
+    // Panneaux
+    for (const [x, y, text] of def.signs || []) {
+      const map = canvasTex(1024, 256, (c, w, h) => { c.fillStyle = '#e9b36b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a86c33'; c.lineWidth = 20; c.strokeRect(0, 0, w, h); c.fillStyle = '#3a2130'; c.textAlign = 'center'; c.textBaseline = 'middle'; let px = 118; do { c.font = `600 ${px}px Fredoka, sans-serif`; px -= 6; } while (c.measureText(text).width > w - 90); c.fillText(text, w / 2, h / 2 + 6); });
+      const s = new THREE.Mesh(new THREE.BoxGeometry(3.9, .98, .12), [0, 0, 0, 0, 1, 0].map((f) => new THREE.MeshLambertMaterial(f ? { map } : { color: '#a86c33' }))); s.position.set(x, y + 2.75, -1.7); s.castShadow = true; level.add(s); put(bake([-1, 1].map((d) => [G.cyl(.09, .1, 2.6, 8), '#a86c33', [d * 1.35, 1.3, 0]])), x, y, -1.82, 1);
+    }
+
+    // Plateformes mobiles : un radeau rayé, avec deux bouées
+    for (const m of world.movers) { const r = new THREE.Mesh(bake([...plank(m.w, 1.9, .3, '#22a7b8', '#fff3da'), ...[-1, 1].map((d) => [G.tor(.34, .15, 20), '#ff6a3d', [d * (m.w / 2 - .5), -.5, .1], [Math.PI / 2, 0, 0]])]), PAINT()); r.castShadow = r.receiveShadow = true; level.add(r); movers.push({ m, r }); }
+
+    // Au loin : îles, phare, cabanes
+    const far = new THREE.Group(), hill = PAINT(), isle = bake([[G.sph(1, 22, 12), '#8fcf6a', [0, 0, 0], [0, 0, 0], [9, 5.2, 5]], [G.sph(1, 18, 10), '#7bc35c', [7, -.4, 1], [0, 0, 0], [6, 3.4, 4]], [G.cyl(13, 14, 1.2, 26), '#fbe3a8', [2, -.2, 1], [0, 0, 0], [1, 1, .5]]]);
+    for (let x = -10, i = 0; x < world.w + 60; x += 34, i++) { const z = -42 - (i % 3) * 16, k = 1 + (i % 2) * .35, m = new THREE.Mesh(isle, hill); m.position.set(x * 1.15, SEA, z); m.scale.setScalar(k); far.add(m); const add = (geo, dx, dy, dz, s) => { const q = new THREE.Mesh(geo, hill); q.position.set(x * 1.15 + dx * k, SEA + dy * k, z + dz * k); q.scale.setScalar(s); far.add(q); }; add(palm, -6, 2.4, 3.5, .8); add(palm, 10, 1.6, 4, .7); if (i % 3 === 0) add(SCENERY.lighthouse(), 2, 4, 0, .75); if (i % 3 === 1) add(SCENERY.cabin(), 4, 2.4, 4.5, .9); }
+    level.add(far); snap = true;
+  }
+
+  /* ---------- Poussière et éclaboussures ---------- */
+  const N = 70, dust = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ transparent: true, opacity: .9 }), N), grains = [...Array(N)].map(() => ({ life: 0 })), M = new THREE.Matrix4(), tint = new THREE.Color(); dust.frustumCulled = false; let next = 0; for (let i = 0; i < N; i++) dust.setColorAt(i, tint.set('#fff')); scene.add(dust);
+  function puff(x, y, n = 6, { color = '#fff1cf', force = 2.2, up = 1.6, size = .17, side = 0 } = {}) { for (let i = 0; i < n; i++) { const a = (i + .5) / n * 2 - 1; Object.assign(grains[next], { life: 1, x: x + a * .3, y: y + .08, z: .35 + (i % 3) * .2, vx: a * force + side, vy: up * (.5 + (i * 7 % 5) / 5), size: size * (.7 + (i * 3 % 4) / 5), fall: up > 4 ? 14 : 2 }); dust.setColorAt(next, tint.set(color)); next = (next + 1) % N; } dust.instanceColor.needsUpdate = true; }
+  function blow(dt) { for (let i = 0; i < N; i++) { const g = grains[i]; if (g.life > 0) { g.life -= dt * (g.fall > 5 ? 1.4 : 2.6); g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= Math.exp(-3 * dt); g.vy -= g.fall * dt; } const s = g.life > 0 ? g.size * Math.sin(Math.min(1, g.life * 1.1) * 2.4 + .4) : 0; M.makeScale(s, s, s).setPosition(g.x || 0, g.y || 0, g.z || 0); dust.setMatrixAt(i, M); } dust.instanceMatrix.needsUpdate = true; }
+
+  /* ---------- Caméra : un peu en avant, et stable pendant les petits sauts ---------- */
+  const eye = { x: 0, y: 4, ahead: 2 }; let floor = 2, snap = true;
+  function follow(dt, x, y, s, wide) {
+    if (s.ground || s.wall) floor = y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
+    const k = (r) => snap ? 1 : 1 - Math.exp(-r * dt), want = Math.abs(s.vx) > 2 ? Math.sign(s.vx) * 2.6 : s.dir * 1.2; eye.ahead += (want - eye.ahead) * k(2.2); const half = tall * cam.aspect / 2;
+    eye.x += (Math.max(half - 2, Math.min(wide - half + 2, x + eye.ahead)) - eye.x) * k(9); eye.y += (Math.max(tall / 2 - .7, floor + tall * .27) - eye.y) * k(s.ground ? 5 : 7); snap = false;
+    eye.y = Math.max(Math.min(eye.y, Math.max(tall / 2 - .7, y + tall / 2 - 1)), y + 2.1 - tall / 2); // montée ou chute rapide : jamais hors de l'image
+    cam.position.set(eye.x, eye.y + 1.3, dist); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
+    dome.position.set(eye.x, 46 + eye.y * .8, -175); sky.offset.x = eye.x * .0016; sea.position.set(eye.x, SEA, -92); ripple.offset.set((eye.x + T * .35) / 6, T * .03);
+  }
+
+  /* draw : dt, perso (avec sa place interpolée), état du joueur, k = part du pas en cours */
+  let slow = 0; function draw(dt, x, y, s, k, wide) {
+    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
+    slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && sharp > 1) { sharp -= .5; slow = 0; resize(); } // téléphone à la peine : image un peu moins fine
+  }
+  return { scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
+})();

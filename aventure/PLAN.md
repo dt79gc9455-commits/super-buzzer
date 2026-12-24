@@ -2,7 +2,9 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki programmé et testé, sans image (C3). Prochaine étape : l'image et les commandes (C4), puis régler les sauts au toucher.**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Prochaine étape : l'utilisateur essaie sur son téléphone et règle les sauts (T4), puis T2 et C5.**
+
+Page de jeu privée de l'utilisateur, en attendant Cloudflare : artifact « Zinzin Aventure » (slug `dc23a787-cf96-41d4-92fd-712d75dac5ab`). Mêmes fichiers que le dépôt ; seul `index.html` change (à la racine, chemins sans `../`). À mettre à jour après chaque étape visible.
 
 Le genre est celui de New Super Mario Bros. : courir, sauter, explorer. Tout le reste est original : aucun personnage, ennemi, objet, niveau, son ou décor repris d'un jeu existant.
 
@@ -189,6 +191,15 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 
 Réutilisés sans copie : personnages, objets, éléments de décor et textures du kart ; instruments et lecture du son de Zinzin Party.
 
+### Ce que C4 a mis en place
+
+- **Personnage :** `makePilot(r, medal, true)` (`kart/js/fete.js`) donne en plus `legs` et `tail`, séparés du corps. Sans ce `true`, le pilote est exactement celui d'avant : le kart et Zinzin Party ne changent pas.
+- **Animations :** `makePerso(racer).update(dt, état, x)` choisit l'attitude d'après `p.state` ; `land(v)` écrase un peu à l'atterrissage.
+- **Image :** `Vue.build(niveau, world)` fabrique le terrain à partir des caractères du niveau ; `Vue.draw(...)` place la caméra. Elle garde la hauteur du sol quitté pendant un petit saut, et ne laisse jamais Rouki sortir de l'image. Environ 16 cases de large. Si l'image devient lente, elle passe d'elle-même en moins fin.
+- **Niveau :** `aventure/niveaux/*.js` donne `{ id, name, start, end, rows, movers, signs }`, lisible par le jeu et par les tests.
+- **Téléphone droit :** un écran invite à le tourner. « Jouer comme ça » couche le jeu dans la page, pour les téléphones dont la rotation est bloquée.
+- **Robot :** `test/aventure-robot.js` cherche tout seul un chemin du départ à la fin avec le vrai mouvement. Chaque niveau doit passer ce test ; `goals` donne des étapes pour aller plus vite.
+
 ## 11. Les 24 niveaux
 
 Chaque niveau apprend son idée en trois temps : **sans danger**, **plus dur**, puis **la surprise**. Il a 3 Clochettes, 2 lanternes (dans une forteresse, 1 juste avant le combat) et au moins une salle secrète hors forteresse. Tout peut être fini par Rouki sans pouvoir ; un pouvoir ou un ami offre un raccourci, jamais le seul chemin.
@@ -304,7 +315,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 
 - [ ] 1. Finir Zinzin Party (amis, remise des Couronnes, lancement) : ne bloque pas la suite
 - [x] 2. Fixer les règles (C1, C2)
-- [ ] 3. Rouki court et saute : C3 fait, C4 à faire
+- [ ] 3. Rouki court et saute : C3 et C4 faits, reste à régler les sauts au toucher (T4)
 - [ ] 4. Le premier niveau (C5 à C7)
 - [ ] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
