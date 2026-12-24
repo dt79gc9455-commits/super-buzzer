@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : étape 2 terminée. Règles et mini-jeux écrits, rien n'est programmé. Prochaine étape : 3, le moteur des règles (C3).**
+**État : moteur des règles programmé et testé (étape 3). À trancher avant l'étape 4 : passer au dé de 1 à 10 ? Ensuite : le premier plateau (C4).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -262,11 +262,28 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 
 Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three.js, sols et ciels.
 
+## 11. Résultats des parties simulées (étape 3)
+
+`node test/party-simu.js 3000 '{"dice":10}'` refait ces mesures. Plateau d'essai de 36 cases, 4 robots Sport sauf mention contraire. Les mini-jeux n'existent pas encore : leur résultat est tiré au sort selon une adresse supposée par niveau, donc à remesurer à l'étape 5.
+
+| | 6 tours | 10 tours | 15 tours |
+|---|---|---|---|
+| Couronnes achetées par partie, dé de 1 à 6 | 1,3 | 2,7 | 4,5 |
+| Couronnes achetées par partie, dé de 1 à 10 | 2,3 | 4,8 | 8,1 |
+| Pièces restantes par joueur, dé de 1 à 6 | 39 | 55 | 73 |
+| Pièces restantes par joueur, dé de 1 à 10 | 35 | 44 | 55 |
+
+- Avec un dé de 1 à 6, on fait 21 cases en 6 tours : pas même un tour de plateau. Les Couronnes bonus pèsent alors plus que les Couronnes achetées.
+- Baisser le prix à 15 pièces n'aide presque pas : ce ne sont pas les pièces qui manquent, c'est la distance.
+- Les choix sur le plateau changent peu le résultat : à surveiller avec les vrais plateaux et les objets.
+
+Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier (étape 9).
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
 - [x] 2. Fixer les règles (C1, C2)
-- [ ] 3. Moteur des règles (C3)
+- [x] 3. Moteur des règles (C3)
 - [ ] 4. Premier plateau, Île Mangue (C4, C5)
 - [ ] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
 - [ ] 6. Tester avec des amis (C11)

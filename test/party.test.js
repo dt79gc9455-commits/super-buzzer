@@ -1,0 +1,70 @@
+'use strict';
+/* Règles de Zinzin Party : node test/party.test.js */
+const assert = require('assert'), E = require('../shared/party'), { jouer, serie, board } = require('./party-simu');
+const ok = (m) => console.log('✔ ' + m), copie = (x) => JSON.parse(JSON.stringify(x));
+const partie = (o) => new E.Party({ board, rounds: 6, seed: 7, players: ['a', 'b', 'c', 'd'].map((id) => ({ id })), ...o });
+// Place le joueur dont c'est le tour à « left » pas de l'arrêt, puis le fait avancer.
+const avance = (g, pos, left, avant) => { const p = g.p(g.s.wait.id), ev = []; g.s.crown = 35; Object.assign(p, { pos, coins: 10 }); if (avant) avant(p); g.s.move = { left, jumped: false }; g.walk(p, ev); return { p, ev }; };
+
+{ // Plateau
+  assert.deepEqual(E.checkBoard(board), []);
+  const casse = (f) => { const b = copie(board); f(b); return E.checkBoard(b).length; };
+  assert(casse((b) => { b.cases[17].next = [18]; })); assert(casse((b) => { b.cases[8].vers = 19; })); assert(casse((b) => { b.couronnes = [4]; })); assert(casse((b) => { b.cases[3].next = [99]; }));
+  assert.throws(() => partie({ rounds: 7 })); assert.throws(() => partie({ players: [{ id: 'a' }] })); assert.throws(() => partie({ players: ['a', 'a', 'b', 'c'].map((id) => ({ id })) }));
+  ok('plateau : toutes les cases reliées, défauts repérés, partie mal réglée refusée');
+}
+{ // Cases
+  let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
+  r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);
+  let g = partie(); g.s.round = 4; r = avance(g, 0, 1); assert.equal(r.p.coins, 16); g = partie(); g.s.round = 3; assert.equal(avance(g, 0, 1).p.coins, 13);
+  r = avance(partie(), 7, 1); assert.equal(r.p.pos, 13); assert.equal(r.p.coins, 7); assert.equal(r.p.steps, 1);
+  ok('cases : bleue, rouge sans passer sous 0, tremplin, valeurs doublées aux 3 derniers tours');
+}
+{ // Carrefour et Couronne
+  let g = partie(), { p } = avance(g, 5, 2); assert.deepEqual(g.s.wait.options, [6, 28]); assert.equal(g.act(p.id, { to: 7 }), null); assert.equal(g.act('zz', { to: 6 }), null); assert(g.act(p.id, { to: 28 })); assert.equal(p.pos, 29);
+  g = partie(); ({ p } = avance(g, 2, 3, (x) => { x.coins = 45; g.s.crown = 4; })); assert.equal(g.s.wait.t, 'buy'); assert.equal(g.act(p.id, {}), null); g.act(p.id, { yes: true });
+  assert.equal(p.crowns, 1); assert.equal(p.pos, 5); assert(E.distances(board, 4)[g.s.crown] >= 8); assert.equal(p.coins, 22);
+  g = partie(); ({ p } = avance(g, 3, 1, (x) => { x.coins = 19; g.s.crown = 4; })); assert.equal(p.crowns, 0); assert.equal(g.s.crown, 4);
+  g = partie(); ({ p } = avance(g, 3, 1, (x) => { x.coins = 20; g.s.crown = 4; })); g.act(p.id, { yes: false }); assert.deepEqual([p.crowns, p.coins, g.s.crown], [0, 23, 4]);
+  ok('carrefour choisi, Couronne achetée en passant ou en s\'arrêtant, refusée ou trop chère, puis déplacée');
+}
+{ // Duel
+  const duel = (coins, bet, scores) => { const g = partie(), { p } = avance(g, 9, 1, (x) => { x.coins = coins; }), q = g.s.players.find((x) => x !== p); assert.equal(g.s.wait.t, 'duel'); assert.equal(g.act(p.id, { target: p.id, bet: 5 }), null); assert.equal(g.act(p.id, { target: q.id, bet: 7 }), null); g.act(p.id, { target: q.id, bet }); assert(E.MINIS.find((m) => m.id === g.s.wait.game).duel); g.miniResult({ scores: { [p.id]: scores[0], [q.id]: scores[1] } }); return [p.coins, q.coins]; };
+  assert.deepEqual(duel(10, 5, [2, 1]), [15, 5]); assert.deepEqual(duel(4, 10, [1, 2]), [0, 14]); assert.deepEqual(duel(10, 10, [1, 1]), [10, 10]); assert.deepEqual(duel(0, 5, [2, 1]), [3, 10]);
+  ok('duel : mise limitée au plus pauvre, égalité, joueur sans pièce');
+}
+{ // Pièces des mini-jeux
+  const solo = (a, b, c, d) => Object.values(E.gains({ kind: 'solo', teams: [['a'], ['b'], ['c'], ['d']] }, { scores: { a, b, c, d } })), T = [['a', 'b'], ['c', 'd']], G = [['a'], ['b', 'c', 'd']];
+  assert.deepEqual(solo(9, 5, 7, 1), [10, 3, 6, 1]); assert.deepEqual(solo(9, 9, 7, 1), [10, 10, 3, 1]); assert.deepEqual(solo(0, 0, 0, 0), [10, 10, 10, 10]); assert.deepEqual(solo(5, NaN, 7, undefined), [6, 3, 10, 3]);
+  assert.deepEqual([0, 1, null].map((winner) => Object.values(E.gains({ kind: 'team', teams: T }, { winner }))), [[8, 8, 2, 2], [2, 2, 8, 8], [5, 5, 5, 5]]);
+  assert.deepEqual([0, 1].map((winner) => Object.values(E.gains({ kind: 'giant', teams: G }, { winner }))), [[10, 0, 0, 0], [0, 6, 6, 6]]);
+  ok('mini-jeux : pièces chacun pour soi, en équipe et à 1 contre 3, ex aequo et résultats manquants');
+}
+{ // Fin de partie
+  const fin = (l) => { const g = partie(); l.forEach((x, i) => Object.assign(g.s.players[i], { crowns: x[0], coins: x[1], miniCoins: x[2] })); return g.ranking().map((r) => r.id + r.place).join(' '); };
+  assert.equal(fin([[1, 50, 0], [2, 0, 0], [1, 60, 0], [0, 99, 0]]), 'b1 c2 a3 d4'); assert.equal(fin([[1, 5, 3], [1, 5, 9], [1, 5, 3], [0, 0, 0]]), 'b1 a2 c2 d4'); assert.equal(fin([[1, 5, 3], [1, 5, 3], [0, 0, 0], [0, 0, 0]]), 'a1 b1 c3 d3');
+  assert(!('rng' in partie().view())); ok('classement : Couronnes, pièces, mini-jeux, puis victoire partagée ; le hasard à venir reste secret');
+}
+{ // Même graine = même partie, même après une sauvegarde
+  const levels = ['zinzin', 'sport', 'tranquille', 'sport'], fin = (seed) => JSON.stringify(jouer({ rounds: 10, levels, seed }).g.s); assert.equal(fin(42), fin(42)); assert.notEqual(fin(42), fin(43));
+  const finir = (g, sauve) => { let i = 0; while (!g.over) { const w = g.s.wait; if (w.t === 'mini') g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, k) => [id, (i * 7 + k * 3) % 5])) } : { winner: i % 2 }); else g.act(w.id, g.auto()); if (sauve && ++i % 5 === 0) g = new E.Party({ board, state: copie(g.s) }); else if (!sauve) i++; } return JSON.stringify(g.s); };
+  assert.equal(finir(partie(), false), finir(partie(), true)); ok('même graine, même partie, même en sauvegardant et en reprenant ; un joueur absent ne bloque rien');
+}
+// 1 000 parties de chaque durée, vérifiées à chaque événement
+for (const rounds of E.CFG.rounds) {
+  let last = null, minis = 0;
+  serie({ n: 1000, rounds, levels: ['zinzin', 'sport', 'tranquille', 'sport'], watch(g, ev) {
+    for (const p of g.s.players) { assert(Number.isInteger(p.coins) && p.coins >= 0, 'pièces négatives'); assert(p.pos >= 0 && p.pos < board.cases.length); }
+    assert(board.couronnes.includes(g.s.crown), 'une seule Couronne à vendre');
+    for (const e of ev) if (e.t === 'mini') { assert.notEqual(e.game, last); last = e.game; minis++; assert.equal(e.teams.flat().length, 4); } else if (e.t === 'end') {
+      const R = e.result; assert(R.winners.length >= 1); assert.equal(R.bonus.length, 2); assert.notEqual(R.bonus[0].title, R.bonus[1].title); last = null;
+      assert.equal(g.s.players.reduce((a, p) => a + p.crowns - p.bought, 0), R.bonus.reduce((a, b) => a + b.ids.length, 0)); const seul = g.s.players.map((p) => p.alone); assert(Math.max(...seul) - Math.min(...seul) <= 1);
+    }
+  } }); assert.equal(minis, rounds * 1000);
+  ok(`1 000 parties de ${rounds} tours : toutes finies, un vainqueur, une Couronne à vendre, jamais de pièces négatives`);
+}
+{ // Le niveau des robots compte, l'ordre de jeu non
+  const T = 'tranquille', r = serie({ n: 2000, rounds: 10, levels: ['zinzin', T, T, T] }), s = serie({ n: 2000, rounds: 10, levels: ['sport', 'sport', 'sport', 'sport'] });
+  assert(r.wins[0] > .4 && r.wins[0] < .85); assert(s.seats.every((x) => x > .2 && x < .3)); ok(`un robot Zinzin bat 3 robots Tranquille dans ${Math.round(r.wins[0] * 100)} % des parties ; jouer en premier n'avantage pas`);
+}
+console.log('Zinzin Party : tous les tests passent');
