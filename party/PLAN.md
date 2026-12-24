@@ -2,11 +2,18 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : étape 2 en cours. Règles écrites, rien n'est programmé. Ensuite : détail des 12 mini-jeux (C2), puis moteur (C3).**
+**État : étape 2 en cours. Règles écrites et choix validés, rien n'est programmé. Ensuite : détail des 12 mini-jeux (C2), puis moteur (C3).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
 Les chiffres sont un point de départ. L'étape 3 les vérifie avec des milliers de parties simulées, l'étape 6 avec de vrais joueurs.
+
+## Choix validés
+
+- Chacun joue à son tour sur le plateau.
+- On peut voler des pièces, jamais une Couronne.
+- Les 2 Couronnes bonus sont une surprise révélée à la fin.
+- Public : toute la famille. Règles simples, mini-jeux compris en 10 secondes, questions faciles à moyennes.
 
 ## 1. La partie
 
