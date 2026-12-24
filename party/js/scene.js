@@ -92,10 +92,11 @@ const Scene = (() => {
     die.visible = false; scene.add(die);
   }
   const overHead = (p, h = 3.5) => { die.position.copy(p.root.position); die.position.y += h; };
+  function dieHide() { die.visible = spinning = false; }
   function dieSpin(id) { const p = pilots.get(id); overHead(p); die.scale.setScalar(1); die.visible = spinning = true; turn(p, 0); }
-  async function dieStop(id, n) {
+  async function dieStop(id, n, quick) {
     const p = pilots.get(id); p.busy = true; const y = p.root.position.y, a = p.root.position; await tween(150, (k) => { a.y = y + k * .9; p.hands(...UP); }); spinning = false; face.map = faces[n - 1]; const r = die.rotation.clone();
-    await tween(170, (k) => { a.y = y + (1 - k) * .9; die.rotation.set(lerp(r.x % 6.2832, .32, k), lerp(r.y % 6.2832, 0, k), 0); die.scale.setScalar(1 + .45 * Math.sin(k * Math.PI)); }); p.hands(...REST); ring(p.root.position, '#ffffff'); await tween(620); await tween(180, (k) => die.scale.setScalar(1 - k * .98)); die.visible = false; p.busy = false;
+    await tween(170, (k) => { a.y = y + (1 - k) * .9; die.rotation.set(lerp(r.x % 6.2832, .32, k), lerp(r.y % 6.2832, 0, k), 0); die.scale.setScalar(1 + .45 * Math.sin(k * Math.PI)); }); p.hands(...REST); ring(p.root.position, '#ffffff'); await tween(quick ? 260 : 620); await tween(180, (k) => die.scale.setScalar(1 - k * .98)); die.visible = false; p.busy = false;
   }
 
   /* ---------- Couronne et cadeau ---------- */
@@ -107,6 +108,23 @@ const Scene = (() => {
   async function crownMove(n) { world.setCrown(n, [...pilots.values()].some((p) => p.at === n)); world.showCrown(true); ring(world.spot(n), '#ffd23f'); burst(world.spot(n), 10); await tween(1100); }
   const giftGeo = bake([[G.round(1.1, .8, 1.1, .1), '#2fa84a', [0, .4, 0]], [G.round(1.25, .3, 1.25, .08), '#48c763', [0, .92, 0]], [G.box(.24, .84, 1.14), '#fff', [0, .42, 0]], [G.box(.26, .33, 1.28), '#fff', [0, .92, 0]], ...[-1, 1].map((d) => [G.tor(.2, .07, 14), '#fff', [d * .2, 1.22, 0], [0, 0, d * .5]])]);
   async function gift(id) { const p = pilots.get(id), m = new THREE.Mesh(giftGeo, PAINT()); m.castShadow = true; scene.add(m); await tween(520, (k) => { m.position.copy(p.root.position); m.position.y += lerp(7, 2.9, ease(k)); m.rotation.y = k * 4; }); await tween(420, (k) => { m.rotation.z = Math.sin(k * 30) * .15; m.scale.setScalar(1 + k * .3); }); burst(p.root.position, 22, { coins: false }); scene.remove(m); m.material.dispose(); }
+
+  /* ---------- Objets : au-dessus d'une tête, en vol, posés sur une case ou sur un pilote ---------- */
+  const models = {}, model = (k) => { const m = new THREE.Mesh(models[k] = models[k] || ITEMS[k].geo(), PAINT()); m.castShadow = true; return m; }, drop = (m) => { m.removeFromParent(); m.material.dispose(); };
+  async function show(id, k) { // on brandit l'objet
+    const p = pilots.get(id), m = model(k); scene.add(m); p.busy = true; turn(p, 0); p.hands(...UP); await tween(820, (t) => { m.position.copy(p.root.position); m.position.y += 3.3 + Math.sin(t * Math.PI) * .5; m.rotation.y = t * 7; m.scale.setScalar(1.15 * Math.min(1, t * 5, (1 - t) * 8 + .02)); }); drop(m); p.hands(...REST); p.busy = false;
+  }
+  async function fly(id, to, k, back) { const m = model(k), a = pilots.get(id).root.position.clone(), b = pilots.get(to).root.position.clone(); scene.add(m); for (const [f, t] of back ? [[a, b], [b, a]] : [[a, b]]) { m.rotation.y = Math.atan2(t.x - f.x, t.z - f.z); await tween(620, (q) => { m.position.lerpVectors(f, t, ease(q)); m.position.y += 2.4 + Math.sin(q * Math.PI) * 1.6 + Math.sin(q * 40) * .08; }); if (f === a) burst(b, 8, { coins: back === 'coins', up: .5 }); } drop(m); }
+  const puddles = new Map(); function honey(n, on) { const old = puddles.get(n); if (old) { drop(old); puddles.delete(n); } if (!on) return; const m = model('miel'), at = world.spot(n); m.position.copy(at); m.position.y += .06; m.scale.set(.95, 1.4, .95); m.castShadow = false; scene.add(m); puddles.set(n, m); }
+  const SHELL = new THREE.SphereGeometry(1.25, 28, 20); // bulle : autour du pilote ; orage : nuage au-dessus de lui
+  function wear(id, k, on) {
+    const p = pilots.get(id); p.wears = p.wears || {}; if (!!p.wears[k] === !!on) return; if (!on) { drop(p.wears[k]); delete p.wears[k]; return; }
+    const m = p.wears[k] = k === 'bulle' ? new THREE.Mesh(SHELL, new THREE.MeshStandardMaterial({ color: '#7fe3ff', transparent: true, opacity: .34, roughness: .1, depthWrite: false })) : model('orage'); m.position.y = k === 'bulle' ? 1.15 : 3.1; if (k === 'bulle') m.scale.y = 1.15; p.root.add(m);
+  }
+  function icons(list, px = 112) { // images des objets, photographiées depuis les modèles
+    const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4), bg = renderer.getClearAlpha(), box = new THREE.Box3(), mid = new THREE.Vector3(), size = new THREE.Vector3(); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2)); renderer.setClearColor(0, 0); renderer.setPixelRatio(1);
+    const o = Object.fromEntries(list.map((k) => { const m = model(k); s.add(m); if (k === 'abeille') m.rotation.y = -.7; box.setFromObject(m).getCenter(mid); const d = Math.max(...box.getSize(size).toArray()) * (k === 'miel' ? 1.7 : 1.95), up = k === 'miel' ? 1 : .35; c.position.set(mid.x, mid.y + d * up, mid.z + d); c.lookAt(mid); renderer.setSize(px, px, false); renderer.render(s, c); const u = view.toDataURL(); drop(m); return [k, u]; })); renderer.setClearAlpha(bg); resize(); return o;
+  }
 
   /* ---------- Repères à l'écran : place d'un point 3D dans la page ---------- */
   const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(S.stage ? S.stage.cam : cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
@@ -130,9 +148,9 @@ const Scene = (() => {
   }
 
   const S = {
-    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, dieHide, crownTo, crownMove, gift, show, fly, honey, wear, icons, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
     load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
-    clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
+    clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); for (const n of [...puddles.keys()]) honey(n, false); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
   };
   return S;

@@ -209,15 +209,19 @@ Ordre conseillé à l'étape 8 : Suis le Tambour, Quiz Éclair, Course de Baigno
 
 3 au maximum par joueur, un seul achat par visite.
 
-| Objet | Prix | Effet |
-|---|---|---|
-| Piment | 3 | +3 au dé |
-| Flaque de miel | 4 | posée sur ma case, arrête le prochain adversaire qui passe, puis disparaît |
-| Bulle bouclier | 4 | annule le prochain objet qui me vise |
-| Abeille | 6 | vole 6 pièces au joueur choisi |
-| Orage | 7 | les adversaires avancent de 3 cases au maximum à leur prochain tour |
-| Balle rebond | 8 | échange ma place avec un joueur au hasard |
-| Trio de piments | 10 | lance 3 dés |
+Prix réglés avec `node test/party-objets.js` : un robot n'achète que cet objet, les trois autres rien ; 25 % de victoires veut dire que l'objet vaut son prix. Mesure en 8 / 12 / 15 tours, robots Zinzin, 2 000 parties.
+
+| Objet | Prix | Prix prévu | Effet | Victoires |
+|---|---|---|---|---|
+| Flaque de miel | 3 | 4 | posée sur ma case, arrête le prochain adversaire qui passe, puis disparaît | 23 / 24 / 22 % |
+| Bulle bouclier | 3 | 4 | annule le prochain objet qui me vise, miel compris | 28 / 31 / 31 %, contre 26 / 24 / 21 % sans elle, face à trois robots qui attaquent |
+| Piment | 5 | 3 | +3 au dé | 26 / 26 / 30 % |
+| Balle rebond | 5 | 8 | échange ma place avec un joueur au hasard | 25 / 27 / 28 % |
+| Orage | 7 | 7 | les adversaires avancent de 3 cases au maximum à leur prochain tour | 25 / 27 / 28 % |
+| Abeille | 7 | 6 | vole 6 pièces au joueur choisi | 25 / 26 / 26 % |
+| Trio de piments | 12 | 10 | lance 3 dés | 33 / 30 / 30 % |
+
+Avec ou sans objets, on achète autant de Couronnes et l'ordre de jeu ne compte pas. Les objets creusent l'écart entre bons et mauvais joueurs : le cadeau au dernier (C24) doit le réduire.
 
 ## 7. La fin
 
@@ -314,7 +318,7 @@ Durées retenues ensuite, sur l'Île Mangue : 3,5 / 6,2 / 8,3 Couronnes achetée
 - Baisser le prix à 15 pièces n'aide presque pas : ce ne sont pas les pièces qui manquent, c'est la distance.
 - Les choix sur le plateau changent peu le résultat : à surveiller avec les vrais plateaux et les objets.
 
-Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier (étape 9).
+Pas encore dans le moteur : 10 surprises et cadeau du dernier (C24).
 
 ## 12. Dix mini-jeux de plus
 
@@ -346,7 +350,7 @@ Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule ga
 - [x] 7. Jeu en ligne (C12 à C14)
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
-- [ ] 9. Objets et surprises (C23, C24)
+- [ ] 9. Objets et surprises (C23 fait, C24)
 - [ ] 10. Dessins (G1 à G5, C25)
 - [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
 - [ ] 12. Musiques et voix (M1 à M8, C29, C30)

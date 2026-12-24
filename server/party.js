@@ -21,7 +21,7 @@ const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.
 
 /* ---------- Partie ---------- */
 // Temps qu'un téléphone met au plus à montrer un événement : au-delà, on n'attend plus les retardataires.
-const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 2700, dice: 1000, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 3000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
+const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 2700, dice: 5200, item: 1600, use: 4200, stuck: 1700, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 3000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
 const seated = (r, id) => r.players.find((p) => p.seat === id), present = (r) => r.players.filter((p) => p.ws && p.seat);
 function send(r, ev, mini) {
   if (r.ok) for (const p of present(r)) if (!r.ok.has(p.pid)) p.slow++; // deux retards de suite : on ne l'attend plus, jusqu'à son prochain « ok »

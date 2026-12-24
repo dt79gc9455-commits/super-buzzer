@@ -17,6 +17,8 @@
     solo: [10, 6, 3, 1],                       // chacun pour soi
     team: { win: 8, lose: 2, draw: 5 },        // 2 contre 2
     giant: { solo: 10, trio: 6 },              // 1 contre 3
+    bag: 3, chili: 3, trio: 3, sting: 6, storm: 3, // objets : place dans le sac, bonus du Piment, dés du Trio, vol de l'Abeille, cases sous l'Orage
+    items: { miel: 3, bulle: 3, piment: 5, balle: 5, orage: 7, abeille: 7, trio: 12 }, // prix, mesurés avec test/party-objets.js
   };
 
   const TYPES = ['depart', 'bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'];
@@ -99,7 +101,7 @@
     constructor(opts) {
       this.board = opts.board;
       const bad = checkBoard(this.board); if (bad.length) throw new Error('Plateau incorrect : ' + bad[0]);
-      if (opts.state) { this.s = JSON.parse(JSON.stringify(opts.state)); return; }
+      if (opts.state) { this.s = JSON.parse(JSON.stringify(opts.state)); this.s.honey = this.s.honey || []; if (this.s.shop === undefined) this.s.shop = true; for (const p of this.s.players) { p.items = p.items || []; p.shield = !!p.shield; p.slow = !!p.slow; } /* parties d'avant les objets */ return; }
       const P = opts.players || [];
       if (P.length !== CFG.players || new Set(P.map((p) => p.id)).size !== P.length) throw new Error('Une partie se joue à 4, avec 4 joueurs différents');
       if (!CFG.rounds.includes(opts.rounds)) throw new Error('Une partie dure 8, 12 ou 15 tours');
@@ -108,8 +110,8 @@
       if (!minis.length || !minis.every((id) => MINIS.some((m) => m.id === id))) throw new Error('Liste de mini-jeux incorrecte');
       this.s = {
         v: 1, board: this.board.id, rng: (opts.seed === undefined ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0,
-        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, minis: minis.slice(), bag: [], lastMini: null, lastDuel: null, wait: null, move: null, result: null,
-        players: P.map((p) => ({ id: p.id, name: p.name || String(p.id), racer: p.racer, bot: p.bot || null, pos: this.board.start, coins: CFG.startCoins, crowns: 0, bought: 0, miniCoins: 0, steps: 0, spent: 0, reds: 0, alone: 0 })),
+        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, shop: opts.items !== false, honey: [], minis: minis.slice(), bag: [], lastMini: null, lastDuel: null, wait: null, move: null, result: null,
+        players: P.map((p) => ({ id: p.id, name: p.name || String(p.id), racer: p.racer, bot: p.bot || null, pos: this.board.start, coins: CFG.startCoins, crowns: 0, bought: 0, miniCoins: 0, steps: 0, spent: 0, reds: 0, alone: 0, items: [], shield: false, slow: false })),
       };
       // Ordre de jeu : chacun lance un dé, les ex aequo relancent entre eux.
       const rolls = {}, sort = (ids) => {
@@ -148,7 +150,8 @@
 
     /* ---------- Réponses ----------
        Selon this.s.wait.t :
-       roll  → {}            path → { to }            buy → { yes }
+       roll  → {} pour lancer, ou { item, target? } pour utiliser un objet avant (un seul par tour)
+       path  → { to }        buy → { yes }            shop → { item } ou { item: null }
        duel  → { target, bet }                        mini → miniResult(result)
        Une réponse interdite est refusée : act() renvoie null et rien ne change. */
     ask(t, id, more) { this.s.wait = Object.assign({ t, id }, more); }
@@ -157,13 +160,19 @@
       if (this.over || !w || w.t === 'mini' || w.id !== id) return null;
       const p = this.p(id);
       if (w.t === 'roll') {
-        const n = this.roll(); this.s.move = { left: n, jumped: false }; ev.push({ t: 'dice', id, n }); this.walk(p, ev);
+        if (a.item !== undefined) { if (w.used || !this.use(p, a, ev)) return null; this.ask('roll', id, { used: a.item }); return ev; }
+        const dice = Array.from({ length: w.used === 'trio' ? CFG.trio : 1 }, () => this.roll()), plus = w.used === 'piment' ? CFG.chili : 0, sum = dice.reduce((x, y) => x + y, plus), slow = p.slow && sum > CFG.storm, n = slow ? CFG.storm : sum;
+        p.slow = false; this.s.move = { left: n, jumped: false }; ev.push({ t: 'dice', id, n, dice, plus, slow }); this.walk(p, ev);
       } else if (w.t === 'path') {
         if (!w.options.includes(a.to)) return null;
         this.step(p, a.to, ev);
       } else if (w.t === 'buy') {
         if (typeof a.yes !== 'boolean') return null;
         if (a.yes) this.buy(p, ev);
+        this.shop(p, ev);
+      } else if (w.t === 'shop') {
+        if (a.item !== null && !w.items.includes(a.item)) return null;
+        if (a.item) { const price = CFG.items[a.item]; p.items.push(a.item); p.spent += price; ev.push({ t: 'item', id, item: a.item }); this.coins(p, -price, 'boutique', ev); }
         this.walk(p, ev);
       } else if (w.t === 'duel') {
         if (!w.targets.includes(a.target) || !w.bets.includes(a.bet)) return null;
@@ -200,8 +209,25 @@
     }
     step(p, to, ev) {
       const from = p.pos; p.pos = to; p.steps++; this.s.move.left--; ev.push({ t: 'step', id: p.id, from, to, left: this.s.move.left });
+      const h = this.s.honey.find((x) => x.at === to && x.by !== p.id); // le miel d'un autre arrête, après les achats éventuels
+      if (h) { this.s.honey.splice(this.s.honey.indexOf(h), 1); const blocked = p.shield; p.shield = false; if (!blocked) this.s.move.left = 0; ev.push({ t: 'stuck', id: p.id, at: to, blocked }); }
       if (to === this.s.crown && p.coins >= CFG.crownPrice) return this.ask('buy', p.id, { price: CFG.crownPrice, left: this.s.move.left });
+      this.shop(p, ev);
+    }
+    shop(p, ev) { // un achat par passage, si on a la place et de quoi payer
+      const l = this.s.shop && this.board.cases[p.pos].type === 'boutique' && p.items.length < CFG.bag ? Object.keys(CFG.items).filter((k) => CFG.items[k] <= p.coins) : [];
+      if (l.length) return this.ask('shop', p.id, { items: l, left: this.s.move.left });
       this.walk(p, ev);
+    }
+    use(p, a, ev) { // renvoie false si ce choix est interdit
+      const { item } = a, i = p.items.indexOf(item), others = this.s.players.filter((q) => q !== p), e = { t: 'use', id: p.id, item }; if (i < 0) return false;
+      if (item === 'abeille' && !others.some((q) => q.id === a.target)) return false; if (item === 'miel' && this.s.honey.some((h) => h.at === p.pos)) return false; if (item === 'bulle' && p.shield) return false;
+      p.items.splice(i, 1); ev.push(e); const hit = (q) => { if (!q.shield) return true; q.shield = false; return false; };
+      if (item === 'miel') { e.at = p.pos; this.s.honey.push({ at: p.pos, by: p.id }); } else if (item === 'bulle') p.shield = true;
+      else if (item === 'abeille') { const q = this.p(a.target), ok = hit(q), n = Math.min(CFG.sting, q.coins); e.target = q.id; e.blocked = !ok; if (ok) { this.coins(q, -n, 'abeille', ev); this.coins(p, n, 'abeille', ev); } }
+      else if (item === 'orage') { e.hits = []; e.blocked = []; for (const q of others) if (hit(q)) { q.slow = true; e.hits.push(q.id); } else e.blocked.push(q.id); }
+      else if (item === 'balle') { const far = others.filter((q) => q.pos !== p.pos), q = this.pick(far.length ? far : others), ok = hit(q); e.target = q.id; e.blocked = !ok; if (ok) { [p.pos, q.pos] = [q.pos, p.pos]; e.to = p.pos; e.back = q.pos; } }
+      return true;
     }
     buy(p, ev) {
       p.crowns++; p.bought++; ev.push({ t: 'buy', id: p.id, crowns: p.crowns }); this.coins(p, -CFG.crownPrice, 'couronne', ev); this.moveCrown(p.pos, ev);
@@ -245,7 +271,7 @@
     /* ---------- Choix automatiques ---------- */
 
     // Réponse raisonnable quand un joueur est absent trop longtemps.
-    auto() { const w = this.s.wait; return w.t === 'path' ? { to: this.toCrown(w.options) } : w.t === 'buy' ? { yes: true } : w.t === 'duel' ? { target: this.pick(w.targets), bet: w.bets[0] } : {}; }
+    auto() { const w = this.s.wait; return w.t === 'path' ? { to: this.toCrown(w.options) } : w.t === 'buy' ? { yes: true } : w.t === 'duel' ? { target: this.pick(w.targets), bet: w.bets[0] } : w.t === 'shop' ? { item: null } : {}; }
 
     // Choix d'un robot sur le plateau. Il ne voit que ce qu'un joueur voit.
     botAct() {
@@ -260,7 +286,30 @@
         const t = this.shuffle(w.targets).map((id) => this.p(id)).sort((a, b) => a.miniCoins - b.miniCoins)[0];
         return { target: t.id, bet: p.miniCoins > t.miniCoins ? w.bets[1] : w.bets[0] };
       }
+      if (w.t === 'shop') return { item: this.botShop(p, level, w.items) };
+      if (w.t === 'roll' && !w.used && p.items.length) return this.botUse(p, level);
       return this.auto();
+    }
+    // Intérêt de chaque objet maintenant, en « pièces » ; 0 : le garder.
+    worth(p) {
+      const D = distances(this.board, p.pos), d = D[this.s.crown] || this.board.cases.length, rich = p.coins >= CFG.crownPrice, foes = this.s.players.filter((q) => q !== p).map((q) => ({ q, d: distances(this.board, q.pos)[this.s.crown], gap: distances(this.board, q.pos)[p.pos] }));
+      const reach = (n) => Math.max(0, Math.min(1, (CFG.dice + 1 - n) / CFG.dice)), open = foes.filter((f) => !f.q.shield), bee = open.slice().sort((a, b) => b.q.coins - a.q.coins || a.d - b.d)[0], o = { piment: 0, trio: 0, miel: 0, bulle: 0, abeille: 0, orage: 0, balle: 0 };
+      if (rich) { o.piment = 20 * (reach(d - CFG.chili) - reach(d)); o.trio = 20 * (d > 27 ? 0 : d > 16 ? .5 : 1) - 20 * reach(d); const l = foes.map((f) => reach(f.d)), avg = l.reduce((a, b) => a + b, 0) / 3; o.balle = 20 * (avg - reach(d)); }
+      const back = foes.filter((f) => f.gap >= 1 && f.gap <= 12); if (!this.s.honey.some((h) => h.at === p.pos)) o.miel = back.length * 1.5 + back.filter((f) => f.q.coins >= CFG.crownPrice && f.d > f.gap).length * 4;
+      if (!p.shield && foes.some((f) => f.q.items.some((k) => ['abeille', 'orage', 'balle'].includes(k)) || this.s.honey.length)) o.bulle = rich ? 6 : 4;
+      if (bee) { o.abeille = Math.min(CFG.sting, bee.q.coins) * 1.4 + (bee.q.coins >= CFG.crownPrice && bee.q.coins - CFG.sting < CFG.crownPrice ? 5 : 0); o.target = bee.q.id; }
+      o.orage = open.reduce((v, f) => v + (f.q.coins >= CFG.crownPrice && f.d > CFG.storm ? 14 * reach(f.d) : 1), 0); return o;
+    }
+    botUse(p, level) {
+      if (level === 'tranquille' && this.rand() < .5) return {}; const o = this.worth(p), last = this.s.round >= this.s.rounds - 1, l = [...new Set(p.items)].filter((k) => !(k === 'miel' && this.s.honey.some((h) => h.at === p.pos)) && !(k === 'bulle' && p.shield)); if (!l.length) return {};
+      const item = l.sort((a, b) => o[b] - o[a])[0], need = level === 'zinzin' ? (last ? 1 : { piment: 4, trio: 7, miel: 4, bulle: 3, abeille: 8, orage: 6, balle: 4 }[item]) : 3; if (o[item] < need) return {};
+      return { item, target: item === 'abeille' ? (level === 'zinzin' ? o.target : this.pick(this.s.players.filter((q) => q !== p)).id) : undefined };
+    }
+    botShop(p, level, items) { // Tranquille passe devant une fois sur deux. Tous gardent de quoi payer la Couronne quand elle est proche.
+      if (level === 'tranquille' && this.rand() < .5) return null;
+      const d = distances(this.board, p.pos)[this.s.crown], keep = d <= 14 ? CFG.crownPrice : 0; if (this.s.round >= this.s.rounds) return null;
+      const foes = this.s.players.filter((q) => q !== p), danger = foes.some((q) => q.items.some((k) => k === 'abeille' || k === 'orage' || k === 'balle')), l = items.filter((k) => !p.items.includes(k) && (p.coins - CFG.items[k] >= keep || p.coins < keep - 6));
+      const v = (k) => this.rand() * (level === 'zinzin' ? 3 : 5) + ({ trio: p.coins - CFG.items.trio >= CFG.crownPrice - 6 ? 3 : -1, piment: 2, bulle: danger ? 2.5 : -2, orage: foes.filter((q) => q.coins >= CFG.crownPrice).length, abeille: 1.5, miel: 1, balle: d > 12 ? 1.5 : 0 }[k] || 0); return l.map((k) => [k, v(k)]).sort((x, y) => y[1] - x[1]).map((x) => x[0])[0] || null;
     }
     toCrown(options) { const d = options.map((n) => distances(this.board, n)[this.s.crown]); return options[d.indexOf(Math.min(...d))]; }
     bestPath(p, options, left) { // compare où mène chaque chemin avec les pas restants
