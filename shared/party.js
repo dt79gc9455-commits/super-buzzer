@@ -80,6 +80,9 @@
     return g;
   }
 
+  // Pièces d'un duel : le gagnant prend la mise, ou un petit lot si personne n'avait de quoi miser.
+  function duelGains(w, result) { const [a, b] = w.teams.flat(), d = Math.sign(result.scores[a] - result.scores[b]); return { [a]: d > 0 ? w.bet || CFG.poorDuel : d < 0 ? -w.bet || 0 : 0, [b]: d < 0 ? w.bet || CFG.poorDuel : d > 0 ? -w.bet || 0 : 0 }; }
+
   class Party {
     /* opts : board, players [{ id, name, racer, bot: niveau | null }], rounds, seed, minis (ids disponibles)
        ou opts.state : un état sauvegardé, pour reprendre la partie. */
@@ -262,5 +265,5 @@
     }
   }
 
-  return { Party, CFG, TYPES, LEVELS, TITLES, MINIS, gains, distances, checkBoard };
+  return { Party, CFG, TYPES, LEVELS, TITLES, MINIS, gains, duelGains, distances, checkBoard };
 });

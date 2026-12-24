@@ -1,13 +1,13 @@
 'use strict';
 /* Salons de Zinzin Party : node test/party-salons.test.js */
 const assert = require('assert'), http = require('http'), WebSocket = require('ws'), party = require('../server/party'), { Party } = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.log('✔ ' + t); Object.assign(party.T, { answer: 250, idle: 60, lobby: 120, empty: 300, margin: 200, bot: 0, show: .04, budget: 1e5 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.log('✔ ' + t); Object.assign(party.T, { answer: 250, idle: 60, lobby: 120, empty: 300, margin: 200, bot: 0, show: .04, budget: 1e5, rules: 80, count: 10, quiet: 40, late: 60, rate: 600 });
 (async () => {
   const s = http.createServer((q, a) => a.end()); s.on('upgrade', party.upgrade); await new Promise((r) => s.listen(0, r)); const port = s.address().port;
   // Faux téléphone : montre tout instantanément, dit « ok », et répond comme un robot quand « joue » est vrai.
   const client = async (joue = true) => {
     const ws = new WebSocket(`ws://localhost:${port}/party/ws`), c = { ws, joue, voit: true, all: [], view: null, me: null, send: (o) => ws.send(JSON.stringify(o)), last: (t) => c.all.filter((m) => m.t === t).pop(), count: (t) => c.all.filter((m) => m.t === t).length, vide: () => { c.all = c.all.filter((m) => m.t === 'you' || m.t === 'room'); c.view = null; } };
-    ws.on('message', (d) => { const m = JSON.parse(d); c.all.push(m); if (m.t === 'go') c.me = m.me; if (m.t !== 'ev' && m.t !== 'go') return; c.view = m.s; c.n = m.n; if (!c.voit) return; c.send({ t: 'ok', n: m.n }); const w = m.s.wait; if (c.joue && w && w.t !== 'mini' && w.id === c.me) c.send({ t: 'act', n: m.n, a: new Party({ board, state: { ...m.s, rng: 1, bag: [] } }).auto() }); });
+    ws.on('message', (d) => { const m = JSON.parse(d); c.all.push(m); if (m.t === 'mini' && c.voit) c.send({ t: 'rdy', n: m.n });  if (m.t === 'go') c.me = m.me; if (m.t !== 'ev' && m.t !== 'go') return; c.view = m.s; c.n = m.n; if (!c.voit) return; c.send({ t: 'ok', n: m.n }); const w = m.s.wait; if (c.joue && w && w.t !== 'mini' && w.id === c.me) c.send({ t: 'act', n: m.n, a: new Party({ board, state: { ...m.s, rng: 1, bag: [] } }).auto() }); });
     await new Promise((r) => ws.on('open', r)); return c;
   };
   const until = async (f, ms = 8000, quoi = '') => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('trop long : ' + quoi); await wait(5); } }, leave = async (l) => { for (const c of l) c.send({ t: 'leave' }); await until(() => !party.rooms.size, 1000, 'salon vidé'); };

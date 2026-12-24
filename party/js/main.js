@@ -106,13 +106,12 @@ async function human(w) {
 }
 
 /* Mini-jeux : ceux de party/minis/ se jouent. Un duel entre deux robots se calcule sans l'afficher ; un mini-jeu absent est tiré au hasard. */
-function duelGain(w, r) { const [a, b] = w.teams.flat(), d = Math.sign(r.scores[a] - r.scores[b]); return { [a]: d > 0 ? w.bet || CFG.poorDuel : d < 0 ? -w.bet || 0 : 0, [b]: d < 0 ? w.bet || CFG.poorDuel : d > 0 ? -w.bet || 0 : 0 }; }
 async function mini(w) {
   const seed = Math.floor(Math.random() * 1e9), game = ZPMinis[w.game];
   if (game && !w.teams.flat().includes(me)) { const ids = w.teams.flat(), sim = new game.Sim({ ids, seed, bots: Object.fromEntries(ids.map((id) => [id, g.p(id).bot])) }); while (!sim.over) sim.step(1 / 60); await say(`Ils jouent à ${game.name}…`, 1300); return g.miniResult(sim.result()); }
   if (game) {
     waiting = true; hush(); setMap(true); $('game').hidden = true; S.speed = TEST; const ids = w.teams.flat();
-    playing = game; const result = await Minis.run({ game, me, faces, seed, skipRules: seen.includes(game.id), gain: (r) => (w.duel ? duelGain(w, r) : ZPEngine.gains(w, r)), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
+    playing = game; const result = await Minis.run({ game, me, faces, seed, skipRules: seen.includes(game.id), gain: (r) => (w.duel ? ZPEngine.duelGains(w, r) : ZPEngine.gains(w, r)), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
     playing = null; if (!seen.includes(game.id)) seen.push(game.id); $('game').hidden = false; setMap(false); waiting = false; return g.miniResult(result);
   }
   const m = MINIS.find((x) => x.id === w.game), ids = w.teams.flat(), result = w.kind === 'solo' ? { scores: Object.fromEntries(ids.map((id) => [id, Math.random()])) } : { winner: Math.random() < .5 ? 0 : 1 }, gain = ZPEngine.gains(w, result); waiting = true;
@@ -184,5 +183,5 @@ S.load(board); S.world.setCrown(board.couronnes[0]);
 Promise.all([Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
 // Ferme la question posée au joueur quand le serveur a répondu pour lui.
 const unask = () => { const b = !$('roll').hidden ? $('roll') : $('arrows').firstChild || (!$('card').hidden && $('card-in').querySelector('.big')); if (b) b.click(); };
-window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, board, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais
+window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, set playing(v) { playing = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, board, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, pause, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais
 }

@@ -12,7 +12,7 @@
 
   class Sim {
     constructor({ ids, seed = 1, bots = {}, mine = ids }) {
-      this.ids = ids; this.bots = bots; this.mine = mine; this.t = 0; this.k = 0; this.round = 0; this.kind = 'intro'; this.shown = 0; this.press = Array.from({ length: ROUNDS }, () => ({})); this.time = ROUNDS * (INTRO + LIMIT + .5 + FIRST + (ids.length - 1) * EACH + TAIL);
+      this.ids = ids; this.bots = bots; this.mine = mine; this.t = 0; this.k = 0; this.round = 0; this.kind = 'intro'; this.shown = 0; this.net = ''; this.rev = {}; /* net : 'hote' sur le serveur, qui décide de l'heure de la révélation ; 'ami' sur un téléphone, qui l'attend */ this.press = Array.from({ length: ROUNDS }, () => ({})); this.time = ROUNDS * (INTRO + LIMIT + .5 + FIRST + (ids.length - 1) * EACH + TAIL);
       this.plan = Array.from({ length: ROUNDS }, (_, m) => Object.fromEntries(ids.map((id, i) => { const r = random(seed * 17 + m * 101 + i * 7919); r(); return [id, GOAL + Math.round((r() < .5 ? -1 : 1) * (BOTS[bots[id]] || 0) * (r() + r()))]; })));
     }
     get over() { return this.round >= ROUNDS; }
@@ -26,14 +26,15 @@
       else if (this.kind === 'run') {
         for (const id of this.mine) if (this.open && this.press[m][id] === undefined) { const at = this.bots[id] ? (this.k * 100 >= this.plan[m][id] ? this.plan[m][id] : null) : inputs[id] && inputs[id].press ? Math.round(this.k * 100) : null; if (at !== null) { const e = { t: 'press', id, m, at }; this.apply(e); ev.push(e); } }
         if (this.last === undefined && this.ids.every((id) => this.press[m][id] !== undefined)) this.last = this.k;
-        if (this.k >= LIMIT + .5 || this.k >= this.last + .5) { this.kind = 'reveal'; this.k = 0; this.shown = 0; this.last = undefined; }
+        if (this.net !== 'ami' && this.rev[m] === undefined && (this.k >= LIMIT + .5 || this.k >= this.last + .5)) { const e = { t: 'reveal', m, at: this.t + (this.net ? .3 : 0) }; this.apply(e); ev.push(e); }
+        if (this.t >= this.rev[m]) { this.kind = 'reveal'; this.k = this.t - this.rev[m]; this.shown = 0; this.last = undefined; }
       } else if (this.kind === 'reveal') {
         while (this.shown < this.ids.length && this.k >= FIRST + this.shown * EACH) { const id = this.order(m)[this.shown++]; ev.push({ t: 'show', id, gap: this.gap(id, m), best: this.shown === this.ids.length }); }
         if (this.k >= FIRST + (this.ids.length - 1) * EACH + TAIL) { this.round++; this.kind = 'intro'; this.k = 0; this.shown = 0; }
       }
       return ev;
     }
-    apply(e) { if (e.t === 'press' && this.press[e.m] && this.ids.includes(e.id) && this.press[e.m][e.id] === undefined && e.at >= HIDE * 100 && e.at <= LIMIT * 100) this.press[e.m][e.id] = e.at; }
+    apply(e) { if (e.t === 'reveal') { if (this.rev[e.m] === undefined) this.rev[e.m] = e.at; } else if (e.t === 'press' && this.press[e.m] && this.ids.includes(e.id) && this.press[e.m][e.id] === undefined && e.at >= HIDE * 100 && e.at <= LIMIT * 100) this.press[e.m][e.id] = e.at; }
     score(id) { let n = 0; for (let m = 0; m < ROUNDS; m++) if (this.isShown(id, m)) n += this.gap(id, m); return n; } // ce qui est déjà révélé
     result() { return { scores: Object.fromEntries(this.ids.map((id) => { const g = this.press.map((_, m) => this.gap(id, m)); return [id, -(g.reduce((a, b) => a + b) * 1000 + Math.min(...g))]; })) }; } // plus petit total, puis meilleure manche
     pose() { return {}; }
@@ -54,7 +55,7 @@
       for (let n = 1; n <= 10; n++) { const x = 28 + (n - 1) * 49.5, y = 154, goal = n === 10, r = goal ? 27 : 19; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = goal ? '#ffd23f' : n <= done ? '#7dff8a' : '#4b3a58'; c.fill(); font(goal ? 28 : 23); c.fillStyle = goal || n <= done ? '#1b0f24' : '#cdbbd8'; c.fillText(n, x, y + 2); }
     }, tex = canvasTex(512, 184, (c, w, h) => paint(c, w, h, '0', 0, 0)), ctx = tex.image.getContext('2d'), face = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.94), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = .33; box.add(face);
     const show = (text, done, shut) => { const key = text + '|' + done + '|' + shut.toFixed(2); if (key === drawn) return; drawn = key; paint(ctx, 512, 184, text, done, shut); tex.needsUpdate = true; };
-    const stand = Object.fromEntries(sim.ids.map((id, i) => { const g = add(new THREE.Mesh(bake([[G.cyl(.92, 1.02, 1.6, 28), RACERS.find((r) => r.id === id) ? RACERS.find((r) => r.id === id).kart : '#2f7df0', [0, -.8, 0]], [G.cyl(1, 1, .14, 28), '#fff6e2', [0, -.05, 0]]]), mat)); g.position.set(X(i), .5, .4); return [id, { g, y: .5, mood: null, k: 9 }]; }));
+    const stand = Object.fromEntries(sim.ids.map((id, i) => { const g = add(new THREE.Mesh(bake([[G.cyl(.92, 1.02, 1.6, 28), st.info[id].kart, [0, -.8, 0]], [G.cyl(1, 1, .14, 28), '#fff6e2', [0, -.05, 0]]]), mat)); g.position.set(X(i), .5, .4); return [id, { g, y: .5, mood: null, k: 9 }]; }));
     const REST = [[-.5, .62, .32], [.5, .62, .32]], UP = [[-.62, 1.95, .2], [.62, 1.95, .2]], THINK = [[-.16, 1.2, .56], [.5, .62, .32]]; let round = -1, winner = null;
 
     return {
@@ -65,7 +66,7 @@
       },
       update(dt, T) {
         if (sim.round !== round) { round = sim.round; for (const id of sim.ids) { st.tag(id, ''); stand[id].mood = null; } } const k = sim.k;
-        const secs = Math.floor(Math.min(k, HIDE)), mine = sim.press[Math.min(sim.round, ROUNDS - 1)][st.me] !== undefined, name = (id) => RACERS.find((x) => x.id === id).name;
+        const secs = Math.floor(Math.min(k, HIDE)), mine = sim.press[Math.min(sim.round, ROUNDS - 1)][st.me] !== undefined, name = (id) => st.info[id].name;
         if (sim.over) show('Fini !', 10, 0); else if (sim.kind === 'intro') { show(`Manche ${sim.round + 1}`, 0, 0); st.hint('Compte jusqu\'à 10 dans ta tête'); }
         else if (sim.kind === 'run') { show(String(secs), secs, Math.max(0, Math.min(1, (k - HIDE - .25) / .3))); st.hint(k < HIDE + .25 ? 'Compte avec le chrono…' : mine ? 'Attends les autres…' : 'Compte… et appuie à 10 !'); }
         else { show('Le but : 10', 10, 0); st.hint(sim.shown < sim.ids.length ? 'Qui est le plus près de 10 ?' : !winner ? 'Personne n\'a appuyé !' : winner === st.me ? 'Tu es le plus près !' : `${name(winner)} est le plus près !`); }
@@ -77,6 +78,11 @@
       },
     };
   }
-  return { id: 'pile-dix', name: 'Pile Dix', button: 'Stop !', verb: 'appuyer à 10', stick: false, clock: false, cool: (sim, id) => (sim.open && sim.press[sim.round][id] === undefined ? 0 : 1), chip: false, unit: (n) => `${sec(n)} s d'écart`,
+  // Contrôle du serveur : un seul appui par manche, à une heure déjà passée, et avant que les résultats se montrent.
+  function legal(sim, id, e, x = 1) {
+    if (e.t !== 'press' || e.m !== sim.round || !Number.isInteger(e.at) || sim.press[e.m][id] !== undefined) return null; const k = sim.kind === 'run' ? sim.k : sim.kind === 'reveal' && !sim.shown ? LIMIT : -1;
+    return e.at >= HIDE * 100 && e.at <= LIMIT * 100 && e.at / 100 <= k + .6 * x ? { t: 'press', id, m: e.m, at: e.at } : null;
+  }
+  return { id: 'pile-dix', legal, name: 'Pile Dix', button: 'Stop !', verb: 'appuyer à 10', stick: false, clock: false, cool: (sim, id) => (sim.open && sim.press[sim.round][id] === undefined ? 0 : 1), chip: false, unit: (n) => `${sec(n)} s d'écart`,
     rules: ['Le chrono compte 1, 2, 3… puis il se cache.', 'Continue de compter dans ta tête.', 'À 10, appuie ! Le plus près de 10 gagne.'], Sim, view, BOTS };
 });

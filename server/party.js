@@ -5,9 +5,9 @@
    Joueur absent ou parti : un robot répond pour lui ; il peut revenir jusqu'à la fin de la partie. */
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { Party, CFG, LEVELS, gains } = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
+const { Party, CFG, LEVELS, gains, duelGains } = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
 const MINIS = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'party', 'minis')).filter((f) => f.endsWith('.js')).map((f) => { const m = require('../party/minis/' + f); return [m.id, m]; }));
-const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60 }; // en ms ; les tests les raccourcissent
+const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
 const MAX = 4, RACERS = 8, rooms = new Map();
 const http = require('./statique')('/party', path.join(__dirname, '..', 'party'));
 
@@ -21,7 +21,7 @@ const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.
 
 /* ---------- Partie ---------- */
 // Temps qu'un téléphone met au plus à montrer un événement : au-delà, on n'attend plus les retardataires.
-const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 2700, dice: 1000, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 3000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 5000 };
+const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 2700, dice: 1000, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 3000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
 const seated = (r, id) => r.players.find((p) => p.seat === id), present = (r) => r.players.filter((p) => p.ws && p.seat);
 function send(r, ev, mini) {
   if (r.ok) for (const p of present(r)) if (!r.ok.has(p.pid)) p.slow++; // deux retards de suite : on ne l'attend plus, jusqu'à son prochain « ok »
@@ -32,7 +32,7 @@ function send(r, ev, mini) {
 }
 // Décide de la suite : tout de suite pour un robot quand tout le monde a vu, sinon au bout du temps de réponse.
 function plan(r) {
-  clearTimeout(r.timer); if (!r.g) return; const now = Date.now(), here = present(r), w = r.g.s.wait;
+  clearTimeout(r.timer); if (!r.g || r.mini) return; const now = Date.now(), here = present(r), w = r.g.s.wait;
   if (!here.length) { r.emptyAt = r.emptyAt || now; r.timer = setTimeout(() => drop(r), Math.max(0, r.emptyAt + T.empty - now)); return; } // plus personne : la partie s'arrête et attend un retour
   r.emptyAt = 0; const p = w.t === 'mini' ? null : seated(r, w.id), human = p && p.ws, late = now >= r.showBy;
   if (human) {
@@ -45,10 +45,51 @@ function plan(r) {
 }
 function robot(r) {
   const w = r.g && r.g.s.wait; if (!w) return; if (w.t !== 'mini') { const p = seated(r, w.id); return p && p.ws ? plan(r) : send(r, r.g.act(w.id, r.g.botAct())); }
-  // En attendant les mini-jeux en ligne (C13), le serveur les fait jouer par des robots de même niveau : tout le monde a la même chance.
-  const ids = w.teams.flat(), sim = new MINIS[w.game].Sim({ ids, seed: crypto.randomInt(2 ** 31), bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }); while (!sim.over) sim.step(1 / 60);
-  const result = sim.result(), mini = { game: w.game, duel: w.duel, ids, gain: w.duel ? null : gains(w, result) }; send(r, r.g.miniResult(result), mini);
+  const ids = w.teams.flat(), sim = new MINIS[w.game].Sim({ ids, seed: crypto.randomInt(2 ** 31), bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) });
+  if (ids.some((id) => (seated(r, id) || {}).ws)) return miniStart(r, w); while (!sim.over) sim.step(1 / 60); miniEnd(r, w, sim); // duel entre robots : calculé d'un coup
 }
+function miniEnd(r, w, sim, played) { const result = sim.result(); send(r, r.g.miniResult(result), { game: w.game, duel: w.duel, ids: sim.ids, played: !!played, gain: (w.duel ? duelGains : gains)(w, result), show: Object.fromEntries(sim.ids.map((id) => [id, sim.score(id)])) }); }
+
+/* ---------- Mini-jeu en ligne ----------
+   Le serveur est l'arbitre : il fait tourner la même partie, joue les robots et les absents, vérifie les événements reçus, les relaie, puis donne le résultat.
+   Chaque téléphone calcule son propre pilote : une connexion lente ne retarde donc ni ses gestes ni l'heure de ses événements. */
+const TICK = 50, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), trim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
+const players = (r) => present(r).filter((p) => p.play && r.mini.ids.includes(p.seat));
+function miniStart(r, w) {
+  const ids = w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, game: MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0 };
+  M.sim = new M.game.Sim({ ids, seed, mine: [], bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }); M.sim.net = 'hote'; for (const p of r.players) { p.play = true; p.k = 0; }
+  all(r, { t: 'mini', n: r.n, game: w.game, duel: w.duel, ids, seed, by: M.by }); M.loop = setInterval(() => { try { miniTick(r, M); } catch (e) { console.error('party', e); clearInterval(M.loop); r.mini = null; if (r.g) miniEnd(r, w, M.sim); } }, TICK);
+}
+function happen(M, id, e) { M.sim.apply(e); M.log.push([r3(M.sim.t), id, e]); M.fresh.push([id, e]); }
+function miniTick(r, M) {
+  const now = Date.now(), sim = M.sim;
+  if (!M.at) { const l = players(r); if (now < M.by && !l.every((p) => M.rdy.has(p.pid))) return; M.at = now + T.count; for (const p of l) M.heard[p.pid] = M.at; return all(r, { t: 'mgo', n: r.n, at: M.at, x: T.rate }); }
+  const t = (now - M.at) / 1000 * T.rate; if (t < 0) return;
+  for (const p of players(r)) if (now - M.heard[p.pid] > T.quiet && !M.fin.has(p.pid)) p.play = false; // téléphone muet : un robot prend la suite
+  const human = new Set(players(r).map((p) => p.seat)); sim.mine = M.ids.filter((id) => !human.has(id));
+  while (sim.t < t && !sim.over) { const at = sim.t; for (const e of sim.step(1 / 60)) if (e.t !== 'show') { e.at = e.at === undefined ? undefined : r3(e.at); M.log.push([r3(sim.t), e.id, e]); M.fresh.push([e.id, e]); } if (sim.t === at) break; }
+  for (const id of sim.mine) M.pos[id] = [r3(sim.t), trim(sim.pose(id))];
+  all(r, { t: 'ms', n: r.n, e: M.fresh, p: M.pos }); M.fresh = [];
+  if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; miniEnd(r, M.w, sim, true); } }
+}
+// Retour en plein mini-jeu : tout ce qui s'est passé, et le joueur reprend son pilote là où le robot l'a mené.
+function rejoin(r, p) {
+  const M = r.mini; p.play = true; p.k++; // p.k : ce qui a été envoyé avant ce retour ne compte plus
+  M.heard[p.pid] = Date.now() + 2000; M.fin.delete(p.pid);
+  out(p, { t: 'mini', n: r.n, k: p.k, game: M.w.game, duel: M.w.duel, ids: M.ids, seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), back: true });
+}
+const MINI = {
+  rdy(r, M, p) { M.rdy.add(p.pid); }, mfin(r, M, p) { if (p.play && M.at) M.fin.add(p.pid); }, msync(r, M, p) { if (M.at) rejoin(r, p); },
+  mp(r, M, p, m) { // événements, puis position du pilote de ce joueur
+    if (!M.at || !M.ids.includes(p.seat) || m.k !== p.k || Date.now() < M.at - 500) return; if (!p.play) return rejoin(r, p); M.heard[p.pid] = Math.max(M.heard[p.pid] || 0, Date.now()); const sim = M.sim, id = p.seat, model = sim.pose(id), q = m.p;
+    if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < 60))) {
+      const pose = Object.fromEntries(Object.keys(model).map((k) => [k, q[k]])), s = Math.max(0, Math.min(m.s, sim.t + .6 * T.rate)), was = M.pos[id] ? M.pos[id][0] : 0;
+      if (pose.x === undefined || Math.hypot(pose.x - model.x, pose.z - model.z) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
+      const bad = M.game.cheat && !(sim.out && sim.out(id)) && !(Array.isArray(m.e) && m.e.some((e) => e && e.t === 'fall')) && M.game.cheat(sim, id, pose, s); if (bad) happen(M, id, bad);
+    }
+    if (Array.isArray(m.e)) for (const e of m.e.slice(0, 20)) { const c = e && typeof e === 'object' && M.game.legal(sim, id, e, T.rate); if (c) happen(M, id, c); }
+  },
+};
 function start(r) {
   const here = r.players.filter((p) => p.ws), used = new Set(here.map((p) => p.racer)), rest = [...Array(RACERS).keys()].filter((i) => !used.has(i)); if (!here.length) return;
   for (const p of r.players.slice()) if (!p.ws) remove(p);
@@ -59,7 +100,7 @@ function start(r) {
 }
 
 /* ---------- Salons ---------- */
-const drop = (r) => { clearTimeout(r.timer); for (const p of r.players) { clearTimeout(p.timer); p.room = null; if (p.ws) out(p, { t: 'lost' }); } rooms.delete(r.code); };
+const drop = (r) => { clearTimeout(r.timer); if (r.mini) clearInterval(r.mini.loop); r.mini = null; for (const p of r.players) { clearTimeout(p.timer); p.room = null; if (p.ws) out(p, { t: 'lost' }); } rooms.delete(r.code); };
 const newHost = (r) => { if (!r.players.some((p) => p.pid === r.host && p.ws)) { const h = r.players.find((p) => p.ws); if (h) r.host = h.pid; } };
 function remove(p) {
   const r = p.room; if (!r) return; p.room = p.seat = null; clearTimeout(p.timer); r.players = r.players.filter((q) => q !== p);
@@ -88,7 +129,7 @@ function onMessage(p, m) {
     const n = rooms.get(String(m.code || '')), old = n && n.players.find((q) => q.token === m.token); if (!old) return out(p, { t: 'lost' });
     if (old !== p) { clearTimeout(old.timer); const w = old.ws; if (w) { old.ws = null; w.player = null; w.close(); } if (p.room) remove(p); old.ws = p.ws; p.ws.player = old; old.budget = T.budget; old.missed = old.slow = 0; }
     out(old, { t: 'you', pid: old.pid, token: old.token, code: n.code }); newHost(n); publish(n);
-    if (n.g && old.seat) { out(old, { t: 'go', me: old.seat, n: n.n, s: n.g.view(), back: true }); if (n.answerBy) out(old, { t: 'tic', n: n.n, at: n.answerBy }); n.ok.delete(old.pid); if (!n.answerBy) n.showBy = Math.max(n.showBy, Date.now() + T.margin); plan(n); }
+    if (n.g && old.seat) { out(old, { t: 'go', me: old.seat, n: n.n, s: n.g.view(), back: true }); if (n.answerBy) out(old, { t: 'tic', n: n.n, at: n.answerBy }); n.ok.delete(old.pid); if (!n.answerBy) n.showBy = Math.max(n.showBy, Date.now() + T.margin); if (n.mini) rejoin(n, old); plan(n); }
     return;
   }
   if (!r) return;
@@ -97,6 +138,7 @@ function onMessage(p, m) {
   if (m.t === 'act') { // le moteur refuse tout choix interdit
     const w = r.g && r.g.s.wait; if (!w || !p.seat || m.n !== r.n || w.t === 'mini' || w.id !== p.seat) return; const ev = r.g.act(p.seat, m.a && typeof m.a === 'object' ? m.a : {}); if (ev) { p.missed = 0; send(r, ev); } return;
   }
+  if (r.mini && MINI[m.t] && m.n === r.n) return MINI[m.t](r, r.mini, p, m);
   if (r.state !== 'lobby') return;
   if (m.t === 'set') {
     if (m.racer !== undefined) { const w = int(m.racer, RACERS, p.racer); if (!r.players.some((q) => q !== p && q.racer === w)) p.racer = w; }

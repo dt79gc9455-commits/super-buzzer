@@ -47,9 +47,21 @@ async function next(m) { // après un paquet : on se place, on dit « ok », pui
   if (w.id !== P.me) { if (!m.s.players.find((p) => p.id === w.id).bot && !away().has(w.id)) P.say(`Au tour de ${seatName(w.id)}…`, 0); return; }
   const a = asking = { n: cur, old: false }; P.human(w).then((v) => { if (!a.old) { N.send({ t: 'act', n: a.n, a: v }); P.pace(P.me); } asking = null; });
 }
-async function miniTable(m) { // en attendant les mini-jeux en ligne : résultat du serveur
-  const { game, duel, gain, ids } = m.mini; if (duel) return; const name = MINIS.find((x) => x.id === game).name; let done = false;
-  const c = P.card(`<h3>${name}</h3><p>Les mini-jeux en ligne arrivent bientôt : résultat tiré au sort.</p><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === P.me ? 'me' : ''}"><td><img src="${P.faces[P.shown[id].racer]}" alt=""></td><td>${P.esc(seatName(id))}</td><td>+${gain[id]} ${P.COIN}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`).then(() => { done = true; });
+/* Mini-jeu en cours : M garde les messages reçus, Minis.run() les lit. */
+let M = null, shownAt = -1; const seen = new Set();
+const send = (n) => (o) => N.send({ ...o, n });
+async function playMini(m) {
+  const { net } = m, game = ZPMinis[m.game]; if (net.dead || net.result || !game) return; 
+  S.speed = TEST; $('timer').hidden = true; P.hush(); P.setMap(true); $('game').hidden = true; P.playing = game; const order = m.ids.includes(P.me) ? [P.me, ...m.ids.filter((id) => id !== P.me)] : m.ids;
+  const r = await Minis.run({ game, me: P.me, faces: P.faces, seed: m.seed, net, skipRules: seen.has(m.game), onPause: P.pause, players: order.map((id) => ({ id, name: seatName(id), racer: P.shown[id].racer, bot: P.g.p(id).bot })) });
+  if (r) { seen.add(m.game); shownAt = m.n; } P.playing = null; $('game').hidden = false; P.setMap(false);
+}
+N.on.mini = (m) => { if (!live) return; if (M) M.dead = true; m.net = M = { n: m.n, ids: m.ids, k: m.k || 0, by: m.by, at: m.at || 0, x: m.x || 1, log: m.log, pos: m.pos, box: [], result: null, dead: false, now: N.now, send: send(m.n) }; push(m); };
+N.on.mgo = (m) => { if (M && M.n === m.n) { M.x = m.x; M.at = m.at; } }; N.on.ms = (m) => { if (M && M.n === m.n && M.at) M.box.push(m); };
+const stopMini = () => { if (M) M.dead = true; M = null; };
+async function miniTable(m) { // résultat d'un mini-jeu qu'on n'a pas vu jusqu'au bout
+  const { game, duel, gain, ids } = m.mini; if (duel || shownAt === m.n - 1) return; const name = MINIS.find((x) => x.id === game).name; let done = false;
+  const c = P.card(`<h3>${name}</h3><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === P.me ? 'me' : ''}"><td><img src="${P.faces[P.shown[id].racer]}" alt=""></td><td>${P.esc(seatName(id))}</td><td>${gain[id] > 0 ? '+' : ''}${gain[id]} ${P.COIN}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`).then(() => { done = true; });
   await Promise.race([c, S.wait(4500)]); if (!done) P.unask();
 }
 async function loop() {
@@ -57,8 +69,9 @@ async function loop() {
   while (live || queue.length) {
     const m = queue.shift(); if (!m) { await new Promise((r) => { wake = r; }); continue; }
     if (m.t === 'go') {
-      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit }; P.g = { s: m.s, p: (id) => P.g.s.players.find((p) => p.id === id) }; P.online.away = away(); P.stage(m.back); if (m.back && m.s.wait) { await P.say('Te revoilà dans la partie !', 1200, true); await next(m); } continue;
+      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit }; P.g = { s: m.s, p: (id) => P.g.s.players.find((p) => p.id === id) }; P.online.away = away(); P.stage(m.back); if (!m.back) { seen.clear(); shownAt = -1; } if (m.back && m.s.wait && m.s.wait.t === 'mini') { N.send({ t: 'ok', n: cur }); if (!queue.length) P.say('Te revoilà dans la partie !', 1200, true); } else if (m.back && m.s.wait) { await P.say('Te revoilà dans la partie !', 1200, true); await next(m); } continue;
     }
+    if (m.t === 'mini') { if (m.n === cur) await playMini(m); continue; }
     if (m.n <= cur) continue; await dismiss(); cur = m.n; limit = null; P.hush(); P.pace(); if (queue.length) S.speed = TEST * 8; if (m.mini) await miniTable(m);
     await P.play(m.ev); P.g.s = m.s;
     if (m.s.result) { live = false; $('timer').hidden = true; over = P.ending('Retour au salon', 'Quitter'); const v = await over; over = null; if (!v && !queue.length) return quit(); P.online = null; if (!queue.length) room(); continue; }
@@ -74,11 +87,11 @@ setInterval(() => { // compte à rebours de la réponse, sur l'horloge du serveu
 N.on.you = (m) => write(KEY, { name: read(KEY).name, code: m.code, token: m.token });
 N.on.room = (m) => { if (answer) { answer(m); answer = null; } if (live) { const a = away(); if (P.online && [...a].join() !== [...P.online.away].join()) { P.online.away = a; P.hud(); } } else if (!running && m.state === 'lobby') room(); };
 N.on.err = (m) => { if (answer) { answer(m); answer = null; } };
-N.on.go = (m) => { live = true; limit = null; queue.length = 0; if (over) { S.speed = TEST * 8; const t = setInterval(() => { if (!over) return clearInterval(t); if (!$('card').hidden) P.unask(); }, 60); } push(m); loop(); };
-N.on.ev = (m) => { if (live) push(m); }; N.on.tic = (m) => { limit = m; };
+N.on.go = (m) => { stopMini(); live = true; limit = null; queue.length = 0; if (over) { S.speed = TEST * 8; const t = setInterval(() => { if (!over) return clearInterval(t); if (!$('card').hidden) P.unask(); }, 60); } push(m); loop(); };
+N.on.ev = (m) => { if (!live) return; push(m); if (M) { if (m.mini && m.mini.played && m.n === M.n + 1) { M.result = m.mini; S.speed = TEST; } else M.dead = true; M = null; } }; N.on.tic = (m) => { limit = m; };
 N.on.cut = () => { if (live) P.say('Connexion perdue, on te reconnecte…', 0); };
 N.on.lost = (m) => { // m : le serveur ne connaît plus cette place ; sans m : le réseau n'est pas revenu
-  if (m) forget(); if (answer) { answer({ t: 'lost' }); answer = null; return; } live = false; P.card(`<h3>${m ? 'Le salon est fermé' : 'Connexion perdue'}</h3><p>${m ? 'La partie est terminée ou trop ancienne.' : 'Vérifie ton réseau, puis reviens : ta place est gardée.'}</p><div class="row"><button class="big" data-v="1">${m ? 'Menu' : 'Revenir dans la partie'}</button></div>`).then(() => location.replace(location.pathname + (m ? '' : '?salon=' + (read(KEY).code || ''))));
+  stopMini(); if (m) forget(); if (answer) { answer({ t: 'lost' }); answer = null; return; } live = false; P.card(`<h3>${m ? 'Le salon est fermé' : 'Connexion perdue'}</h3><p>${m ? 'La partie est terminée ou trop ancienne.' : 'Vérifie ton réseau, puis reviens : ta place est gardée.'}</p><div class="row"><button class="big" data-v="1">${m ? 'Menu' : 'Revenir dans la partie'}</button></div>`).then(() => location.replace(location.pathname + (m ? '' : '?salon=' + (read(KEY).code || ''))));
 };
 const ready = setInterval(() => { if (!$('app').dataset.ready) return; clearInterval(ready); if (q.has('salon')) entry(); }, 50);
 }

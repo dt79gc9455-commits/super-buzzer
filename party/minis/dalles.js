@@ -40,13 +40,13 @@
     }
     apply(e) {
       if (e.t === 'touch' && this.tiles[e.i]) { const g = this.tiles[e.i]; if (g.c === Infinity || e.at < g.c || e.at >= this.regrow(g.c)) g.c = e.at; }
-      else if (e.t === 'fall' && this.p[e.id] && !this.out(e.id)) { this.falls[e.id] = e.at; const left = this.ids.filter((id) => !this.out(id)).length; if (left <= 1) this.end = Math.min(TIME, this.t + (left ? 1 : .8)); }
+      else if (e.t === 'fall' && this.p[e.id] && !this.out(e.id)) { this.falls[e.id] = e.at; const left = this.ids.filter((id) => !this.out(id)).length; if (left <= 1) this.end = Math.min(TIME, Math.max(...Object.values(this.falls)) + (left ? 1 : .8)); }
     }
     score(id) { return Math.floor(this.out(id) ? this.falls[id] : this.t); }
     result() { // 3 centièmes d'écart au plus : ex aequo
       const at = (id) => (this.out(id) ? this.falls[id] : Infinity), sorted = this.ids.slice().sort((a, b) => at(a) - at(b)), scores = {}; let n = 0; sorted.forEach((id, i) => { if (i && at(id) - at(sorted[i - 1]) >= .034) n++; scores[id] = n; }); return { scores };
     }
-    pose(id) { const { x, y, z, vx, vz, dir, lost } = this.p[id]; return { x, y, z, vx, vz, dir, lost }; }
+    pose(id) { const { x, y, z, vx, vz, vy, dir, lost, air } = this.p[id]; return { x, y, z, vx, vz, vy, dir, lost, air }; }
     setPose(id, pose) { Object.assign(this.p[id], pose); }
 
     /* Robot : choisit la dalle suivante en regardant quelques dalles plus loin. Il voit une fissure avec son temps de réaction. */
@@ -104,6 +104,15 @@
       },
     };
   }
-  return { id: 'dalles', name: 'Dalles Fondantes', button: 'Sauter', stick: true, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Plouf' : ''), unit: (n) => `${n} s debout`,
+  // Contrôle du serveur. x : vitesse du jeu (1, sauf dans les tests).
+  function legal(sim, id, e, x = 1) {
+    const num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b, at = num(e.at, sim.t - 3 * x, sim.t + .6 * x), p = sim.p[id], near = (o, d) => Math.hypot(p.x - o.x, p.z - o.z) < d * x;
+    if (e.t === 'jump' || e.t === 'land') return { t: e.t, id };
+    if (e.t === 'touch') { const g = Number.isInteger(e.i) && GRID[e.i]; return g && at && near(g, 2.4) ? { t: 'touch', i: e.i, at: e.at } : null; }
+    return e.t === 'fall' ? { t: 'fall', id, at: at ? e.at : sim.t } : null;
+  }
+  // Debout là où il n'y a plus de dalle depuis plus d'une seconde : impossible, donc il tombe.
+  function cheat(sim, id, p, t) { return !p.lost && p.y <= 0 && t > 3 && GRID.every((g) => Math.hypot(g.x - p.x, g.z - p.z) > 1.3 || (sim.state(g.i, t) === 1 && sim.state(g.i, t - 1.2) === 1)) ? { t: 'fall', id, at: t } : null; }
+  return { id: 'dalles', legal, cheat, grav: GRAV, name: 'Dalles Fondantes', button: 'Sauter', stick: true, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Plouf' : ''), unit: (n) => `${n} s debout`,
     rules: ['Les dalles cassent sous tes pieds : ne t\'arrête pas !', 'Saute par-dessus les trous.', 'Le dernier debout gagne.'], Sim, view, BOTS };
 });

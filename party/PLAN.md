@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons et plateau (C12), avec les mini-jeux tirés au sort en attendant C13. Avis des amis (C11) pas encore reçus.**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13). Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -244,7 +244,11 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - Les 20 secondes de réponse partent quand le joueur voit sa question. Après deux oublis de suite : 5 secondes. Un téléphone en retard deux fois de suite n'est plus attendu tant qu'il ne répond pas.
 - Plus personne de connecté : la partie s'arrête et attend 10 minutes. Une mise à jour du site efface les salons : regarder `kart` et `party` dans `/api/sante` avant.
 - On ne rejoint pas une partie déjà commencée.
-- En attendant C13, les mini-jeux en ligne sont joués par des robots de même niveau sur le serveur.
+- Fait en C13 : le serveur arbitre chaque mini-jeu (`miniStart`, `miniTick` dans `server/party.js`). Messages : `mini` (graine, pilotes), `rdy`, `mgo` (heure de départ commune), `mp` (événements et position d'un téléphone), `ms` (événements et positions de tous), `mfin`, `msync` (longue absence : tout renvoyer).
+- Chaque téléphone calcule son pilote et date ses gestes : une connexion lente ne retarde rien pour lui. Les pilotes des autres sont prolongés jusqu'à l'instant présent.
+- Un nouveau mini-jeu fournit `legal` (événement possible ou non) et, s'il y a élimination, `cheat` et `grav`. L'ordre des pilotes est celui du serveur : il décide des places de départ.
+- Attentes : règles 20 s au plus, téléphone muet 3 s puis un robot joue, résultat en retard 10 s au plus, tableau 6 s.
+- Un duel se regarde sur les autres téléphones ; un duel entre robots se calcule sans l'afficher.
 
 ## 10. Technique
 

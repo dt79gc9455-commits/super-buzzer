@@ -54,7 +54,7 @@
         const f = this.falls[e.i]; if (!f || !this.p[e.id] || this.claims.some((c) => c.i === e.i && c.id === e.id)) return; this.claims.push({ i: e.i, id: e.id, at: e.at }); this.recount();
         if (f.kind === 'piment' && this.mine.includes(e.id)) { const p = this.p[e.id]; p.stun = STUN; p.safe = STUN + .8; }
       } else if (e.t === 'bump' && this.mine.includes(e.to)) { const p = this.p[e.to]; if (p.safe > 0) return; p.kx = e.x * 13; p.kz = e.z * 13; p.stun = .45; p.safe = 1.4; }
-      else if (e.t === 'dash' && !own) this.p[e.id].dash = .22;
+      else if (e.t === 'dash' && !own) Object.assign(this.p[e.id], { dash: .22, hit: {} });
     }
     recount() { // une mangue va au premier qui l'a touchée ; on ne descend jamais sous 0
       const first = {}; for (const c of this.claims) { const b = first[c.i]; if (!b || c.at < b.at || (c.at === b.at && this.ids.indexOf(c.id) < this.ids.indexOf(b.id))) first[c.i] = c; }
@@ -119,6 +119,14 @@
     };
   }
 
-  return { id: 'mangues', name: 'Pluie de Mangues', button: 'Bousculer', stick: true, time: 45, cool: (sim, id) => sim.p[id].cool / COOL, unit: (n) => `${n} mangue${n > 1 ? 's' : ''}`,
+  // Le serveur vérifie ce qu'un téléphone annonce. x : vitesse du jeu (1, sauf dans les tests). Renvoie l'événement nettoyé, ou null.
+  function legal(sim, id, e, x = 1) {
+    const num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b, at = num(e.at, sim.t - 3 * x, sim.t + .6 * x), p = sim.p[id], near = (o, d) => Math.hypot(p.x - o.x, p.z - o.z) < d * x;
+    if (e.t === 'dash') return { t: 'dash', id };
+    if (e.t === 'catch') { const f = Number.isInteger(e.i) && sim.falls[e.i]; return f && at && num(e.at, f.at - f.fall * .6, f.at + .35) && near(f, REACH + 1.2) ? { t: 'catch', id, i: e.i, at: e.at } : null; }
+    if (e.t === 'bump') { const q = e.to !== id && sim.ids.includes(e.to) && sim.p[e.to], l = Math.hypot(e.x, e.z); return q && near(q, 3.5) && num(l, .5, 1.5) ? { t: 'bump', id, to: e.to, x: e.x / l, z: e.z / l } : null; }
+    return null;
+  }
+  return { id: 'mangues', legal, name: 'Pluie de Mangues', button: 'Bousculer', stick: true, time: 45, cool: (sim, id) => sim.p[id].cool / COOL, unit: (n) => `${n} mangue${n > 1 ? 's' : ''}`,
     rules: ['Cours sous les ombres pour attraper les mangues.', 'Étoile : mangue dorée, 3 points.', 'Croix rouge : piment, tu en perds 2 !'], Sim, view, BOTS };
 });

@@ -41,7 +41,7 @@
       }
       return ev;
     }
-    apply(e) { if (e.t === 'fall' && this.p[e.id] && !this.out(e.id)) { this.falls[e.id] = e.at; const left = this.ids.filter((id) => !this.out(id)).length; if (left <= 1) this.end = Math.min(TIME, this.t + (left ? 1 : .8)); } }
+    apply(e) { if (e.t === 'fall' && this.p[e.id] && !this.out(e.id)) { this.falls[e.id] = e.at; const left = this.ids.filter((id) => !this.out(id)).length; if (left <= 1) this.end = Math.min(TIME, Math.max(...Object.values(this.falls)) + (left ? 1 : .8)); } }
     score(id) { return Math.floor(this.out(id) ? this.falls[id] : this.t); }
     result() { const at = (id) => (this.out(id) ? this.falls[id] : Infinity), l = this.ids.slice().sort((a, b) => at(a) - at(b)), scores = {}; let n = 0; l.forEach((id, i) => { if (i && at(id) - at(l[i - 1]) >= .034) n++; scores[id] = n; }); return { scores }; } // tous debout à 60 s, ou touchés ensemble : ex aequo
     pose(id) { const { y, vy, air } = this.p[id]; return { y, vy, air }; }
@@ -93,6 +93,13 @@
       },
     };
   }
-  return { id: 'barre', name: 'La Barre Folle', button: 'Sauter', stick: false, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Boing' : ''), unit: (n) => `${n} s debout`,
+  // Contrôle du serveur.
+  function legal(sim, id, e, x = 1) {
+    if (e.t === 'jump' || e.t === 'land') return { t: e.t, id };
+    return e.t === 'fall' ? { t: 'fall', id, at: Number.isFinite(e.at) && e.at >= sim.t - 3 * x && e.at <= sim.t + .6 * x ? e.at : sim.t, high: !!e.high, dir: e.dir < 0 ? -1 : 1 } : null;
+  }
+  // En plein sur la barre, sans avoir sauté : impossible, donc il est touché.
+  function cheat(sim, id, p, t) { return (Math.abs(sim.lowGap(sim.p[id], t)) * R < HALF * .7 && p.y < LOW * .6) || (t > HIGH + .1 && Math.abs(sim.highGap(sim.p[id], t)) * R < HALF * .7 && p.y > .8) ? { t: 'fall', id, at: t, high: p.y > .5, dir: 1 } : null; }
+  return { id: 'barre', legal, cheat, grav: GRAV, name: 'La Barre Folle', button: 'Sauter', stick: false, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Boing' : ''), unit: (n) => `${n} s debout`,
     rules: ['Saute par-dessus la barre rouge.', 'Elle accélère, et elle change de sens !', 'Barre bleue, en hauteur : reste au sol.'], Sim, view, BOTS };
 });
