@@ -43,7 +43,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 
 /* Mini-jeux */
 .mini{position:absolute;inset:0;overflow:hidden}
-.mini .chips{position:absolute;left:var(--sl);top:8px;display:flex;gap:6px;pointer-events:none}.mini .chips div{display:flex;align-items:center;gap:4px;height:46px;padding:0 11px 0 3px;background:#fff;border:3px solid var(--ink);border-radius:15px}.mini .chips .me{background:var(--or)}.mini .chips img{width:36px;height:36px}.mini .chips b{font:400 21px "Titan One",Fredoka,sans-serif;min-width:15px;text-align:center}
+.mini .chips{position:absolute;left:var(--sl);top:8px;display:flex;gap:6px;pointer-events:none}.mini .chips div{display:flex;align-items:center;gap:4px;height:46px;padding:0 11px 0 3px;background:#fff;border:3px solid var(--ink);border-radius:15px}.mini .chips .me{background:#ffd0f3;border-color:#ff12c4;box-shadow:0 0 0 2px var(--ink)}.mini .chips img{width:36px;height:36px}.mini .chips b{font:400 21px "Titan One",Fredoka,sans-serif;min-width:15px;text-align:center}
 .mini .clock{position:absolute;right:calc(var(--sr) + 60px);top:8px;min-width:62px;height:48px;padding:0 8px;display:grid;place-items:center;background:var(--ink);color:#fff;border-radius:16px;font:400 27px "Titan One",Fredoka,sans-serif}.mini .clock.hot{background:var(--rouge)}
 .mini .pause{position:absolute;right:var(--sr);top:8px;width:50px;height:48px;padding:0;display:flex;gap:5px;align-items:center;justify-content:center}.mini .pause i{width:6px;height:18px;border-radius:3px;background:var(--ink)}
 .mini[data-phase=demo] .chips,.mini[data-phase=demo] .clock{display:none}

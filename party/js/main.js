@@ -123,7 +123,7 @@ async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e);
 async function start() {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
   g = new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
-  me = RACERS[sel.racers].id; shown = {}; shownCrown = 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos); k.root.position.copy(S.world.spot(p.pos)); }
+  me = RACERS[sel.racers].id; shown = {}; shownCrown = 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
   S.world.showCrown(false); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
   await play(g.opening); let turn = null;
   while (!g.over) {

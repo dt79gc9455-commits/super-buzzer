@@ -82,6 +82,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 
 - **Commandes :** joystick à gauche, un gros bouton à droite. Au clavier : flèches et Espace. Quand il faut choisir (tambours, réponses), on pousse le joystick vers son choix puis on appuie, ou on touche directement le choix.
 - **Déroulé :** carte de règles, essai libre, compte à rebours de 3 secondes, jeu, résultat. La durée indiquée est celle du jeu seul, manches et pauses comprises.
+- **Mon pilote :** en solo, contour, cercle et flèche rose fluo, sur le plateau et dans les mini-jeux.
 - **Lisible par tous :** jamais la couleur seule (toujours une forme ou un motif en plus), jamais le son seul (toujours un signal visuel).
 - **Éliminé :** on regarde la fin et on peut envoyer des réactions. Plus on tient longtemps, meilleure est la place.
 - **Équilibre :** le pilote choisi ne change que l'apparence. Ses qualités du kart ne comptent pas ici.

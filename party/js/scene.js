@@ -41,7 +41,16 @@ const Scene = (() => {
 
   /* ---------- Pilotes ---------- */
   const pilots = new Map(), REST = [[-.5, .62, .32], [.5, .62, .32]], UP = [[-.62, 1.95, .2], [.62, 1.95, .2]];
-  function pilot(id, racer, n) { const p = makePilot(RACERS[racer]); p.id = id; p.at = n; p.phase = pilots.size * 1.7; p.busy = false; p.root.scale.setScalar(1.2); p.hands(...REST); scene.add(p.root); pilots.set(id, p); return p; }
+  function pilot(id, racer, n, mine) { const p = makePilot(RACERS[racer]); p.id = id; p.at = n; p.phase = pilots.size * 1.7; p.busy = false; p.root.scale.setScalar(1.2); p.hands(...REST); scene.add(p.root); if (mine) glow(p); pilots.set(id, p); return p; }
+  /* Mon pilote en fluo : contour épais autour de chaque morceau et cercle au sol. Rose, car rien d'autre ne l'est autant sur l'herbe, le sable ou la mer. */
+  const FLUO = '#ff12c4', fluoRing = new THREE.RingGeometry(.62, .92, 40), fluoDisc = new THREE.CircleGeometry(.62, 40); fluoRing.rotateX(-Math.PI / 2); fluoDisc.rotateX(-Math.PI / 2);
+  const outline = new THREE.MeshBasicMaterial({ color: FLUO, side: THREE.BackSide, fog: false }); outline.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * .085;'); };
+  function glow(p) {
+    const list = []; p.root.traverse((m) => { if (m.isMesh && m.geometry.attributes.normal) list.push(m); }); for (const m of list) { const o = new THREE.Mesh(m.geometry, outline); o.raycast = () => {}; m.add(o); p.lines = (p.lines || []).concat([[o, m]]); }
+    const ring = new THREE.Mesh(fluoRing, new THREE.MeshBasicMaterial({ color: FLUO, transparent: true, depthWrite: false, fog: false })), disc = new THREE.Mesh(fluoDisc, new THREE.MeshBasicMaterial({ color: FLUO, transparent: true, opacity: .35, depthWrite: false, fog: false })); ring.position.y = .08; disc.position.y = .075; p.root.add(ring, disc); p.halo = ring; return p;
+  }
+  // Le contour suit la forme (les bras changent de taille) et le cercle bat doucement.
+  function pulse(p) { for (const [o, m] of p.lines) o.geometry = m.geometry; if (!calm) p.halo.scale.setScalar(1 + Math.sin(performance.now() / 180) * .07); }
   const turn = (p, a, ms = 160) => { const from = p.root.rotation.y, d = Math.atan2(Math.sin(a - from), Math.cos(a - from)); return tween(ms, (k) => { p.root.rotation.y = from + d * k; }); };
   // Range les pilotes d'une même case en cercle ; la Couronne monte s'il y a quelqu'un dessous.
   function settle(ms = 260) {
@@ -112,12 +121,12 @@ const Scene = (() => {
     const dt = Math.min(.12, ms / 1000 - last); last = ms / 1000; T += dt; advance(dt);
     if (S.stage) { S.stage.frame(dt); if (S.stage) renderer.render(S.stage.scene, S.stage.cam); requestAnimationFrame(frame); return; } // un mini-jeu a pris la place du plateau
     if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; face.map = faces[Math.floor(Math.random() * 10)]; } }
-    if (world) { world.update(dt, calm ? 0 : T); if (!calm) for (const p of pilots.values()) if (!p.busy) { p.head.rotation.z = Math.sin(T * 1.6 + p.phase) * .06; p.body.position.y = Math.abs(Math.sin(T * 2.2 + p.phase)) * .05; } }
+    if (world) { world.update(dt, calm ? 0 : T); for (const p of pilots.values()) if (p.halo) pulse(p); if (!calm) for (const p of pilots.values()) if (!p.busy) { p.head.rotation.z = Math.sin(T * 1.6 + p.phase) * .06; p.body.position.y = Math.abs(Math.sin(T * 2.2 + p.phase)) * .05; } }
     moveCamera(dt); renderer.render(scene, cam); if (S.onframe) S.onframe(dt); requestAnimationFrame(frame);
   }
 
   const S = {
-    speed: 1, onframe: null, stage: null, point: at, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
     load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
     clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
