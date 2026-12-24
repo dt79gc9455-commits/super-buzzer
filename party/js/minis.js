@@ -33,10 +33,10 @@ const Minis = (() => {
     if (game.pick) ui.onpointerdown = (e) => { if (e.target.closest('button') || !playing()) return; e.preventDefault(); const v = view.pick(S.point(e), e); if (v !== null) input.pick = v; };
     if (game.tap) ui.onpointerdown = (e) => { if (!e.target.closest('button') && playing()) { e.preventDefault(); input.press = true; } }; // tout l'écran sert de bouton
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', blur);
-    // Le centre suit le doigt s'il va loin : changer de direction répond tout de suite. Un petit geste suffit pour courir à fond.
-    const FULL = 24, EDGE = 28, drop = () => { finger = null; stick.style.cssText = ''; stick.classList.remove('on'); stick.firstChild.style.transform = ''; axis(); };
+    // Le socle reste où le pouce s'est posé, seule la boule bouge, sans sortir du cercle. Un petit geste suffit pour courir à fond.
+    const FULL = 24, EDGE = 36, drop = () => { finger = null; stick.style.cssText = ''; stick.classList.remove('on'); stick.firstChild.style.transform = ''; axis(); };
     const drag = (e) => {
-      const q = S.point(e); let dx = q[0] - origin[0], dy = q[1] - origin[1], l = Math.hypot(dx, dy); if (l > EDGE) { origin[0] += dx * (1 - EDGE / l); origin[1] += dy * (1 - EDGE / l); dx *= EDGE / l; dy *= EDGE / l; l = EDGE; }
+      const q = S.point(e); let dx = q[0] - origin[0], dy = q[1] - origin[1], l = Math.hypot(dx, dy); if (l > EDGE) { dx *= EDGE / l; dy *= EDGE / l; l = EDGE; }
       stick.style.cssText = `left:${origin[0]}px;top:${origin[1]}px;bottom:auto`; stick.firstChild.style.transform = `translate(${dx}px,${dy}px)`; const k = l < 5 ? 0 : Math.min(1, l / FULL) / l; input.x = dx * k; input.z = dy * k;
     };
     // Un nouveau doigt prend toujours la main, et on écoute toute la page : le joystick ne reste jamais bloqué sur un doigt perdu.
