@@ -12,6 +12,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><ellipse cx="11.5" cy="13" rx="5.5" ry="4.5" fill="#ff8f1c" transform="rotate(-25 11.5 13)"/><path d="M14 8c1-2.5 3-3 4.5-2.5C18 8 16 9 14 8z" fill="#3fa845"/></symbol>
+  <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M12 2.5c-4 0-6 3-6 7 0 4-1 5.5-3 7.5h18c-2-2-3-3.5-3-7.5 0-4-2-7-6-7z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="19.5" r="2.5" fill="currentColor" stroke="#2a1a2e" stroke-width="2"/></symbol>
+</svg>
 <div id="app">
   <canvas id="view" aria-label="Le niveau, vu de côté"></canvas>
   <section id="jeu" aria-label="Partie" hidden>
@@ -19,13 +24,19 @@
     <div id="zone"><button id="pouvoir" tabindex="-1">Pouvoir</button><div id="saut">Saut</div></div>
     <button id="pause" aria-label="Pause"><i></i><i></i></button>
   </section>
+  <div id="info" hidden>
+    <div id="coeurs" role="img" aria-label="3 cœurs sur 3"><svg viewBox="0 0 24 24"><use href="#i-coeur"/></svg><svg viewBox="0 0 24 24"><use href="#i-coeur"/></svg><svg viewBox="0 0 24 24"><use href="#i-coeur"/></svg></div>
+    <div id="sac"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-piece"/></svg><b id="pieces">0</b></div>
+    <div id="cloches" role="img" aria-label="0 Clochettes sur 3"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div>
+  </div>
   <p id="mot" role="status" hidden></p>
   <section id="carte" aria-labelledby="titre" hidden>
     <div class="feuille">
       <h1 id="logo">Zinzin Aventure</h1>
       <h2 id="titre"></h2>
-      <ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li></ul>
-      <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li></ul>
+      <div id="aide"><ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li></ul>
+      <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li></ul></div>
+      <div id="bilan" hidden><div id="b-cloches" class="trois" role="img" aria-label="Clochettes"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><dl><div><dt>Pièces</dt><dd id="b-pieces"></dd></div><div><dt>Temps</dt><dd id="b-temps"></dd></div></dl><p id="b-gong"></p></div>
       <div class="deux"><button id="encore" hidden>Recommencer</button><button id="go" class="big">Jouer</button></div>
     </div>
   </section>
@@ -43,10 +54,15 @@
 <script src="../kart/js/models.js"></script>
 <script src="../kart/js/fete.js"></script>
 <script src="../shared/aventure.js"></script>
+<script src="../shared/aventure-partie.js"></script>
+<script src="niveaux/objets.js"></script>
 <script src="niveaux/essai.js"></script>
 <script src="js/perso.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/objets.js"></script>
+<script src="js/grille.js"></script>
 <script src="js/commandes.js"></script>
+<script src="js/essai.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

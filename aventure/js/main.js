@@ -1,37 +1,58 @@
-/* Déroulement : chargement, départ, partie, pause. Relie les règles (shared/aventure.js), l'image et les commandes. */
+/* Déroulement : chargement, départ, partie, pause, fin de niveau. Relie les règles (shared/aventure*.js), l'image et les commandes.
+   Adresse avec #essai : page d'essai (js/essai.js), pour lancer n'importe quel niveau avec sa grille. */
 'use strict';
 {
-  const { World, Player, Clock } = ZAventure, $ = (id) => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; };
-  const level = NIVEAUX.essai; let world, p, clock, prev, playing = false, done = false, last = 0, steps = 0; const hero = makePerso(RACERS.find((r) => r.id === 'rouki')); Vue.scene.add(hero.root);
+  const { Clock } = ZAventure, { Partie } = ZPartie, $ = (id) => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ORDRE = ['objets', 'essai'], NOMS = { piment: 'Piment', miel: 'Miel', bulle: 'Bulle', balle: 'Balle' }; // niveaux, dans l'ordre du jeu
+  let seen = '', level = NIVEAUX[ORDRE[0]], game, clock, prev, playing = false, kind = '', last = 0, steps = 0; const hero = makePerso(RACERS.find((r) => r.id === 'rouki')); Vue.scene.add(hero.root);
 
-  function restart() { world = new World(level); p = new Player(level.start); clock = new Clock(); prev = { x: p.x, y: p.y }; done = false; Vue.build(level, world); }
-  function play(on) { playing = on; show('jeu', on); show('carte', !on); Commandes.live = on; }
-  function card(kind) { const L = { depart: ["Terrain d'essai", 'Jouer'], pause: ['Pause', 'Continuer'] }[kind]; $('titre').textContent = L[0]; $('go').textContent = L[1]; show('encore', kind === 'pause'); show('logo', kind === 'depart'); play(false); }
+  const here = () => { prev = { x: game.p.x, y: game.p.y }; }, room = () => { Vue.build(game.rooms[game.room].def, game.world); Objets.build(game); here(); };
+  function restart(l = level) { level = l; game = new Partie(level); clock = new Clock(); seen = ''; room(); }
+  function play(on) { playing = on; show('jeu', on); show('info', on); show('carte', !on); Commandes.live = on; }
+  function card(k) {
+    kind = k; const L = { depart: [level.name, 'Jouer'], pause: ['Pause', 'Continuer'], fin: ['Niveau fini !', 'Niveau suivant'] }[k]; $('titre').textContent = L[0]; $('go').textContent = L[1]; show('encore', k !== 'depart'); show('logo', k === 'depart'); show('aide', k !== 'fin'); show('bilan', k === 'fin');
+    if (k === 'fin') { const s = Math.round(game.time); $('b-temps').textContent = `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; $('b-pieces').textContent = game.coins; $('b-gong').textContent = `Gong n° ${game.done.gong + 1} sur 5 : ${game.done.coins} pièces`; bells($('b-cloches')); } play(false);
+  }
 
-  const SHOW = { // ce que l'image montre pour chaque événement du mouvement
-    saut: () => Vue.puff(p.x, p.y - .2, 5), mur: () => Vue.puff(p.x - p.dir * .45, p.y + .6, 6, { side: p.dir * 1.5 }), vrille: () => Vue.puff(p.x, p.y + .5, 8, { color: '#ffffff', force: 3.4, up: .4, size: .12 }), plongeon: () => {}, tete: () => {},
-    sol: (e) => { hero.land(e.v); if (e.v > 7) Vue.puff(p.x, p.y, 6); }, plouf: () => { hero.land(24); Vue.puff(p.x, p.y, 16, { force: 5.5, up: 2.4, size: .22 }); },
-    trou: () => { Vue.cut(); const v = $('voile'); v.classList.remove('va'); void v.offsetWidth; v.classList.add('va'); },
+  /* ---------- Compteurs : cœurs, pièces, Clochettes, pouvoir ---------- */
+  const bells = (box) => game.bells().forEach((b, i) => { box.children[i].className.baseVal = b ? (b === 'prise' ? 'eu prise' : 'eu') : ''; });
+  function info() {
+    const now = [game.hearts, game.coins, game.power, ...game.bells()].join(); if (now === seen) return; seen = now; [...$('coeurs').children].forEach((h, i) => { h.className.baseVal = i < game.hearts ? 'eu' : ''; }); $('coeurs').setAttribute('aria-label', `${game.hearts} cœurs sur 3`); $('pieces').textContent = game.coins; bells($('cloches')); $('cloches').setAttribute('aria-label', `${game.bells().filter(Boolean).length} Clochettes sur 3`);
+    $('pouvoir').textContent = NOMS[game.power] || 'Pouvoir'; $('pouvoir').classList.toggle('plein', !!game.power);
+  }
+  const jolt = (id) => { if (!calm) $(id).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 260); };
+  const veil = () => { Vue.cut(); const v = $('voile'); v.classList.remove('va'); void v.offsetWidth; v.classList.add('va'); };
+
+  const SHOW = { // ce que l'image montre pour chaque événement
+    saut: (e, p) => Vue.puff(p.x, p.y - .2, 5), mur: (e, p) => Vue.puff(p.x - p.dir * .45, p.y + .6, 6, { side: p.dir * 1.5 }), vrille: (e, p) => Vue.puff(p.x, p.y + .5, 8, { color: '#ffffff', force: 3.4, up: .4, size: .12 }),
+    sol: (e, p) => { hero.land(e.v); if (e.v > 7) Vue.puff(p.x, p.y, 6); }, plouf: (e, p) => { hero.land(24); Vue.puff(p.x, p.y, 16, { force: 5.5, up: 2.4, size: .22 }); }, tambour: () => hero.land(14),
+    piece: () => jolt('sac'), clochette: () => jolt('cloches'), coeur: () => { jolt('coeurs'); say('50 pièces : un cœur en plus !', 1800); }, lanterne: (e) => say(e.saved.length ? 'Lanterne allumée : tes Clochettes sont gardées !' : 'Lanterne allumée : tu repartiras d’ici.', 2200),
+    coffre: (e) => { if (e.power) { jolt('pouvoir'); say(`${NOMS[e.power]} ! Les pouvoirs s’utiliseront à l’étape 7.`, 2200); } }, aie: () => { jolt('coeurs'); veil(); }, perdu: () => { room(); say('Plus de cœur : retour au dernier départ.', 2400); }, trou: here, salle: () => { room(); Vue.cut(); }, sortie: here,
   };
+  let since = 0;
   function step() {
-    prev = { x: p.x, y: p.y }; world.step(); for (const e of p.step(world, Commandes.read())) { SHOW[e.t](e); if (e.t === 'trou') prev = { x: p.x, y: p.y }; }
-    if (prev.y >= Vue.SEA && p.y < Vue.SEA && !p.ground) Vue.puff(p.x, Vue.SEA, 14, { color: '#d8fbff', force: 2.6, up: 7, size: .2 }); // dans l'eau
-    if (++steps % 9 === 0) { if (p.state === 'course' && Math.abs(p.vx) > 6) Vue.puff(p.x - p.dir * .3, p.y, 1, { size: .12, up: 1 }); if (p.wall) Vue.puff(p.x + p.wall * .4, p.y + 1, 1, { size: .12 }); if (p.low && Math.abs(p.vx) > 4) Vue.puff(p.x, p.y, 2, { size: .14 }); }
-    if (!done && p.x > level.end && p.ground) { done = true; say("Bravo, tu es au bout ! Reviens en arrière ou recommence depuis la pause."); }
+    here(); for (const e of game.step(Commandes.read())) { if (SHOW[e.t]) SHOW[e.t](e, game.p); Objets.event(e, game); if (e.t === 'trou') here(); } const p = game.p;
+    if (!Objets.dry(game) && prev.y >= Vue.SEA && p.y < Vue.SEA && !p.ground) Vue.puff(p.x, Vue.SEA, 14, { color: '#d8fbff', force: 2.6, up: 7, size: .2 }); // dans l'eau
+    if (++steps % 9 === 0 && !game.slide) { if (p.state === 'course' && Math.abs(p.vx) > 6) Vue.puff(p.x - p.dir * .3, p.y, 1, { size: .12, up: 1 }); if (p.wall) Vue.puff(p.x + p.wall * .4, p.y + 1, 1, { size: .12 }); if (p.low && Math.abs(p.vx) > 4) Vue.puff(p.x, p.y, 2, { size: .14 }); }
+    since = game.done ? since + 1 : 0; if (since === 130) card('fin');
   }
   let hush = 0; function say(text, ms = 3600) { $('mot').textContent = text; show('mot', true); clearTimeout(hush); hush = setTimeout(() => show('mot', false), ms); }
 
   function frame(ms) {
-    const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)); last = ms; if (playing) clock.run(dt, step); const k = playing ? clock.k : 1, x = prev.x + (p.x - prev.x) * k, y = prev.y + (p.y - prev.y) * k, h = p.ground && p.on && p.on.h;
-    hero.root.position.set(x, y, 0); hero.update(dt, { state: p.state, vx: p.vx, vy: p.vy, dir: p.dir, wall: p.wall, slope: h ? h[1] - h[0] : 0 }, x); Vue.draw(dt, x, y, p, k, world.w); requestAnimationFrame(frame);
+    const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)); last = ms; if (playing) clock.run(dt, step); const p = game.p, k = playing ? clock.k : 1, x = prev.x + (p.x - prev.x) * k, y = prev.y + (p.y - prev.y) * k, h = p.ground && p.on && p.on.h, d = game.dedans;
+    const s = d > .6 ? (d - .6) / .4 : 0; $('voile').style.opacity = s ? s.toFixed(2) : ''; hero.root.position.set(x, y, -d * 1.3); hero.root.scale.setScalar(1 - d * .12); // il recule dans le toboggan
+    hero.update(dt, { state: game.done && p.ground ? 'bravo' : game.slide ? 'baisse' : p.state, vx: p.vx, vy: p.vy, dir: p.dir, wall: p.wall, slope: h ? h[1] - h[0] : 0 }, x); info(); Objets.frame(playing ? dt : 0, game); Vue.draw(dt, x, y, p, k, game.world.w); Grille.draw(game.world); requestAnimationFrame(frame);
   }
 
-  $('go').addEventListener('click', () => play(true));
+  $('go').addEventListener('click', () => { if (kind === 'fin') restart(NIVEAUX[ORDRE[(ORDRE.indexOf(level.id) + 1) % ORDRE.length]]); play(true); });
   let anyway = false; const upright = (on) => { if (on && playing && !anyway) card('pause'); show('tourne', on && !anyway); }; Vue.onturn = upright; $('quand').addEventListener('click', () => { anyway = true; show('tourne', false); });
   $('encore').addEventListener('click', () => { restart(); play(true); }); $('pause').addEventListener('click', () => card('pause'));
-  Commandes.pause = () => { if (playing) card('pause'); else if (!$('encore').hidden) play(true); }; Commandes.power = () => say('Les pouvoirs arrivent à l’étape 7.', 1800);
+  Commandes.pause = () => { if (playing) card('pause'); else if (kind === 'pause' && !$('carte').hidden) play(true); }; Commandes.power = () => say(game.power ? `${NOMS[game.power]} : à utiliser à partir de l’étape 7.` : 'Ouvre un coffre pour trouver un pouvoir.', 1800);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) card('pause'); });
 
-  const wait = (q, ms) => Promise.race([q, new Promise((r) => setTimeout(r, ms))]);
-  Promise.all([wait(headsReady, 9000), wait(document.fonts ? document.fonts.load('600 40px Fredoka').catch(() => {}) : 0, 3000)]).then(() => { restart(); card('depart'); show('attente', false); upright(Vue.turned); window.JEU = { get p() { return p; }, get world() { return world; }, level }; requestAnimationFrame((t) => { last = t; frame(t); }); });
+  const wait = (q, ms) => Promise.race([q, new Promise((r) => setTimeout(r, ms))]), font = (f) => document.fonts ? document.fonts.load(f).catch(() => {}) : 0;
+  Promise.all([wait(headsReady, 9000), wait(Promise.all([font('600 40px Fredoka'), font('400 40px "Titan One"')]), 3000)]).then(() => {
+    restart(); card('depart'); show('attente', false); upright(Vue.turned); window.JEU = { get p() { return game.p; }, get world() { return game.world; }, get game() { return game; }, get level() { return level; }, launch(id) { restart(NIVEAUX[id]); play(true); }, stop() { play(false); show('carte', false); } };
+    if (/^#essai/.test(location.hash) || document.documentElement.dataset.essai) Essai.open(); requestAnimationFrame((t) => { last = t; frame(t); });
+  });
 }

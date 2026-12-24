@@ -20,6 +20,7 @@
     dive: 26, thud: .1,                          // plongeon et petit arrêt au sol
     back: .5,                                    // après une chute dans un trou : on ne repart pas tout de suite dedans
     corner: .3,                                  // coin de bloc : décalage le plus grand
+    drum: 21.6, drumHigh: 25.5, drumTime: .1,    // tambour : 5 cases, 7 en appuyant au bon moment (juste avant, ou jusqu'à drumTime après)
     crawl: 3, sled: 11, sledAccel: 26,           // baissé : sous un plafond bas ; en glissant sur une pente
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
@@ -30,6 +31,8 @@
     '*': { solid: true, grip: .12 },             // glace : on accélère et on freine mal
     '>': { solid: true, belt: 3 }, '<': { solid: true, belt: -3 }, // tapis roulants
     '%': { solid: true, speed: .45, jump: .75 }, // caramel : on colle
+    'X': { solid: true, crate: true },           // caisse de fruits
+    'T': { solid: true, drum: true },            // tambour à ressort
     '-': { over: true },                         // plateforme traversable par le dessous
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
     '(': { h: [0, .5] }, ')': { h: [.5, 1] }, '[': { h: [1, .5] }, ']': { h: [.5, 0] }, // pentes douces, par deux
@@ -43,6 +46,7 @@
       this.movers = movers.map((m) => ({ thick: .4, time: 4, ...m })); this.place();
     }
     tile(cx, cy) { const r = this.rows[this.h - 1 - cy]; return r === undefined ? undefined : TILES[r[cx]]; }
+    set(cx, cy, c) { const i = this.h - 1 - cy, r = this.rows[i]; this.rows = this.rows.slice(); this.rows[i] = r.slice(0, cx) + c + r.slice(cx + 1); } // change une case, sans toucher au niveau d'origine
     place() { // position d'après l'horloge seule : identique partout, sans dérive
       for (const m of this.movers) {
         const k = (this.tick * DT / m.time) % 1, a = k < .5 ? k * 2 : 2 - k * 2, s = a * a * (3 - 2 * a), x = m.from[0] + (m.to[0] - m.from[0]) * s, y = m.from[1] + (m.to[1] - m.from[1]) * s;
@@ -53,16 +57,18 @@
   }
 
   /* Un personnage. commandes : { x: -1 à 1, down, jump }, où jump et down disent si le bouton est tenu.
-     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tete' | 'trou', ... } */
+     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou', ... } */
   class Player {
     constructor({ x, y, g = 1 }) {
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
-        coyote: 0, buffer: 0, lock: 0, still: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g } });
+        coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g } });
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
     at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); return t && t.h && this.flip ? TILES['#'] : t; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
+    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum; } // un sol qui sera encore là plus tard
+    under(W, kind) { const cy = Math.round(this.y) - 1; return [...new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])].filter((cx) => (this.at(W, cx, cy) || {})[kind]).map((cx) => [cx, this.flip ? W.h - 1 - cy : cy]); }
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
@@ -70,9 +76,9 @@
     }
 
     step(W, inp = {}) {
-      const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, press = jump && !this.held, duck = down && !this.ducked; this.held = jump; this.ducked = down;
+      const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; this.held = jump; this.ducked = down;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
-      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope']) this[k] = Math.max(0, this[k] - DT);
+      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing']) this[k] = Math.max(0, this[k] - DT);
       let want = clamp(inp.x || 0, -1, 1); want = Math.abs(want) < C.tilt ? 0 : sign(want) * (Math.abs(want) < C.push ? C.walk : C.run);
       if (this.lock > 0) want = this.vx; if (this.still > 0) want = 0;
 
@@ -98,6 +104,7 @@
       if (inp.x && Math.abs(inp.x) >= C.tilt && !this.lock) this.dir = sign(inp.x);
 
       // Saut, saut de mur, vrille, plongeon
+      if (press && this.boing > 0) { press = false; this.boing = 0; this.vy = Math.sqrt(Math.max(0, C.drumHigh ** 2 - 2 * C.up * (this.y - this.boingY))); ev.push({ t: 'tambour', fort: true, cells: [] }); } // appui juste après le tambour
       if (press) this.buffer = C.buffer + E;
       const near = this.touch(W);
       if (this.buffer > 0 && !this.dive && !this.still) {
@@ -123,7 +130,7 @@
       }
 
       const x0 = this.x; if (this.moveX(W, (this.vx + (this.ground && s.belt || 0)) * DT)) this.vx = 0; this.moveY(W, x0, ev); this.wallEnd(W);
-      if (this.ground && !this.ride && !(this.on && this.on.h) && this.solid(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.solid(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
+      if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
       turn();
       if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back }); ev.push({ t: 'trou' }); }
       return ev;
@@ -183,9 +190,11 @@
       }
       const ny = was ? y0 - run - .05 : y0 + this.vy * DT, look = () => this.floor(W, y0, ny, run); let f = look();
       if (f && f.y > y0 && !this.free(W, this.x, f.y, this.h)) { this.x = x0; this.vx = run = 0; f = look(); if (f && f.y > y0 && !this.free(W, x0, f.y, this.h)) f.y = y0; } // la pente monte vers un plafond : on s'arrête
-      if (f) {
+      if (f && f.tile.drum) { // rebond
+        const fort = this.dive || this.buffer > 0; this.y = this.boingY = f.y; this.leave(); this.vy = fort ? CFG.drumHigh : CFG.drum; this.boing = fort ? 0 : CFG.drumTime + E; this.buffer = 0; this.dive = this.spun = this.rising = false; this.spin = 0; this.last = 0; ev.push({ t: 'tambour', fort, cells: this.under(W, 'drum') });
+      } else if (f) {
         this.y = f.y; this.on = f.tile; this.ride = f.ride; this.ground = true; if (f.tile.h) { this.slope = .1; this.slopeY = f.y; }
-        if (!was) { if (f.ride) this.vx -= f.ride.dx / DT; if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
+        if (!was) { if (f.ride) this.vx -= f.ride.dx / DT; if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy, cells: this.under(W, 'crate') }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
         this.vy = 0;
       } else if (was) { // le sol s'arrête
         const m = this.ride; if (m) this.vx += m.dx / DT; else if (this.on && this.on.belt) this.vx += this.on.belt; this.leave(); this.coyote = CFG.coyote + E; this.vy = 0; if (this.low && this.free(W, this.x, this.y, CFG.height)) this.setLow(false);

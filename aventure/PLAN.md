@@ -2,9 +2,11 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Prochaine étape : pièces, caisses et Clochettes (C5).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits et testés, à essayer par l'utilisateur. Prochaine étape : les ennemis (C6).**
 
-Page de jeu privée de l'utilisateur, en attendant Cloudflare : artifact « Zinzin Aventure » (slug `dc23a787-cf96-41d4-92fd-712d75dac5ab`). Mêmes fichiers que le dépôt ; seul `index.html` change (à la racine, chemins sans `../`). À mettre à jour après chaque étape visible.
+**En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. L'adresse n'a pas encore été ouverte pour vérification : l'étape 5 reste à cocher.
+
+Copie privée de l'utilisateur : artifact « Zinzin Aventure » (slug `dc23a787-cf96-41d4-92fd-712d75dac5ab`). Mêmes fichiers que le dépôt ; seul `index.html` change (à la racine, chemins sans `../`). À mettre à jour après chaque étape visible.
 
 Le genre est celui de New Super Mario Bros. : courir, sauter, explorer. Tout le reste est original : aucun personnage, ennemi, objet, niveau, son ou décor repris d'un jeu existant.
 
@@ -173,7 +175,7 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 |---|---|---|
 | `shared/aventure.js` | mouvement, puis éléments, ennemis et pouvoirs ; sans affichage | 3, 4, 7 |
 | `test/aventure.test.js` | mouvement, règles, sauvegarde ; ajouté à `npm test` | 3 |
-| `test/aventure-niveaux.test.js` | le robot finit chaque niveau ; ajouté à `npm test` | 4 |
+| `test/aventure-partie.test.js` | le robot finit chaque niveau ; ajouté à `npm test` | 4 |
 | `aventure/index.html`, `aventure/style.css` | page et écrans | 3 |
 | `aventure/js/scene.js` | décor 3D, caméra, effets ; ne connaît pas les règles | 3 |
 | `aventure/js/perso.js` | animations des 8 personnages | 3 |
@@ -199,6 +201,15 @@ Réutilisés sans copie : personnages, objets, éléments de décor et textures 
 - **Niveau :** `aventure/niveaux/*.js` donne `{ id, name, start, end, rows, movers, signs }`, lisible par le jeu et par les tests.
 - **Téléphone droit :** un écran invite à le tourner. « Jouer comme ça » couche le jeu dans la page, pour les téléphones dont la rotation est bloquée.
 - **Robot :** `test/aventure-robot.js` cherche tout seul un chemin du départ à la fin avec le vrai mouvement. Chaque niveau doit passer ce test ; `goals` donne des étapes pour aller plus vite.
+
+### Ce que C5 a mis en place
+
+- `shared/aventure-partie.js` : les règles des objets (`REGLES`), le sens de chaque caractère (`LEGENDE`), `verifier(niveau)` et la classe `Partie`. Mouvement seul dans `shared/aventure.js`.
+- `aventure/js/objets.js` (objets en 3D), `grille.js` (grille), `essai.js` (page d'essai), `aventure/niveaux/objets.js` (terrain des objets, avec une grotte secrète). Un nouveau niveau s'ajoute dans `aventure/niveaux/`, dans `index.html` et dans `ORDRE` (`main.js`).
+- Salles secrètes : `salles: { nom: { theme: 'grotte', rows } }` ; un toboggan est une lettre de A à F, présente exactement deux fois, et marche dans les deux sens.
+- Règles fixées : tambour 5 cases, 7 en appuyant juste avant ou juste après, ou en plongeant ; caisse 3 pièces ; coffre 10 pièces ou un pouvoir ; gong 5, 10, 20, 30 ou 50 pièces. Une chute coûte un cœur ; à 0, retour à la dernière lanterne avec 3 cœurs, sans les Clochettes non gardées.
+- Les pouvoirs trouvés s'affichent mais ne servent qu'à l'étape 7. Rien n'est sauvegardé avant l'étape 8.
+- `test/aventure-partie.test.js` : le robot finit chaque niveau et atteint ses 3 Clochettes (il remplace `aventure-niveaux.test.js`).
 
 ## 11. Les 24 niveaux
 
