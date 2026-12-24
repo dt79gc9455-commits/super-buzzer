@@ -5,7 +5,7 @@
 const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, board = ZPBoards.BOARDS[0], S = Scene, params = new URLSearchParams(location.search);
 const LEVEL_NAMES = ['Tranquille', 'Sport', 'Zinzin'], TITLE_NAMES = { minijeux: 'Roi des mini-jeux', marcheur: 'Grand marcheur', depensier: 'Dépensier', malchanceux: 'Malchanceux' };
 const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#c98500" stroke-width="2"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16.5 1.6 6l4.9 4L10 3l3.500 7 4.900-4-.9 10.500z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></svg>';
-let faces = [], g = null, me = null, shown = {}, fast = false, free = false;
+let faces = [], g = null, me = null, shown = {}, fast = false, free = false, online = null; // online : { away, quit } pendant une partie en ligne
 
 /* ---------- Réglages mémorisés et menu ---------- */
 const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-party')) || {}; } catch (e) { return {}; } })(), pickN = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
@@ -31,7 +31,7 @@ $('help').onclick = () => help();
 function menu() {
   S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
   radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
-  const d = stored(); $('resume').hidden = !d; $('play').classList.toggle('alt', !!d); $('play').textContent = d ? 'Nouvelle partie' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
+  const d = stored(); $('resume').hidden = !d; $('play').classList.toggle('alt', !!d); $('play').textContent = d ? 'Nouvelle' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
 }
 $('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); };
 $('play').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) start(); };
@@ -43,11 +43,11 @@ $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
 };
 
 /* ---------- Tableau de bord : il suit les événements, pas l'état du moteur, qui a déjà tout calculé ---------- */
-const who = (id) => shown[id], name = (id) => (id === me ? 'Toi' : who(id).name);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), who = (id) => shown[id], name = (id) => (id === me ? 'Toi' : who(id).name);
 const order = () => Object.values(shown).sort((a, b) => b.crowns - a.crowns || b.coins - a.coins), place = (p) => 1 + order().filter((q) => q.crowns > p.crowns || (q.crowns === p.crowns && q.coins > p.coins)).length;
 function hud(active) {
   if (active !== undefined) for (const id in shown) shown[id].on = id === active;
-  $('players').innerHTML = g.s.order.map((id) => { const p = who(id), n = place(p); return `<li class="${p.on ? 'on' : ''}"><img src="${faces[p.racer]}" alt=""><div><span class="n">${p.name}${id === me ? ' (toi)' : ''}</span><span class="v"><span>${CROWN_ICON}${p.crowns}</span><span>${COIN}${p.coins}</span></span></div><span class="pl" aria-label="Place">${n}${n === 1 ? 'er' : 'e'}</span></li>`; }).join('');
+  $('players').innerHTML = g.s.order.map((id) => { const p = who(id), n = place(p); return `<li class="${p.on ? 'on' : ''}"><img src="${faces[p.racer]}" alt=""><div><span class="n">${esc(p.name)}${id === me ? ' (toi)' : online && online.away.has(id) ? ' (robot)' : ''}</span><span class="v"><span>${CROWN_ICON}${p.crowns}</span><span>${COIN}${p.coins}</span></span></div><span class="pl" aria-label="Place">${n}${n === 1 ? 'er' : 'e'}</span></li>`; }).join('');
 }
 let bannerNo = 0; // ms : temps d'affichage ; sans ms, reste jusqu'au suivant
 async function say(text, ms = 1100, gold = false) { const n = ++bannerNo, b = $('banner'); b.textContent = text; b.classList.toggle('gold', gold); b.classList.add('on'); if (ms) { await S.wait(ms); if (n === bannerNo) b.classList.remove('on'); } }
@@ -62,7 +62,7 @@ const count = (id, n) => { steps = n ? { id, n } : null; $('left').hidden = !n; 
 
 /* Vitesse : les robots vont plus vite que toi, et le bouton accélère tout ce qui n'est pas ton tour. */
 const TEST = Number(params.get('vitesse')) || 1; // pour les essais automatiques
-const pace = (id) => { S.speed = TEST * (id === me ? 1 : fast ? 4 : 2.3); };
+const pace = (id) => { S.speed = TEST * (online ? 1.5 : id === me ? 1 : fast ? 4 : 2.3); }; // en ligne : même vitesse pour tous
 $('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); if (g && g.s.wait && !waiting) pace(current); };
 const setMap = (v) => { S.setWide(v); $('map').setAttribute('aria-pressed', String(v)); $('map').textContent = v ? 'Revenir' : 'Voir l\'île'; };
 $('map').onclick = () => setMap(!S.wide);
@@ -99,7 +99,7 @@ async function human(w) {
   else if (w.t === 'buy') a = { yes: (await card(`<h3>Une Couronne à vendre !</h3><p>Elle coûte ${w.price} pièces. Tu en as ${who(me).coins}.</p><div class="row"><button class="big" data-v="1">Acheter</button><button data-v="">Non merci</button></div>`)) === '1' };
   else {
     let target = w.targets.reduce((x, y) => (who(y).coins > who(x).coins ? y : x));
-    const bet = await card(`<h3>Duel !</h3><p>Choisis un adversaire, puis ta mise. Le gagnant prend la mise de l'autre.</p><div class="row" role="group" aria-label="Adversaire">${w.targets.map((id) => `<button class="who" data-t="${id}" aria-checked="${id === target}" role="radio"><img src="${faces[who(id).racer]}" alt="">${who(id).name}<span>${COIN}${who(id).coins}</span></button>`).join('')}</div><div class="row">${w.bets.map((b, i) => `<button class="${i ? '' : 'big'}" data-v="${b}">Miser ${b}</button>`).join('')}</div>`, (b) => { if (!b.dataset.t) return true; target = b.dataset.t; for (const x of $('card-in').querySelectorAll('.who')) x.setAttribute('aria-checked', String(x === b)); return false; });
+    const bet = await card(`<h3>Duel !</h3><p>Choisis un adversaire, puis ta mise. Le gagnant prend la mise de l'autre.</p><div class="row" role="group" aria-label="Adversaire">${w.targets.map((id) => `<button class="who" data-t="${id}" aria-checked="${id === target}" role="radio"><img src="${faces[who(id).racer]}" alt="">${esc(who(id).name)}<span>${COIN}${who(id).coins}</span></button>`).join('')}</div><div class="row">${w.bets.map((b, i) => `<button class="${i ? '' : 'big'}" data-v="${b}">Miser ${b}</button>`).join('')}</div>`, (b) => { if (!b.dataset.t) return true; target = b.dataset.t; for (const x of $('card-in').querySelectorAll('.who')) x.setAttribute('aria-checked', String(x === b)); return false; });
     a = { target, bet: Number(bet) };
   }
   if (S.wide) setMap(false); waiting = false; return a;
@@ -144,41 +144,45 @@ const SHOW = {
 async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e); }
 
 /* ---------- Une partie ---------- */
+// Installe une partie, neuve ou reprise, d'après un état du moteur.
+function stage(old) {
+  shown = {}; shownCrown = old ? g.s.crown : 0; current = turnOf = null; count(null, 0); S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.bot ? RACERS[p.racer].name : p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
+  S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = $('salon').hidden = true; $('game').hidden = false; $('fast').hidden = !!online; $('round').textContent = old ? `Tour ${g.s.round}/${g.s.rounds}` : ''; setMap(true); hud(null); S.speed = TEST; if (old && g.s.wait && g.s.wait.left) count(g.s.wait.id, g.s.wait.left);
+}
+// Avant une réponse : la caméra va sur le joueur, et son dé tourne si ce n'est pas moi.
+let turnOf = null;
+async function intro(w) {
+  if (turnOf !== w.id || w.t === 'roll') { turnOf = current = w.id; await S.settle(); hud(w.id); S.follow(S.pilots.get(w.id)); if (S.wide) setMap(false); pace(w.id); await S.wait(420); if (w.id !== me && w.t === 'roll') { S.dieSpin(w.id); await S.wait(480); } }
+  if (w.t === 'path' || w.t === 'buy') await S.wait(150);
+}
 async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
   g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
-  me = old ? old.me : RACERS[sel.racers].id; shown = {}; shownCrown = old ? g.s.crown : 0; seen = old && Array.isArray(old.seen) ? old.seen : []; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
-  S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
-  if (old) { $('round').textContent = `Tour ${g.s.round}/${g.s.rounds}`; await say('On reprend la partie !', 1400, true); if (g.s.wait.left) count(g.s.wait.id, g.s.wait.left); } else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
-  let turn = null;
+  me = old ? old.me : RACERS[sel.racers].id; seen = old && Array.isArray(old.seen) ? old.seen : []; online = null; stage(old);
+  if (old) await say('On reprend la partie !', 1400, true); else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
   while (!g.over) {
     const w = g.s.wait; let ev; kept = store({ me, seen, s: g.s });
-    if (w.t === 'mini') ev = await mini(w);
-    else {
-      const bot = !!g.p(w.id).bot;
-      if (turn !== w.id || w.t === 'roll') { turn = current = w.id; await S.settle(); hud(w.id); S.follow(S.pilots.get(w.id)); if (S.wide) setMap(false); pace(w.id); await S.wait(420); if (bot) { S.dieSpin(w.id); await S.wait(480); } }
-      if (w.t === 'path' || w.t === 'buy') await S.wait(150);
-      ev = g.act(w.id, bot ? g.botAct() : await human(w)); pace(w.id);
-    }
+    if (w.t === 'mini') ev = await mini(w); else { await intro(w); ev = g.act(w.id, g.p(w.id).bot ? g.botAct() : await human(w)); pace(w.id); }
     if (!ev) throw new Error('réponse refusée par le moteur'); await play(ev); await S.settle(180);
   }
-  await ending();
+  if (await ending('Rejouer', 'Menu')) start(); else menu();
 }
-async function ending() {
+async function ending(yes, no) {
   const R = g.s.result; S.speed = TEST; hud(null); setMap(true); await say('La partie est finie ! Place aux Couronnes bonus…', 2000, true);
   for (const b of R.bonus) { await say(`${TITLE_NAMES[b.title]}…`, 1300); for (const id of b.ids) who(id).crowns++; hud(); setMap(false); S.follow(S.pilots.get(b.ids[0])); say(`${b.ids.map(name).join(' et ')} : une Couronne de plus !`, 2200, true); await S.crownTo(b.ids[0]); S.world.showCrown(true); }
-  S.follow(S.pilots.get(R.winners[0])); S.burst(S.pilots.get(R.winners[0]).root.position, 60, { coins: false, ms: 2200, up: 1.4 }); await S.mood(R.winners[0], true); store(null); kept = false;
-  const v = await card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${R.winners.map(name).join(' et ')}` : R.winners[0] === me ? 'Tu as gagné !' : `${who(R.winners[0]).name} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${who(r.id).name}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">Rejouer</button><button data-v="">Menu</button></div>`);
-  if (v) start(); else menu();
+  S.follow(S.pilots.get(R.winners[0])); S.burst(S.pilots.get(R.winners[0]).root.position, 60, { coins: false, ms: 2200, up: 1.4 }); await S.mood(R.winners[0], true); if (!online) { store(null); kept = false; }
+  return card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${esc(R.winners.map(name).join(' et '))}` : R.winners[0] === me ? 'Tu as gagné !' : `${esc(who(R.winners[0]).name)} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${esc(who(r.id).name)}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">${yes}</button><button data-v="">${no}</button></div>`);
 }
 async function pause() { // l'aide ramène à la pause
-  if (!$('card').hidden) return; const s = S.speed; S.speed = 0; let v; do { v = await card(`<h3>Pause</h3>${free ? '' : kept ? '<p>Tu peux quitter : ta partie est gardée.</p>' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Continuer</button><button data-v="aide">${playing ? 'Règles' : 'Aide'}</button><button data-v="">Quitter</button></div>`); if (v === 'aide') await (playing ? card(`<h3>${playing.name}</h3><ul class="how">${playing.rules.map((r) => `<li>${r}</li>`).join('')}</ul><div class="row"><button class="big">Compris</button></div>`) : help()); } while (v === 'aide');
-  if (v) S.speed = s; else location.reload();
+  if (!$('card').hidden) return; const s = S.speed; if (!online) S.speed = 0; let v; do { v = await card(`<h3>${online ? 'Menu' : 'Pause'}</h3>${free ? '' : online ? '<p>La partie continue. Si tu quittes, un robot joue à ta place.</p>' : kept ? '<p>Tu peux quitter : ta partie est gardée.</p>' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Continuer</button><button data-v="aide">${playing ? 'Règles' : 'Aide'}</button><button data-v="">Quitter</button></div>`); if (v === 'aide') await (playing ? card(`<h3>${playing.name}</h3><ul class="how">${playing.rules.map((r) => `<li>${r}</li>`).join('')}</ul><div class="row"><button class="big">Compris</button></div>`) : help()); } while (v === 'aide');
+  if (online) { if (!v) online.quit(); } else if (v) S.speed = s; else location.reload();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && $('menu').hidden && $('app').dataset.ready && !document.querySelector('.side:not([hidden]) .big')) pause(); }); // on change d'application : pause
+document.addEventListener('visibilitychange', () => { if (document.hidden && !online && $('salon').hidden && $('menu').hidden && $('app').dataset.ready && !document.querySelector('.side:not([hidden]) .big')) pause(); }); // on change d'application : pause
 $('pause').onclick = pause;
 
 S.load(board); S.world.setCrown(board.couronnes[0]);
 Promise.all([Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
-window.ZP = { get g() { return g; }, get shown() { return shown; }, get me() { return me; }, S }; // pour les essais
+// Ferme la question posée au joueur quand le serveur a répondu pour lui.
+const unask = () => { const b = !$('roll').hidden ? $('roll') : $('arrows').firstChild || (!$('card').hidden && $('card-in').querySelector('.big')); if (b) b.click(); };
+window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, board, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais
 }

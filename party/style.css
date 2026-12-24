@@ -9,10 +9,10 @@ button{min-height:46px;padding:0 16px;border:3px solid var(--ink);border-radius:
 button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{transform:translateY(2px)}
 .big{min-height:60px;padding:0 30px;background:var(--or);font-size:25px;box-shadow:0 5px 0 var(--ink);border-radius:20px}.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 
-#menu{position:absolute;inset:0;padding:14px var(--sr) 16px var(--sl);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
+#menu,#salon{position:absolute;inset:0;padding:14px var(--sr) 16px var(--sl);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
 #menu h1{font-size:clamp(38px,13vh,64px);line-height:1;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}#menu h1 span{color:var(--or)}
-#racers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:800px}
-#racers button{padding:4px 2px 6px;display:grid;justify-items:center;font-size:15px;background:rgba(255,255,255,.9);min-width:0}#racers img{width:100%;max-width:min(84px,22vh);aspect-ratio:1;display:block}
+.racers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:800px}
+.racers button{padding:4px 2px 6px;display:grid;justify-items:center;font-size:15px;background:rgba(255,255,255,.9);min-width:0}.racers img{width:100%;max-width:min(84px,22vh);aspect-ratio:1;display:block}
 [aria-checked=true]{background:var(--or)!important;box-shadow:0 0 0 3px #fff}
 .opts{display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap}.opts h2{font-size:17px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin:0 0 4px 4px}.seg{display:flex;gap:6px}
 
@@ -65,3 +65,8 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .go2{display:flex;gap:10px}.big.alt{background:#fff}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pick button{min-height:60px;padding:0 16px;font-size:19px;background:var(--or)}
 #help{position:absolute;right:var(--sr);top:14px}.how{margin:4px 0 0;padding-left:22px;text-align:left;font-size:17px;line-height:1.35}.how .ic{display:inline-block;vertical-align:-2px}.cases{display:flex;gap:10px;justify-content:center;margin-top:10px}.cases div{display:grid;justify-items:center;flex:1;font-size:14px;line-height:1.15}.cases img{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink)}.cases span{font-weight:500}.go2 .big{padding:0 22px;font-size:23px}
 .go2 .big{white-space:nowrap}@media (max-width:760px){.go2 .big{padding:0 15px;font-size:19px}}
+#salon{justify-content:space-between}.code{display:flex;align-items:center;gap:12px;color:#fff;font:400 24px/1 "Titan One",Fredoka,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}.code b{font-size:clamp(36px,12vh,58px);font-weight:400;letter-spacing:.12em;color:var(--or);-webkit-text-stroke:8px var(--ink)}.code button{color:var(--ink);-webkit-text-stroke:0;font:600 17px Fredoka,sans-serif}
+.racers button:disabled{opacity:1;cursor:default}.racers .taken{background:#cfe6ff}.racers .free img{opacity:.6}.racers .off{opacity:.5}.racers button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#s-info{padding:3px 14px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}#salon .seg button:disabled{color:inherit;opacity:.75;cursor:default}
+#timer{position:absolute;right:calc(var(--sr) + 2px);top:72px;min-width:54px;height:46px;padding:0 10px;border-radius:14px;background:var(--ink);color:#fff;font:400 24px/46px "Titan One",Fredoka,sans-serif;text-align:center}#timer.hot{background:#e8262c}
+#card input{width:100%;height:50px;padding:0 14px;border:3px solid var(--ink);border-radius:14px;font:600 19px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}#card label{display:block;margin:10px 0 3px;text-align:left}#card .duo{display:flex;gap:8px}#card .duo input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.15em}#card .err{margin-top:6px;padding:7px 12px;border-radius:12px;background:#ffe0e0;color:#a3121a}

@@ -481,6 +481,7 @@ server.on('upgrade', (req, socket, head) => {
   const chemin = req.url.split('?')[0];
   if (chemin === '/ws') wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
   else if (chemin === '/kart/ws') kart.upgrade(req, socket, head);
+  else if (chemin === '/party/ws') party.upgrade(req, socket, head);
   else socket.destroy();
 });
 wss.on('connection', (ws) => {

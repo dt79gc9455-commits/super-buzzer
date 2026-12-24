@@ -18,13 +18,14 @@ const Net = (() => {
         s.onclose = () => { if (ws !== s) return; ws = null; clearInterval(timer); if (!closing && token) { fire('cut'); tries = 0; retry(); } };
       });
     },
+    back(c, k) { code = c; token = k; return N.connect().then(() => N.send({ t: 'back', code, token })); }, // page rouverte : reprend sa place
     leave() { closing = true; N.send({ t: 'leave' }); token = code = null; N.room = null; if (ws) ws.close(); ws = null; clearInterval(timer); }
   };
   function ping() { N.send({ t: 'ping', c: Date.now() }); }
   function retry() { if (closing || !token) return; if (++tries > 12) { token = null; N.room = null; return fire('lost'); } N.connect().then(() => N.send({ t: 'back', code, token }), () => setTimeout(retry, 1500)); }
   function receive(m) {
     if (m.t === 'pong') { const n = Date.now(), rtt = n - m.c; samples.push([rtt, m.s + rtt / 2 - n]); if (samples.length > 10) samples.shift(); offset = samples.reduce((a, b) => b[0] < a[0] ? b : a)[1]; return; }
-    if (m.t === 'you') { N.pid = m.pid; token = m.token; code = m.code; tries = 0; return; }
+    if (m.t === 'you') { N.pid = m.pid; token = m.token; code = m.code; tries = 0; fire('you', m); return; }
     if (m.t === 'room') N.room = m;
     if (m.t === 'lost') { token = null; N.room = null; }
     fire(m.t, m);

@@ -16,11 +16,22 @@
   <section id="menu" aria-label="Menu" hidden>
     <button id="help">Aide</button>
     <h1>Zinzin <span>Party</span></h1>
-    <div id="racers" role="radiogroup" aria-label="Pilote"></div>
+    <div id="racers" class="racers" role="radiogroup" aria-label="Pilote"></div>
     <div class="opts">
       <div><h2 id="h-rounds">Durée</h2><div class="seg" id="rounds" role="radiogroup" aria-labelledby="h-rounds"></div></div>
       <div><h2 id="h-level">Robots</h2><div class="seg" id="level" role="radiogroup" aria-labelledby="h-level"></div></div>
-      <div class="go2"><button id="resume" class="big" hidden>Reprendre</button><button id="play" class="big">Jouer</button><button id="minis" class="big alt">Mini-jeux</button></div>
+      <div class="go2"><button id="resume" class="big" hidden>Reprendre</button><button id="play" class="big">Jouer</button><button id="minis" class="big alt">Mini-jeux</button><button id="online" class="big alt">En ligne</button></div>
+    </div>
+  </section>
+
+  <section id="salon" aria-label="Salon en ligne" hidden>
+    <div class="code"><span>Code</span><b id="s-code"></b><button id="s-share">Inviter</button></div>
+    <div id="s-racers" class="racers" role="radiogroup" aria-label="Pilote"></div>
+    <p id="s-info" role="status"></p>
+    <div class="opts">
+      <div><h2 id="h-srounds">Durée</h2><div class="seg" id="s-rounds" role="radiogroup" aria-labelledby="h-srounds"></div></div>
+      <div><h2 id="h-slevel">Robots</h2><div class="seg" id="s-level" role="radiogroup" aria-labelledby="h-slevel"></div></div>
+      <div class="go2"><button id="s-go" class="big">Lancer la partie</button><button id="s-quit" class="big alt">Quitter</button></div>
     </div>
   </section>
 
@@ -29,6 +40,7 @@
     <div id="float" aria-hidden="true"></div>
     <div id="left" hidden></div>
     <div id="banner" role="status"></div>
+    <div id="timer" role="timer" hidden></div>
     <div id="arrows"></div>
     <div id="tools"><button id="map" aria-pressed="false">Voir l'île</button><button id="fast" aria-pressed="false">Accélérer</button></div>
     <button id="roll" class="big" hidden>Stop !</button>
@@ -50,6 +62,8 @@
 <script src="minis/dalles.js"></script>
 <script src="minis/barre.js"></script>
 <script src="js/minis.js"></script>
+<script src="../kart/js/net.js"></script>
 <script src="js/main.js"></script>
+<script src="js/salon.js"></script>
 </body>
 </html>

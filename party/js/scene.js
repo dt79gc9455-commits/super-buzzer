@@ -16,8 +16,9 @@ const Scene = (() => {
 
   /* ---------- Caméra : suit un point, ou montre toute l'île ---------- */
   const WIDE = { x: 0, z: 1.1 }, goal = { x: 0, z: 1.1, d: 0 }, now = { x: 0, z: 1.1, d: 0 }; let wide = true;
+  let upright = false; // vrai pendant qu'on écrit au clavier : la page reste droite, et le clavier ne la fait pas pivoter
   function resize() {
-    turned = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
+    turned = !upright && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
     W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     const t = Math.tan(cam.fov * Math.PI / 360); fit = Math.max(24.5 / (t * cam.aspect) + 6, 17 / t); if (!now.d) now.d = goal.d = fit;
   }
@@ -126,7 +127,7 @@ const Scene = (() => {
   }
 
   const S = {
-    speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
     load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
     clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },

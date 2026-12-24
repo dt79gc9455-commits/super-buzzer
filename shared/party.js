@@ -131,7 +131,7 @@
       return this.s.players.slice().sort(cmp).map((p) => ({ id: p.id, place: 1 + this.s.players.filter((q) => cmp(q, p) < 0).length, crowns: p.crowns, coins: p.coins }));
     }
     // Ce que les joueurs ont le droit de voir : tout, sauf le hasard à venir.
-    view() { const s = JSON.parse(JSON.stringify(this.s)); delete s.rng; return s; }
+    view() { const s = JSON.parse(JSON.stringify(this.s)); delete s.rng; delete s.bag; return s; }
 
     /* ---------- Réponses ----------
        Selon this.s.wait.t :
