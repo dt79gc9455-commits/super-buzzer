@@ -43,5 +43,5 @@ if (require.main === module) {
     const e = serie({ n, rounds, levels: [S, S, S, S] }), z = serie({ n, rounds, levels: [Z, T, T, T] }), zp = serie({ n, rounds, levels: [Z, T, T, T], skills: [S, S, S, S] }), zs = serie({ n, rounds, levels: [Z, S, S, S] });
     t[rounds + ' tours'] = { 'Couronnes achetées': d(e.buy), 'avec bonus': d(e.crowns), 'écart Couronnes': d(e.gapC), 'écart pièces': d(e.gapP), 'pièces à la fin': d(e.coins), 'dernier à mi-partie gagne': pc(e.last), 'à égalité': pc(e.tie), 'selon l\'ordre': e.seats.map(pc).join(' '), 'Zinzin / 3 Tranquille': pc(z.wins[0]), 'dont plateau seul': pc(zp.wins[0]), 'Zinzin / 3 Sport': pc(zs.wins[0]) };
   }
-  for (const k of Object.keys(t['6 tours'])) console.log(k.padEnd(28), ...Object.values(t).map((x) => String(x[k]).padStart(18)));
+  for (const k of Object.keys(t[E.CFG.rounds[0] + ' tours'])) console.log(k.padEnd(28), ...Object.values(t).map((x) => String(x[k]).padStart(18)));
 }

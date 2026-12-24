@@ -10,7 +10,7 @@
   'use strict';
 
   const CFG = {
-    rounds: [6, 10, 15], players: 4,
+    rounds: [8, 12, 15], players: 4,
     startCoins: 10, crownPrice: 20, crownMinDistance: 8, dice: 10,
     blue: 3, red: 3, surprise: 5, finalRounds: 3, finalFactor: 2,
     bets: [5, 10], poorDuel: 3, bonusCrowns: 2,
@@ -89,7 +89,7 @@
       if (opts.state) { this.s = JSON.parse(JSON.stringify(opts.state)); return; }
       const P = opts.players || [];
       if (P.length !== CFG.players || new Set(P.map((p) => p.id)).size !== P.length) throw new Error('Une partie se joue à 4, avec 4 joueurs différents');
-      if (!CFG.rounds.includes(opts.rounds)) throw new Error('Une partie dure 6, 10 ou 15 tours');
+      if (!CFG.rounds.includes(opts.rounds)) throw new Error('Une partie dure 8, 12 ou 15 tours');
       if (P.some((p) => p.bot && !LEVELS.includes(p.bot))) throw new Error('Niveau de robot inconnu');
       const minis = opts.minis || MINIS.map((m) => m.id);
       if (!minis.length || !minis.every((id) => MINIS.some((m) => m.id === id))) throw new Error('Liste de mini-jeux incorrecte');

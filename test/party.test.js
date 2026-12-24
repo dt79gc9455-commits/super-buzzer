@@ -2,7 +2,7 @@
 /* Règles de Zinzin Party : node test/party.test.js */
 const assert = require('assert'), E = require('../shared/party'), { jouer, serie } = require('./party-simu'), { BOARDS } = require('../party/js/boards'), board = require('./party-plateau'); // petit plateau fixe pour les règles, vrais plateaux pour le reste
 const ok = (m) => console.log('✔ ' + m), copie = (x) => JSON.parse(JSON.stringify(x));
-const partie = (o) => new E.Party({ board, rounds: 6, seed: 7, players: ['a', 'b', 'c', 'd'].map((id) => ({ id })), ...o });
+const partie = (o) => new E.Party({ board, rounds: 8, seed: 7, players: ['a', 'b', 'c', 'd'].map((id) => ({ id })), ...o });
 // Place le joueur dont c'est le tour à « left » pas de l'arrêt, puis le fait avancer.
 const avance = (g, pos, left, avant) => { const p = g.p(g.s.wait.id), ev = []; g.s.crown = 35; Object.assign(p, { pos, coins: 10 }); if (avant) avant(p); g.s.move = { left, jumped: false }; g.walk(p, ev); return { p, ev }; };
 
@@ -23,7 +23,7 @@ for (const b of BOARDS) { // Vrais plateaux
 }
 { // La page sait montrer tout ce que le moteur raconte
   const fs = require('fs'), path = require('path'), main = fs.readFileSync(path.join(__dirname, '../party/js/main.js'), 'utf8'), shown = main.slice(main.indexOf('const SHOW'), main.indexOf('async function play')), seen = new Set(), add = (l) => l.forEach((e) => seen.add(e.t));
-  for (let seed = 1; seed <= 40; seed++) { const g = new E.Party({ board: BOARDS[0], rounds: 10, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
+  for (let seed = 1; seed <= 40; seed++) { const g = new E.Party({ board: BOARDS[0], rounds: 12, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
   const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
   assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
 }
@@ -60,9 +60,9 @@ for (const b of BOARDS) { // Vrais plateaux
 { // Tirage des mini-jeux : jamais deux fois de suite, duels compris, et tous sortis en 4 tours
   const { Party } = require('../shared/party'), { BOARDS } = require('../party/js/boards'), minis = ['mangues', 'pile-dix', 'dalles', 'barre']; let n = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    let g = new Party({ board: BOARDS[0], rounds: 6, seed, minis, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, racer: i, bot: 'sport' }))}), last = null; const seen = [];
+    let g = new Party({ board: BOARDS[0], rounds: 8, seed, minis, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, racer: i, bot: 'sport' }))}), last = null; const seen = [];
     while (!g.over) { const w = g.s.wait; if (w.t === 'mini') { assert.notEqual(w.game, last); if (!w.duel) seen.push(w.game); last = w.game; n++; g.miniResult({ scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) }); } else g.act(w.id, g.botAct()); g = new Party({ board: BOARDS[0], state: JSON.parse(JSON.stringify(g.s)) }); } // sauvegardée et relue à chaque attente
-    assert.equal(new Set(seen.slice(0, 4)).size, 4, 'graine ' + seed + ' ' + seen); assert.equal(seen.length, 6);
+    assert.equal(new Set(seen.slice(0, 4)).size, 4, 'graine ' + seed + ' ' + seen); assert.equal(seen.length, 8);
   }
   ok(`tirage des mini-jeux : jamais deux fois de suite, les quatre sortent en 4 tours (${n} tirages)`);
 }
@@ -92,7 +92,7 @@ for (const b of BOARDS) { // Vrais plateaux
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
   r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);
-  let g = partie(); g.s.round = 4; r = avance(g, 0, 1); assert.equal(r.p.coins, 16); g = partie(); g.s.round = 3; assert.equal(avance(g, 0, 1).p.coins, 13);
+  let g = partie(); g.s.round = 6; r = avance(g, 0, 1); assert.equal(r.p.coins, 16); g = partie(); g.s.round = 5; assert.equal(avance(g, 0, 1).p.coins, 13);
   r = avance(partie(), 7, 1); assert.equal(r.p.pos, 13); assert.equal(r.p.coins, 7); assert.equal(r.p.steps, 1);
   ok('cases : bleue, rouge sans passer sous 0, tremplin, valeurs doublées aux 3 derniers tours');
 }
@@ -122,7 +122,7 @@ for (const b of BOARDS) { // Vrais plateaux
   assert(!('rng' in partie().view())); ok('classement : Couronnes, pièces, mini-jeux, puis victoire partagée ; le hasard à venir reste secret');
 }
 { // Même graine = même partie, même après une sauvegarde
-  const levels = ['zinzin', 'sport', 'tranquille', 'sport'], fin = (seed) => JSON.stringify(jouer({ rounds: 10, levels, seed }).g.s); assert.equal(fin(42), fin(42)); assert.notEqual(fin(42), fin(43));
+  const levels = ['zinzin', 'sport', 'tranquille', 'sport'], fin = (seed) => JSON.stringify(jouer({ rounds: 12, levels, seed }).g.s); assert.equal(fin(42), fin(42)); assert.notEqual(fin(42), fin(43));
   const finir = (g, sauve) => { let i = 0; while (!g.over) { const w = g.s.wait; if (w.t === 'mini') g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, k) => [id, (i * 7 + k * 3) % 5])) } : { winner: i % 2 }); else g.act(w.id, g.auto()); if (sauve && ++i % 5 === 0) g = new E.Party({ board, state: copie(g.s) }); else if (!sauve) i++; } return JSON.stringify(g.s); };
   assert.equal(finir(partie(), false), finir(partie(), true)); ok('même graine, même partie, même en sauvegardant et en reprenant ; un joueur absent ne bloque rien');
 }
@@ -140,7 +140,7 @@ for (const rounds of E.CFG.rounds) {
   ok(`1 000 parties de ${rounds} tours : toutes finies, un vainqueur, une Couronne à vendre, jamais de pièces négatives`);
 }
 { // Le niveau des robots compte, l'ordre de jeu non
-  const T = 'tranquille', r = serie({ n: 2000, rounds: 10, levels: ['zinzin', T, T, T] }), s = serie({ n: 2000, rounds: 10, levels: ['sport', 'sport', 'sport', 'sport'] });
+  const T = 'tranquille', r = serie({ n: 2000, rounds: 12, levels: ['zinzin', T, T, T] }), s = serie({ n: 2000, rounds: 12, levels: ['sport', 'sport', 'sport', 'sport'] });
   assert(r.wins[0] > .4 && r.wins[0] < .85); assert(s.seats.every((x) => x > .2 && x < .3)); ok(`un robot Zinzin bat 3 robots Tranquille dans ${Math.round(r.wins[0] * 100)} % des parties ; jouer en premier n'avantage pas`);
 }
 (async () => { // Adresses du serveur

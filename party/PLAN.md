@@ -22,7 +22,7 @@ Les chiffres sont un point de départ. L'étape 3 les vérifie avec des milliers
 |---|---|
 | Joueurs | 4, chacun sur son téléphone, pilotes tous différents |
 | Places vides | robots, niveau Tranquille, Sport ou Zinzin |
-| Durée | 6, 10 ou 15 tours (10 par défaut) |
+| Durée | 8, 12 ou 15 tours (8 par défaut) : environ 11, 16 et 20 minutes |
 | Départ | 10 pièces, 0 Couronne, 0 objet, tous sur la case Départ |
 | Ordre de jeu | chacun lance un dé au début ; égalité : on relance. L'ordre reste le même toute la partie |
 
@@ -77,7 +77,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Les équipes sont tirées au hasard. À 1 contre 3, le joueur seul est celui qui l'a été le moins souvent, au hasard en cas d'égalité.
 - Duels : Pile Dix, Suis le Tambour ou Quiz Éclair.
 - Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris. Si le seul jeu de duel disponible vient de sortir, le duel se joue sur un autre mini-jeu « chacun pour soi », à deux.
-- Mesuré sur 3 parties réelles de 6 tours : environ 8 minutes, dont 55 % de mini-jeux ; les 3 robots prennent 12 s par tour, et l'attente la plus longue est de 15 à 22 s.
+- Mesuré sur 3 parties réelles de 6 tours : environ 8 minutes (jugé trop court, d'où 8 tours au minimum), dont 55 % de mini-jeux ; les 3 robots prennent 12 s par tour, et l'attente la plus longue est de 15 à 22 s.
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
 
 ### Règles communes
@@ -282,6 +282,8 @@ Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three
 ## 11. Résultats des parties simulées (étape 3)
 
 `node test/party-simu.js 3000` refait ces mesures sur l'Île Mangue, avec le dé de 1 à 10 ; le tableau ci-dessous vient d'un plateau d'essai de 36 cases et l'Île Mangue donne presque les mêmes chiffres. Plateau d'essai, 4 robots Sport sauf mention contraire. Les mini-jeux n'existent pas encore : leur résultat est tiré au sort selon une adresse supposée par niveau, donc à remesurer à l'étape 5.
+
+Durées retenues ensuite, sur l'Île Mangue : 3,5 / 6,2 / 8,3 Couronnes achetées en 8 / 12 / 15 tours.
 
 | | 6 tours | 10 tours | 15 tours |
 |---|---|---|---|
