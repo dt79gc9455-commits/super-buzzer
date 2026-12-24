@@ -64,7 +64,7 @@ const Minis = (() => {
       if (!skipRules) {
         $('.side').innerHTML = `<div class="paper"><h3>${game.name}</h3><ul>${game.rules.map((r) => `<li>${r}</li>`).join('')}</ul><p class="keys">${game.stick ? 'Pouce gauche : courir. ' : ''}Bouton : ${game.verb || game.button.toLowerCase()}.${matchMedia('(pointer: fine)').matches ? ` Clavier : ${game.stick ? 'flèches et ' : ''}Espace.` : ''}</p><div class="row"><button class="big" data-v="jeu">Jouer</button><button data-v="essai">Essayer</button></div></div>`; $('.side .big').focus({ preventScroll: true });
         if (await click($('.side')) === 'essai') { build(botsFor(), seed + 1); setPhase('essai'); word('Essai libre', 1200); await click($('.go').parentNode.querySelector('.go')); }
-      }
+      } else await word(game.name, 1300); // règles déjà lues : juste le nom
       build(botsFor(), seed); setPhase('compte'); if (document.activeElement) document.activeElement.blur(); for (const n of ['3', '2', '1']) await word(n, 720); setPhase('jeu'); word('Partez !', 700); await new Promise((ok) => { done = ok; });
       const result = sim.result(), coins = gain ? gain(result) : ZPEngine.gains({ kind: 'solo', teams: ids.map((id) => [id]) }, result), rank = (id) => 1 + ids.filter((x) => coins[x] > coins[id]).length, best = ids.filter((id) => rank(id) === 1); setPhase('fin');
       word('Terminé !', 1500); const y = best.map((id) => st.pilots[id]), base = y.map((k) => k.root.position.y); y.forEach((k) => S.burst(k.root.position, 24, { coins: false, ms: 1500 })); await S.tween(1700, (k) => { y.forEach((p, i) => { p.root.position.y = base[i] + Math.abs(Math.sin(k * Math.PI * 4)) * .8; p.root.rotation.y *= .9; }); });

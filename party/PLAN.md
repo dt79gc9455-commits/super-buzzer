@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Prochaine étape : les avis des amis (C11).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -279,6 +279,8 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 
 Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three.js, sols et ciels.
 
+- Rythme : les robots jouent 2,3 fois plus vite que le joueur ; dans une partie, les règles d'un mini-jeu ne s'affichent que la première fois (toujours lisibles dans la pause).
+
 ## 11. Résultats des parties simulées (étape 3)
 
 `node test/party-simu.js 3000` refait ces mesures sur l'Île Mangue, avec le dé de 1 à 10 ; le tableau ci-dessous vient d'un plateau d'essai de 36 cases et l'Île Mangue donne presque les mêmes chiffres. Plateau d'essai, 4 robots Sport sauf mention contraire. Les mini-jeux n'existent pas encore : leur résultat est tiré au sort selon une adresse supposée par niveau, donc à remesurer à l'étape 5.
@@ -304,7 +306,7 @@ Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier 
 - [x] 2. Fixer les règles (C1, C2)
 - [x] 3. Moteur des règles (C3)
 - [x] 4. Premier plateau, Île Mangue (C4, C5)
-- [ ] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
+- [x] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
 - [ ] 6. Tester avec des amis (C11)
 - [ ] 7. Jeu en ligne (C12 à C14)
 - [ ] 8. Huit autres mini-jeux (C15 à C22)

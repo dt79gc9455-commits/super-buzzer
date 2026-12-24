@@ -17,7 +17,7 @@ function radio(id, list) {
 }
 // Partie en cours, gardée sur l'appareil à chaque fois que le moteur attend une réponse. Une sauvegarde illisible est ignorée.
 const GAME = 'zinzin-party-jeu', store = (v) => { try { if (v) localStorage.setItem(GAME, JSON.stringify(v)); else localStorage.removeItem(GAME); return true; } catch (e) { return false; } };
-let kept = false; // la partie affichée est bien enregistrée
+let kept = false, seen = [], playing = null; // kept : la partie affichée est bien enregistrée ; seen : mini-jeux dont les règles ont été lues ; playing : mini-jeu en cours
 function stored() {
   try {
     const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (!s || s.v !== 1 || s.board !== board.id || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
@@ -37,9 +37,9 @@ $('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); 
 $('play').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) start(); };
 $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
   const id = await card(`<h3>Choisis un mini-jeu</h3><div class="pick">${Minis.list.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div><div class="row"><button data-v="">Retour</button></div>`); if (!id) return;
-  const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; S.speed = TEST; let skipRules = false, again;
+  const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; playing = ZPMinis[id]; S.speed = TEST; let skipRules = false, again;
   do { again = (await Minis.run({ game: ZPMinis[id], me: RACERS[sel.racers].id, faces, seed: Math.floor(Math.random() * 1e9), players: list.map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? LEVELS[sel.level] : null })), onPause: pause, skipRules, free })).again; skipRules = true; } while (again);
-  free = false; menu();
+  free = false; playing = null; menu();
 };
 
 /* ---------- Tableau de bord : il suit les événements, pas l'état du moteur, qui a déjà tout calculé ---------- */
@@ -62,7 +62,7 @@ const count = (id, n) => { steps = n ? { id, n } : null; $('left').hidden = !n; 
 
 /* Vitesse : les robots vont plus vite que toi, et le bouton accélère tout ce qui n'est pas ton tour. */
 const TEST = Number(params.get('vitesse')) || 1; // pour les essais automatiques
-const pace = (id) => { S.speed = TEST * (id === me ? 1 : fast ? 4 : 1.5); };
+const pace = (id) => { S.speed = TEST * (id === me ? 1 : fast ? 4 : 2.3); };
 $('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); if (g && g.s.wait && !waiting) pace(current); };
 const setMap = (v) => { S.setWide(v); $('map').setAttribute('aria-pressed', String(v)); $('map').textContent = v ? 'Revenir' : 'Voir l\'île'; };
 $('map').onclick = () => setMap(!S.wide);
@@ -112,8 +112,8 @@ async function mini(w) {
   if (game && !w.teams.flat().includes(me)) { const ids = w.teams.flat(), sim = new game.Sim({ ids, seed, bots: Object.fromEntries(ids.map((id) => [id, g.p(id).bot])) }); while (!sim.over) sim.step(1 / 60); await say(`Ils jouent à ${game.name}…`, 1300); return g.miniResult(sim.result()); }
   if (game) {
     waiting = true; hush(); setMap(true); $('game').hidden = true; S.speed = TEST; const ids = w.teams.flat();
-    const result = await Minis.run({ game, me, faces, seed, gain: (r) => (w.duel ? duelGain(w, r) : ZPEngine.gains(w, r)), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
-    $('game').hidden = false; setMap(false); waiting = false; return g.miniResult(result);
+    playing = game; const result = await Minis.run({ game, me, faces, seed, skipRules: seen.includes(game.id), gain: (r) => (w.duel ? duelGain(w, r) : ZPEngine.gains(w, r)), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
+    playing = null; if (!seen.includes(game.id)) seen.push(game.id); $('game').hidden = false; setMap(false); waiting = false; return g.miniResult(result);
   }
   const m = MINIS.find((x) => x.id === w.game), ids = w.teams.flat(), result = w.kind === 'solo' ? { scores: Object.fromEntries(ids.map((id) => [id, Math.random()])) } : { winner: Math.random() < .5 ? 0 : 1 }, gain = ZPEngine.gains(w, result); waiting = true;
   if (w.duel) await say(`${m.name} : le duel est tiré au sort pour l'instant`, 1500);
@@ -147,12 +147,12 @@ async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e);
 async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
   g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
-  me = old ? old.me : RACERS[sel.racers].id; shown = {}; shownCrown = old ? g.s.crown : 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
+  me = old ? old.me : RACERS[sel.racers].id; shown = {}; shownCrown = old ? g.s.crown : 0; seen = old && Array.isArray(old.seen) ? old.seen : []; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
   S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
-  if (old) { $('round').textContent = `Tour ${g.s.round}/${g.s.rounds}`; await say('On reprend la partie !', 1400, true); if (g.s.wait.left) count(g.s.wait.id, g.s.wait.left); } else { kept = store({ me, s: g.s }); await play(g.opening); }
+  if (old) { $('round').textContent = `Tour ${g.s.round}/${g.s.rounds}`; await say('On reprend la partie !', 1400, true); if (g.s.wait.left) count(g.s.wait.id, g.s.wait.left); } else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
   let turn = null;
   while (!g.over) {
-    const w = g.s.wait; let ev; kept = store({ me, s: g.s });
+    const w = g.s.wait; let ev; kept = store({ me, seen, s: g.s });
     if (w.t === 'mini') ev = await mini(w);
     else {
       const bot = !!g.p(w.id).bot;
@@ -172,7 +172,7 @@ async function ending() {
   if (v) start(); else menu();
 }
 async function pause() { // l'aide ramène à la pause
-  if (!$('card').hidden) return; const s = S.speed; S.speed = 0; let v; do { v = await card(`<h3>Pause</h3>${free ? '' : kept ? '<p>Tu peux quitter : ta partie est gardée.</p>' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Continuer</button><button data-v="aide">Aide</button><button data-v="">Quitter</button></div>`); if (v === 'aide') await help(); } while (v === 'aide');
+  if (!$('card').hidden) return; const s = S.speed; S.speed = 0; let v; do { v = await card(`<h3>Pause</h3>${free ? '' : kept ? '<p>Tu peux quitter : ta partie est gardée.</p>' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Continuer</button><button data-v="aide">${playing ? 'Règles' : 'Aide'}</button><button data-v="">Quitter</button></div>`); if (v === 'aide') await (playing ? card(`<h3>${playing.name}</h3><ul class="how">${playing.rules.map((r) => `<li>${r}</li>`).join('')}</ul><div class="row"><button class="big">Compris</button></div>`) : help()); } while (v === 'aide');
   if (v) S.speed = s; else location.reload();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && $('menu').hidden && $('app').dataset.ready && !document.querySelector('.side:not([hidden]) .big')) pause(); }); // on change d'application : pause
