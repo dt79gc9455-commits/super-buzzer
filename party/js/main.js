@@ -5,7 +5,7 @@
 const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, board = ZPBoards.BOARDS[0], S = Scene, params = new URLSearchParams(location.search);
 const LEVEL_NAMES = ['Tranquille', 'Sport', 'Zinzin'], TITLE_NAMES = { minijeux: 'Roi des mini-jeux', marcheur: 'Grand marcheur', depensier: 'Dépensier', malchanceux: 'Malchanceux' };
 const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#c98500" stroke-width="2"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16.5 1.6 6l4.9 4L10 3l3.500 7 4.900-4-.9 10.500z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></svg>';
-let faces = [], g = null, me = null, shown = {}, fast = false;
+let faces = [], g = null, me = null, shown = {}, fast = false, free = false;
 
 /* ---------- Réglages mémorisés et menu ---------- */
 const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-party')) || {}; } catch (e) { return {}; } })(), pickN = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
@@ -20,6 +20,12 @@ function menu() {
   radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
 }
 $('play').onclick = () => start();
+$('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
+  const id = await card(`<h3>Choisis un mini-jeu</h3><div class="pick">${Minis.list.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div><div class="row"><button data-v="">Retour</button></div>`); if (!id) return;
+  const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; S.speed = TEST; let skipRules = false, again;
+  do { again = (await Minis.run({ game: ZPMinis[id], me: RACERS[sel.racers].id, faces, seed: Math.floor(Math.random() * 1e9), players: list.map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? LEVELS[sel.level] : null })), onPause: pause, skipRules, free })).again; skipRules = true; } while (again);
+  free = false; menu();
+};
 
 /* ---------- Tableau de bord : il suit les événements, pas l'état du moteur, qui a déjà tout calculé ---------- */
 const who = (id) => shown[id], name = (id) => (id === me ? 'Toi' : who(id).name);
@@ -149,7 +155,7 @@ async function ending() {
   const v = await card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${R.winners.map(name).join(' et ')}` : R.winners[0] === me ? 'Tu as gagné !' : `${who(R.winners[0]).name} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${who(r.id).name}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">Rejouer</button><button data-v="">Menu</button></div>`);
   if (v) start(); else menu();
 }
-async function pause() { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card('<h3>Pause</h3><p>Si tu quittes, la partie est perdue.</p><div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>'); if (v) S.speed = s; else location.reload(); }
+async function pause() { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card(`<h3>Pause</h3>${free ? '' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>`); if (v) S.speed = s; else location.reload(); }
 $('pause').onclick = pause;
 
 S.load(board); S.world.setCrown(board.couronnes[0]);
