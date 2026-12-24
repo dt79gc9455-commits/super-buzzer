@@ -5,7 +5,7 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/engine.test.js && node test/kart.test.js && node test/party.test.js && node test/party-salons.test.js && node test/party-minis.test.js && node test/party-son.test.js",
+    "test": "node test/engine.test.js && node test/kart.test.js && node test/party.test.js && node test/party-salons.test.js && node test/party-minis.test.js && node test/party-son.test.js && node test/aventure.test.js",
     "start:kart": "node server/kart.js",
     "import": "node scripts/import-csv.js",
     "build:demo": "node scripts/build-demo.js"

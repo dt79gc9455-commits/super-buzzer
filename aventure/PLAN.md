@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Rien n'est programmé. Prochaine étape : le mouvement de Rouki (C3).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki programmé et testé, sans image (C3). Prochaine étape : l'image et les commandes (C4), puis régler les sauts au toucher.**
 
 Le genre est celui de New Super Mario Bros. : courir, sauter, explorer. Tout le reste est original : aucun personnage, ennemi, objet, niveau, son ou décor repris d'un jeu existant.
 
@@ -50,7 +50,7 @@ Le détail des 24 niveaux est au chapitre 11.
 
 ## 3. Le mouvement
 
-1 case = 1 mètre. Le calcul avance par pas fixes de 1/60 de seconde, indépendants de l'affichage. Tous ces chiffres seront réunis en haut de `shared/aventure.js`.
+1 case = 1 mètre. Le calcul avance par pas fixes de 1/60 de seconde, indépendants de l'affichage. Tous ces chiffres sont réunis en haut de `shared/aventure.js` (`CFG`).
 
 | Réglage | Valeur |
 |---|---|
@@ -67,7 +67,17 @@ Le détail des 24 niveaux est au chapitre 11.
 | Vrille | une par saut, 0,3 s de chute très lente |
 | Baissé | 0,9 case de haut, sans avancer, sauf en glissant sur une pente ou dans un wagon |
 
-Résultat calculé avec ces chiffres : environ 4 cases de haut en appuyant longtemps, 1,4 en appuyant à peine, 6,4 cases de long en pleine course et 8,4 avec la vrille.
+Mesuré par les tests : 4 cases de haut en appuyant longtemps, 1,7 en appuyant à peine, 6,5 cases de long en pleine course et 8,7 avec la vrille.
+
+Précisions décidées en programmant :
+
+- On ne peut pas sauter deux fois de suite sur le même mur : un mur seul ne se grimpe pas, deux murs face à face oui.
+- Si le sol est tout proche, un appui sur Saut est gardé pour l'atterrissage et ne lance pas la vrille.
+- Le coin d'un bloc décale Rouki de 0,3 case au plus.
+- Après un trou, Rouki ne bouge pas pendant 0,5 s, pour ne pas retomber avec le joystick poussé.
+- Une plateforme mobile n'écrase jamais Rouki : sous un plafond, il passe à travers.
+- Baissé sur une pente, il glisse jusqu'à 11 cases/s ; sous un plafond bas, il avance à 3 cases/s.
+- Déjà prêts pour les mondes suivants : glace, tapis roulant, caramel, pesanteur faible et tête en bas. La nage viendra avec le niveau 1-2 (C13), la corde avec le 1-3.
 
 Règles pour construire les niveaux, afin de garder de la marge :
 
@@ -144,7 +154,7 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - JavaScript simple et Three.js, sans compilation, comme `kart/` et `party/`.
 - `shared/aventure.js` contient toutes les règles, sans aucun affichage : le navigateur et les tests utilisent le même fichier.
 - Tout le solo marche sans serveur : ce ne sont que des fichiers.
-- Un niveau est un fichier où un caractère représente une case. Un robot de test, avec le vrai mouvement, prouve que chaque niveau peut être fini avec ses 3 Clochettes.
+- Un niveau est un fichier où un caractère représente une case ; les sols sont déjà définis dans `TILES` (`shared/aventure.js`). Un robot de test, avec le vrai mouvement, prouve que chaque niveau peut être fini avec ses 3 Clochettes.
 - Le quiz, le kart et Zinzin Party doivent continuer à marcher : `npm test` avant chaque fusion.
 - Pas de lien vers Zinzin Aventure dans les autres jeux avant le lancement (étape 16).
 - Buts : premier chargement sous 5 Mo, image fluide sur un téléphone moyen.
@@ -294,7 +304,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 
 - [ ] 1. Finir Zinzin Party (amis, remise des Couronnes, lancement) : ne bloque pas la suite
 - [x] 2. Fixer les règles (C1, C2)
-- [ ] 3. Rouki court et saute (C3, C4)
+- [ ] 3. Rouki court et saute : C3 fait, C4 à faire
 - [ ] 4. Le premier niveau (C5 à C7)
 - [ ] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
