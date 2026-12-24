@@ -26,7 +26,6 @@
     crawl: 3, sled: 11, sledAccel: 26,           // baissé : sous un plafond bas ; en glissant sur une pente
     rush: 21.5, rushTime: 14 / 60, rushRest: 1,  // Piment : ruée de 5 cases, puis recharge
     climb: 4.5, ceil: 5, grab: 5, unstick: .14,  // Miel : vitesse sur un mur, au plafond ; on s'accroche quand on ne monte plus trop vite ; temps à tirer du côté opposé pour lâcher
-    bubble: 2, rise: 2.4, drift: 5, dip: -1.6, lift: 3.2, pop: 13, bubbleRest: .4, // Bulle : durée, vitesse vers le haut, sur le côté, en tirant vers le bas, vers le haut ; petit saut en l'éclatant
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
 
@@ -38,7 +37,6 @@
     '%': { solid: true, speed: .45, jump: .75 }, // caramel : on colle
     'X': { solid: true, crate: true },           // caisse de fruits
     'T': { solid: true, drum: true },            // tambour à ressort
-    'H': { solid: true, door: 'i' }, 'J': { solid: true, door: 'j' }, // portes, ouvertes par le bouton i ou j
     '-': { over: true },                         // plateforme traversable par le dessous
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
     '(': { h: [0, .5] }, ')': { h: [.5, 1] }, '[': { h: [1, .5] }, ']': { h: [.5, 0] }, // pentes douces, par deux
@@ -47,8 +45,7 @@
 
   /* rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes. */
   class World {
-    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3 }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
-      this.sea = eau;
+    constructor({ rows, movers = [] }) {
       this.h = rows.length; this.w = Math.max(...rows.map((r) => r.length)); this.rows = rows; this.tick = 0;
       this.movers = movers.map((m) => ({ thick: .4, time: 4, ...m })); this.place();
     }
@@ -65,23 +62,23 @@
 
   /* Un personnage. commandes : { x: -1 à 1, up, down, jump, power }, où jump, down et power disent si le bouton est tenu ; up ne sert qu'à grimper.
      power (le champ) : le pouvoir porté, donné par la partie. Piment et Miel changent le mouvement.
-     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache' | 'bulle' | 'eclate', ... } */
+     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache', ... } */
   class Player {
     constructor({ x, y, g = 1 }) {
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
         coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
-        power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false }); // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
+        power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0 }); // rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
     at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); return t && t.h && this.flip ? TILES['#'] : t; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
-    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.door; } // un sol qui sera encore là plus tard
+    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum; } // un sol qui sera encore là plus tard
     under(W, kind) { const cy = Math.round(this.y) - 1; return [...new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])].filter((cx) => (this.at(W, cx, cy) || {})[kind]).map((cx) => [cx, this.flip ? W.h - 1 - cy : cy]); }
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
-      return this.bubble > 0 ? 'bulle' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
+      return this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
     }
 
     step(W, inp = {}) {
@@ -89,11 +86,6 @@
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
       for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot']) this[k] = Math.max(0, this[k] - DT);
       if (this.cling) { if (this.power !== 'miel') this.cling = 0; else { this.stick(W, inp, press, duck, ev); turn(); return ev; } }
-      if (this.ground) this.aired = false;
-      if (this.bubble > 0) { this.fly(W, inp, press, fire, ev); turn(); return ev; }
-      if (fire && this.power === 'bulle' && !this.hot && !this.still && (!this.aired || (W.sea !== null && !this.flip && this.y < W.sea + 1.2)) && this.free(W, this.x, this.y, C.height)) { // Bulle : une fois par saut, et toujours au ras de l'eau
-        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.wet = this.dive = this.spun = this.rising = false; this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
-      }
       if (fire && this.power === 'piment' && !this.rush && !this.hot && !this.still) { // Piment : la ruée, tout droit
         this.rush = C.rushTime; if (Math.abs(inp.x || 0) >= C.tilt) this.dir = sign(inp.x); this.dive = this.rising = false; this.spin = this.lock = 0; ev.push({ t: 'ruee', dir: this.dir });
       }
@@ -181,27 +173,14 @@
       if (X === -d) { const cy = Math.floor(this.y + this.h + .4); if (this.solid(W, Math.floor(this.x), cy) && this.free(W, this.x, cy - this.h, this.h)) { this.y = cy - this.h; this.grip(2, ev); this.vx = X * C.ceil / 2; this.dir = X; return; } this.loose += DT; if (this.loose > C.unstick) { this.vx = X * C.walk; this.drop(0, ev); return; } } else this.loose = 0;
       if (v > 0 && lid) v = 0; if (v < 0 && !this.side(W, d, this.y + .3 + v * DT)) v = 0; // plafond ; bas du mur
       if (v < 0) { const f = this.floor(W, this.y, this.y + v * DT, 0); if (f) { this.drop(v); return; } }
-      this.y = this.lid(W, this.y + v * DT, v > 0);
+      const y1 = this.y + v * DT; if (v > 0) { const cy = Math.floor(y1 + this.h - E), hit = [this.x - HALF + E, this.x + HALF - E].some((x) => { const t = this.at(W, Math.floor(x), cy); return !!t && (t.solid || !!t.h); }); this.y = hit ? cy - this.h : y1; } else this.y = y1;
       this.vy = v; if (this.side(W, d, this.y + E) || this.side(W, d, this.y + .7) || this.side(W, d, this.y + 1.1)) return;
       this.cling = 0; this.vx = d * C.walk; this.vy = v > 0 ? 3 : 0; // en haut du mur : on passe dessus
     }
-    lid(W, y, up) { if (!up) return y; const cy = Math.floor(y + this.h - E), hit = [this.x - HALF + E, this.x + HALF - E].some((x) => { const t = this.at(W, Math.floor(x), cy); return !!t && (t.solid || !!t.h); }); return hit ? cy - this.h : y; } // monte, sans entrer dans le plafond
-    /* Bulle : monte doucement, se dirige partout, flotte sur l'eau sans limite de temps. Pouvoir ou Saut : l'éclater, avec un petit saut. */
-    burst(vy, ev) { this.bubble = 0; this.wet = false; this.hot = CFG.bubbleRest; this.vy = vy; this.vx = clamp(this.vx, -CFG.run, CFG.run); ev.push({ t: 'eclate' }); }
-    fly(W, inp, press, fire, ev) {
-      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : clamp(inp.x, -1, 1), sea = this.flip ? null : W.sea; if (X) this.dir = sign(X);
-      if (press || fire) { this.burst(press ? C.jump : C.pop, ev); this.rising = press; return; }
-      if (sea !== null && this.y <= sea + .1 && !inp.up) this.wet = true; if (inp.up) this.wet = false;
-      this.vx = toward(this.vx, X * C.drift, 16 * DT); this.vy = toward(this.vy, this.wet ? clamp((sea + .05 - this.y) * 6, -4, 4) : inp.up ? C.lift : inp.down ? C.dip : C.rise, 30 * DT);
-      if (this.moveX(W, this.vx * DT)) this.vx = 0; this.wallEnd(W);
-      if (this.vy < 0) { const f = this.floor(W, this.y, this.y + this.vy * DT, 0); if (f) { this.burst(-1, ev); return; } } // posée au sol, elle éclate
-      const y = this.y + this.vy * DT; this.y = this.lid(W, y, this.vy > 0); if (this.y < y) this.vy = 0;
-      this.bubble = this.wet ? C.bubble : this.bubble - DT; if (this.bubble < E || this.y < -2) this.burst(0, ev);
-    }
     crates(W) { const l = []; for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) for (let cx = Math.floor(this.x - HALF + E); cx <= Math.floor(this.x + HALF - E); cx++) if ((this.at(W, cx, cy) || {}).crate) l.push([cx, this.flip ? W.h - 1 - cy : cy]); return l; } // les caisses que le corps traverse
 
-    hop() { this.leave(); this.cling = this.bubble = 0; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
-    recoil(d) { this.cling = this.rush = this.bubble = 0; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
+    hop() { this.leave(); this.cling = 0; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    recoil(d) { this.cling = this.rush = 0; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }
