@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait et testé, à essayer par l'utilisateur : après sa validation, cocher l'étape 4. C8 et C9 sont déjà faits. Prochaine étape : tester avec des amis (C10).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), en attente de leurs avis ; ne rien régler avant de les avoir.**
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -343,7 +343,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [ ] 1. Finir Zinzin Party (amis, remise des Couronnes, lancement) : ne bloque pas la suite
 - [x] 2. Fixer les règles (C1, C2)
 - [x] 3. Rouki court et saute (C3, C4)
-- [ ] 4. Le premier niveau (C5 à C7)
+- [x] 4. Le premier niveau (C5 à C7)
 - [x] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
 - [ ] 7. Les 4 pouvoirs (C11, C12)
