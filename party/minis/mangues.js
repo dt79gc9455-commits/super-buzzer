@@ -40,7 +40,7 @@
       let x = inp.x || 0, z = inp.z || 0; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
       for (const k of ['stun', 'safe', 'cool', 'dash']) p[k] = Math.max(0, p[k] - dt); if (p.stun > 0) x = z = 0; else if (l > .15) p.dir = Math.atan2(x, z);
       if (inp.press && p.cool <= 0 && p.stun <= 0) { p.cool = COOL; p.dash = .22; p.hit = {}; ev.push({ t: 'dash', id: p.id }); }
-      const k = Math.min(1, dt * 10); if (p.dash > 0) { p.vx = Math.sin(p.dir) * 11; p.vz = Math.cos(p.dir) * 11; } else { p.vx += (x * SPEED - p.vx) * k; p.vz += (z * SPEED - p.vz) * k; }
+      const k = Math.min(1, dt * 16); if (p.dash > 0) { p.vx = Math.sin(p.dir) * 11; p.vz = Math.cos(p.dir) * 11; } else { p.vx += (x * SPEED - p.vx) * k; p.vz += (z * SPEED - p.vz) * k; }
       const f = Math.exp(-6 * dt); p.kx *= f; p.kz *= f; p.x += (p.vx + p.kx) * dt; p.z += (p.vz + p.kz) * dt;
       for (const id of this.ids) if (id !== p.id) { // on se pousse un peu ; pendant l'élan, on bouscule
         const q = this.p[id], dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || .01; if (d < .95) { p.x += dx / d * (.95 - d) * .5; p.z += dz / d * (.95 - d) * .5; }

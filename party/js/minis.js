@@ -15,12 +15,19 @@ const Minis = (() => {
     /* ---------- Commandes : joystick sous le pouce gauche, bouton à droite, ou flèches et Espace ---------- */
     const input = { x: 0, z: 0, press: false }, keys = new Set(), CODES = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }, pad = $('.pad'), stick = $('.stick'); let finger = null, origin = null;
     const axis = () => { if (finger !== null) return; input.x = input.z = 0; for (const k of keys) { input.x += CODES[k][0]; input.z += CODES[k][1]; } };
-    const down = (e) => { if (!playing()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.press = true; } else if (CODES[e.code]) { e.preventDefault(); keys.add(e.code); axis(); } }, up = (e) => { if (keys.delete(e.code)) axis(); }, blur = () => { keys.clear(); axis(); };
+    const down = (e) => { if (!playing() && phase !== 'compte') return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.press = true; } else if (CODES[e.code]) { e.preventDefault(); keys.add(e.code); axis(); } }, up = (e) => { if (keys.delete(e.code)) axis(); }, blur = () => { keys.clear(); drop(); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', blur);
-    const drag = (e) => { const [x, y] = S.point(e); let dx = x - origin[0], dy = y - origin[1]; const l = Math.hypot(dx, dy), m = 46; if (l > m) { dx *= m / l; dy *= m / l; } stick.firstChild.style.transform = `translate(${dx}px,${dy}px)`; const k = l < 7 ? 0 : 1 / m; input.x = dx * k; input.z = dy * k; };
-    pad.onpointerdown = (e) => { if (finger !== null) return; finger = e.pointerId; pad.setPointerCapture(finger); origin = S.point(e); stick.style.cssText = `left:${origin[0]}px;top:${origin[1]}px;bottom:auto`; stick.classList.add('on'); drag(e); }; pad.onpointermove = (e) => { if (e.pointerId === finger) drag(e); };
-    pad.onpointerup = pad.onpointercancel = (e) => { if (e.pointerId !== finger) return; finger = null; stick.style.cssText = ''; stick.classList.remove('on'); stick.firstChild.style.transform = ''; axis(); };
+    // Le centre suit le doigt s'il va loin : changer de direction répond tout de suite. Un petit geste suffit pour courir à fond.
+    const FULL = 24, EDGE = 28, drop = () => { finger = null; stick.style.cssText = ''; stick.classList.remove('on'); stick.firstChild.style.transform = ''; axis(); };
+    const drag = (e) => {
+      const q = S.point(e); let dx = q[0] - origin[0], dy = q[1] - origin[1], l = Math.hypot(dx, dy); if (l > EDGE) { origin[0] += dx * (1 - EDGE / l); origin[1] += dy * (1 - EDGE / l); dx *= EDGE / l; dy *= EDGE / l; l = EDGE; }
+      stick.style.cssText = `left:${origin[0]}px;top:${origin[1]}px;bottom:auto`; stick.firstChild.style.transform = `translate(${dx}px,${dy}px)`; const k = l < 5 ? 0 : Math.min(1, l / FULL) / l; input.x = dx * k; input.z = dy * k;
+    };
+    // Un nouveau doigt prend toujours la main, et on écoute toute la page : le joystick ne reste jamais bloqué sur un doigt perdu.
+    pad.onpointerdown = (e) => { finger = e.pointerId; origin = S.point(e); stick.classList.add('on'); drag(e); }; const slide = (e) => { if (e.pointerId === finger) drag(e); }, lift = (e) => { if (e.pointerId === finger) drop(); };
+    addEventListener('pointermove', slide); addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
     $('.act').onpointerdown = (e) => { e.preventDefault(); input.press = true; };
+    for (const e of [pad, $('.act')]) for (const n of ['touchstart', 'touchmove']) e.addEventListener(n, (t) => { if (t.cancelable) t.preventDefault(); }, { passive: false }); // ni défilement, ni loupe, ni geste de l'application autour
 
     /* ---------- Scène commune : lumière, mer, pilotes ---------- */
     let sim, view, st, phase = 'demo', T = 0, late = 0, shake = 0, W = 0, H = 0; const playing = () => phase === 'essai' || phase === 'jeu';
@@ -48,7 +55,7 @@ const Minis = (() => {
     }
     const botsFor = (all) => Object.fromEntries(players.filter((p) => all || p.bot).map((p, i) => [p.id, p.bot || DEMO[i % 4]]));
     function score() { const left = Math.ceil(sim.time - sim.t); $('.clock').textContent = left; $('.clock').classList.toggle('hot', phase === 'jeu' && left <= 10); for (const c of $('.chips').children) { const n = String(sim.score(c.dataset.id)), b = c.lastChild; if (b.textContent !== n) b.textContent = n; } if (game.cool && human) $('.act').style.setProperty('--k', String(1 - game.cool(sim, me))); }
-    function setPhase(p) { phase = p; ui.dataset.phase = p; const on = human && playing(); pad.hidden = !on || !game.stick; $('.act').hidden = !on; $('.go').hidden = p !== 'essai'; $('.side').hidden = p !== 'demo'; input.press = false; W = 0; }
+    function setPhase(p) { phase = p; ui.dataset.phase = p; const on = human && playing(), ready = human && (on || p === 'compte'); /* on peut poser le pouce pendant le compte à rebours */ pad.hidden = !ready || !game.stick; $('.act').hidden = !on; $('.go').hidden = p !== 'essai'; $('.side').hidden = p !== 'demo'; input.press = false; W = 0; if (!ready) { keys.clear(); drop(); } }
     const word = async (t, ms) => { const w = $('.big-word'); w.textContent = t; w.classList.add('on'); await S.wait(ms); w.classList.remove('on'); }, click = (host) => new Promise((ok) => { host.onclick = (e) => { const b = e.target.closest('button'); if (b) { host.onclick = null; ok(b.dataset.v); } }; });
 
     return (async () => {
@@ -61,7 +68,7 @@ const Minis = (() => {
       const result = sim.result(), coins = gain ? gain(result) : ZPEngine.gains({ kind: 'solo', teams: ids.map((id) => [id]) }, result), rank = (id) => 1 + ids.filter((x) => coins[x] > coins[id]).length, best = ids.filter((id) => rank(id) === 1); setPhase('fin');
       word('Terminé !', 1500); const y = best.map((id) => st.pilots[id]); y.forEach((k) => S.burst(k.root.position, 24, { coins: false, ms: 1500 })); await S.tween(1700, (k) => { for (const p of y) { p.root.position.y = Math.abs(Math.sin(k * Math.PI * 4)) * .8; p.root.rotation.y *= .9; } });
       const side = $('.side'); side.hidden = false; side.classList.add('mid'); side.innerHTML = `<div class="paper"><h3>${best.length > 1 ? 'Égalité en tête !' : best[0] === me ? 'Tu as gagné !' : `${info[best[0]].name} gagne !`}</h3><table>${ids.slice().sort((a, b) => coins[b] - coins[a]).map((id) => `<tr class="${id === me ? 'me' : ''}"><td>${rank(id)}${rank(id) === 1 ? 'er' : 'e'}</td><td><img src="${faces[info[id].racer]}" alt=""></td><td>${info[id].name}</td><td>${game.unit(sim.score(id))}</td><td class="gain">+${coins[id]} pièce${coins[id] > 1 ? 's' : ''}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div></div>`; $('.side .big').focus({ preventScroll: true }); await click(side);
-      removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); S.stage = null; st.clear(); ui.remove(); return result;
+      removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); removeEventListener('pointermove', slide); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); S.stage = null; st.clear(); ui.remove(); return result;
     })();
   }
   return { run, get current() { return S.stage && S.stage.sim(); }, get list() { return Object.values(window.ZPMinis || {}); } };
