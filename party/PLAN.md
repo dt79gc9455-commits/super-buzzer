@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec la base des mini-jeux et Pluie de Mangues (C6). Les duels sont encore tirés au sort. Prochaine étape : Pile Dix (C7).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues et Pile Dix, duels compris (C7). Prochaine étape : Dalles Fondantes (C8).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -250,6 +250,8 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - `main.js` montre les événements du moteur un par un (`SHOW`). Un nouvel événement du moteur doit y être ajouté : un test le vérifie.
 - Ajouter un mini-jeu : créer `party/minis/<id>.js` sur le modèle de `mangues.js`, puis l'ajouter aux deux pages. Le plateau ne tire que les mini-jeux présents.
 - En ligne, un mini-jeu envoie ses événements (`step` les renvoie, `apply` les rejoue) et ses positions (`pose`, `setPose`). Le score se recalcule depuis le journal, donc tous les appareils trouvent le même.
+- Un duel entre deux robots se calcule sans s'afficher ; si le joueur en fait partie, il se joue à deux (`essai.html?duel=1`).
+- Pile Dix : pendant l'attente, rien ne doit bouger en rythme ni montrer qui a appuyé.
 - Robots de Pluie de Mangues, 150 parties : un Zinzin gagne 49 % du temps contre trois Sport ; un Sport, 95 % contre trois Tranquilles.
 - Mesuré : 6 tours prennent environ 3 minutes d'animations, sans compter la réflexion ni les mini-jeux.
 

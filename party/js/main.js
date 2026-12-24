@@ -84,11 +84,14 @@ async function human(w) {
   if (S.wide) setMap(false); waiting = false; return a;
 }
 
-/* Mini-jeux : ceux de party/minis/ se jouent ; pour les autres (dont les duels), le résultat est tiré au hasard. */
+/* Mini-jeux : ceux de party/minis/ se jouent. Un duel entre deux robots se calcule sans l'afficher ; un mini-jeu absent est tiré au hasard. */
+function duelGain(w, r) { const [a, b] = w.teams.flat(), d = Math.sign(r.scores[a] - r.scores[b]); return { [a]: d > 0 ? w.bet || CFG.poorDuel : d < 0 ? -w.bet || 0 : 0, [b]: d < 0 ? w.bet || CFG.poorDuel : d > 0 ? -w.bet || 0 : 0 }; }
 async function mini(w) {
-  if (ZPMinis[w.game]) {
+  const seed = Math.floor(Math.random() * 1e9), game = ZPMinis[w.game];
+  if (game && !w.teams.flat().includes(me)) { const ids = w.teams.flat(), sim = new game.Sim({ ids, seed, bots: Object.fromEntries(ids.map((id) => [id, g.p(id).bot])) }); while (!sim.over) sim.step(1 / 60); await say(`Ils jouent à ${game.name}…`, 1300); return g.miniResult(sim.result()); }
+  if (game) {
     waiting = true; hush(); setMap(true); $('game').hidden = true; S.speed = TEST; const ids = w.teams.flat();
-    const result = await Minis.run({ game: ZPMinis[w.game], me, faces, seed: Math.floor(Math.random() * 1e9), gain: (r) => ZPEngine.gains(w, r), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
+    const result = await Minis.run({ game, me, faces, seed, gain: (r) => (w.duel ? duelGain(w, r) : ZPEngine.gains(w, r)), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
     $('game').hidden = false; setMap(false); waiting = false; return g.miniResult(result);
   }
   const m = MINIS.find((x) => x.id === w.game), ids = w.teams.flat(), result = w.kind === 'solo' ? { scores: Object.fromEntries(ids.map((id) => [id, Math.random()])) } : { winner: Math.random() < .5 ? 0 : 1 }, gain = ZPEngine.gains(w, result); waiting = true;

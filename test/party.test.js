@@ -48,6 +48,15 @@ for (const b of BOARDS) { // Vrais plateaux
   s.apply({ t: 'catch', i: D.i, id: 'a', at: 1 }); assert.equal(s.score('a'), 3); s.apply({ t: 'catch', i: P.i, id: 'a', at: 2 }); assert.equal(s.score('a'), 1); assert(s.p.a.stun > 0); s.apply({ t: 'catch', i: M[0].i, id: 'b', at: .5 }); assert.equal(s.score('b'), 1); const P2 = s.falls.filter((f) => f.kind === 'piment')[1]; s.apply({ t: 'catch', i: P2.i, id: 'b', at: 3 }); assert.equal(s.score('b'), 0);
   ok('Pluie de Mangues : dorée 3 points, piment -2 sans passer sous 0, et étourdi');
 }
+{ // Pile Dix
+  const { Sim, BOTS } = require('../party/minis/pile-dix'), run = (s, press = {}) => { let n = 0; while (!s.over && n++ < 5000) { const i = {}; for (const id in press) i[id] = { press: s.kind === 'run' && s.k * 100 >= press[id][s.round] - .5 }; s.step(1 / 100, i); } return s; };
+  let s = run(new Sim({ ids: ['a', 'b'] }), { a: [1000, 1040], b: [950, 1000] }); assert(s.score('a') <= 42 && s.score('a') >= 38); let r = s.result().scores; assert(r.a > r.b);
+  s = run(new Sim({ ids: ['a', 'b'] }), { a: [100, 100] }); assert(s.press[0].a >= 300 && s.press[0].a <= 302); assert.equal(s.gap('b', 0), 500); // appui gardé enfoncé : pris au plus tôt à 3 s ; aucun appui : 5 s d'écart
+  s = new Sim({ ids: ['a', 'b'] }); [['a', 0, 1010], ['a', 1, 990], ['b', 0, 1000], ['b', 1, 980]].forEach(([id, m, at]) => s.apply({ t: 'press', id, m, at })); r = s.result().scores; assert(r.b > r.a); s.apply({ t: 'press', id: 'a', m: 0, at: 1000 }); assert.equal(s.press[0].a, 1010); // total égal : meilleure manche ; on n'appuie qu'une fois
+  for (const l in BOTS) { let sum = 0; for (let seed = 1; seed <= 300; seed++) { const b = run(new Sim({ ids: ['x', 'y'], seed, bots: { x: l, y: l } })); sum += (b.gap('x', 0) + b.gap('y', 1)) / 600; } assert(Math.abs(sum / BOTS[l] - 1) < .1, `${l} : ${sum}`); }
+  for (let seed = 1; seed <= 20; seed++) { const ids = ['a', 'b', 'c', 'd'], A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; for (let n = 0; n < 6000 && !(A.over && B.over); n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 100)) if (e.t === 'press') post.push({ y, e, n: n + 30 }); for (const m of post) if (m.n === n) m.y.apply(m.e); } assert(A.over && B.over); assert.deepEqual(A.result(), B.result()); }
+  ok('Pile Dix : écarts, égalité, oubli, niveau des robots, et même résultat sur deux appareils');
+}
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
   r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);
