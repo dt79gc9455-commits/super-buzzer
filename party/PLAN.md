@@ -60,7 +60,8 @@ Un plateau a environ 36 cases, plus le Départ.
 
 - **Tremplin :** la case d'arrivée fait son effet, mais n'est jamais un autre tremplin. On n'achète rien pendant le saut.
 - **Duel :** le joueur choisit un adversaire et une mise de 5 ou 10 pièces, limitée à ce que possède le plus pauvre des deux. Le gagnant prend la mise de l'autre. Égalité : chacun garde ses pièces. Si l'un des deux n'a rien, le gagnant reçoit 3 pièces de la banque.
-- **Surprise :** 10 événements courts, détaillés à l'étape 9. En attendant, trois suffisent : +5 pièces, -5 pièces, ou la Couronne déménage.
+- **Surprise :** 10 événements courts, à parts égales parmi ceux qui changeraient quelque chose. Aucun ne touche aux Couronnes déjà gagnées :
+  pluie (4 pièces pour chacun), la Couronne déménage, cadeau au dernier (8 pièces), échange de tous ses objets avec un joueur au hasard, grand vent (tout le monde avance de 2 cases, sans achat ni effet de case), trésor (+8), mouette (-5), objet gratuit, partage (le plus riche donne 5 pièces au plus pauvre), toucan (emporté à 4 cases de la Couronne).
 
 ## 5. Mini-jeux
 
@@ -221,7 +222,7 @@ Prix réglés avec `node test/party-objets.js` : un robot n'achète que cet obje
 | Abeille | 7 | 6 | vole 6 pièces au joueur choisi | 25 / 26 / 26 % |
 | Trio de piments | 12 | 10 | lance 3 dés | 33 / 30 / 30 % |
 
-Avec ou sans objets, on achète autant de Couronnes et l'ordre de jeu ne compte pas. Les objets creusent l'écart entre bons et mauvais joueurs : le cadeau au dernier (C24) doit le réduire.
+Avec ou sans objets, on achète autant de Couronnes et l'ordre de jeu ne compte pas. Les objets creusent l'écart entre bons et mauvais joueurs : le cadeau au dernier et les surprises aident ensuite les retardataires : à niveau égal, le dernier à mi-partie gagne 15 à 17 % des parties, contre 9 à 13 % avant.
 
 ## 7. La fin
 
@@ -318,7 +319,7 @@ Durées retenues ensuite, sur l'Île Mangue : 3,5 / 6,2 / 8,3 Couronnes achetée
 - Baisser le prix à 15 pièces n'aide presque pas : ce ne sont pas les pièces qui manquent, c'est la distance.
 - Les choix sur le plateau changent peu le résultat : à surveiller avec les vrais plateaux et les objets.
 
-Pas encore dans le moteur : 10 surprises et cadeau du dernier (C24).
+Les 10 surprises et le cadeau du dernier (C24) sont dans le moteur.
 
 ## 12. Dix mini-jeux de plus
 
@@ -350,7 +351,7 @@ Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule ga
 - [x] 7. Jeu en ligne (C12 à C14)
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
-- [ ] 9. Objets et surprises (C23 fait, C24)
+- [x] 9. Objets et surprises (C23, C24)
 - [ ] 10. Dessins (G1 à G5, C25)
 - [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
 - [ ] 12. Musiques et voix (M1 à M8, C29, C30)

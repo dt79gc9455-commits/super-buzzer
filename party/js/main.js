@@ -110,6 +110,7 @@ async function human(w) {
   else if (w.t === 'shop') a = { item: (await card(`<h3>Boutique</h3><div class="shop">${Object.keys(CFG.items).map((k) => `<button data-v="${k}" ${w.items.includes(k) ? '' : 'disabled'}><img src="${icons[k]}" alt=""><b>${ITEMS[k].name}</b><span>${COIN}${CFG.items[k]}</span><small>${TOOLS[k]}</small></button>`).join('')}<button class="big" data-v=""><b>Rien, merci</b><small>Tu as ${who(me).coins} pièces</small></button></div>`)) || null };
   else if (w.t === 'path') { $('left').hidden = true; a = await choosePath(w); $('left').hidden = false; }
   else if (w.t === 'buy') a = { yes: (await card(`<h3>Une Couronne à vendre !</h3><p>Elle coûte ${w.price} pièces. Tu en as ${who(me).coins}.</p><div class="row"><button class="big" data-v="1">Acheter</button><button data-v="">Non merci</button></div>`)) === '1' };
+  else if (w.t === 'gift') a = { what: await card(`<h3>Un cadeau pour toi !</h3><p>Tu es dernier. Choisis de quoi te rattraper.</p><div class="row">${w.options.map((k, i) => `<button class="who" data-v="${k}">${i ? `<img src="${icons[k]}" alt="">${ITEMS[k].name}<small>${TOOLS[k]}</small>` : `<span class="lot">${COIN}</span>${CFG.gift} pièces<small>Tout de suite</small>`}</button>`).join('')}</div>`) };
   else {
     let target = w.targets.reduce((x, y) => (who(y).coins > who(x).coins ? y : x));
     const bet = await card(`<h3>Duel !</h3><p>Choisis un adversaire, puis ta mise. Le gagnant prend la mise de l'autre.</p><div class="row" role="group" aria-label="Adversaire">${w.targets.map((id) => `<button class="who" data-t="${id}" aria-checked="${id === target}" role="radio"><img src="${faces[who(id).racer]}" alt="">${esc(who(id).name)}<span>${COIN}${who(id).coins}</span></button>`).join('')}</div><div class="row">${w.bets.map((b, i) => `<button class="${i ? '' : 'big'}" data-v="${b}">Miser ${b}</button>`).join('')}</div>`, (b) => { if (!b.dataset.t) return true; target = b.dataset.t; for (const x of $('card-in').querySelectorAll('.who')) x.setAttribute('aria-checked', String(x === b)); return false; });
@@ -139,7 +140,7 @@ const SHOW = {
   async order(e) { hud(); await say(`${name(e.order[0])} commence${e.order[0] === me ? 's' : ''} ! Ensuite : ${e.order.slice(1).map((id) => (id === me ? 'toi' : who(id).name)).join(', ')}`, 2600, true); },
   async crown(e) { const first = !shownCrown; shownCrown = e.to; if (first) { S.follow(S.world.spot(e.to)); setMap(false); await S.wait(500); } const back = S.pilots.get(current); S.follow(S.world.spot(e.to)); if (!first) await S.wait(650); say(first ? 'La Couronne est ici !' : 'La Couronne déménage !', 1500, true); await S.crownMove(e.to); await S.wait(300); if (back) S.follow(back); },
   async round(e) { $('round').textContent = `Tour ${e.n}/${g.s.rounds}`; await say(`Tour ${e.n} sur ${g.s.rounds}`, 1000); },
-  async final() { await say('Zinzin finale ! Les cases bleues et rouges comptent double', 2600, true); },
+  async final(e) { setMap(true); await say('Zinzin finale ! Les cases bleues et rouges comptent double', 2600, true); setMap(false); if (e.last) { S.follow(S.pilots.get(e.last)); await say(`${e.last === me ? 'Tu es' : who(e.last).name + ' est'} dernier : un cadeau !`, 1500, true); } },
   async dice(e) {
     const l = e.dice || [e.n]; for (const [i, n] of l.entries()) { if (i) { S.dieSpin(e.id); await S.wait(260); } await S.dieStop(e.id, n, l.length > 1); }
     if (e.slow) await say(`Orage : ${e.n} cases, pas plus !`, 1300); else if (e.plus) await say(`${l[0]} + ${e.plus} = ${e.n} cases`, 1100, true); else if (l.length > 1) await say(`${l.join(' + ')} = ${e.n} cases !`, 1300, true); S.wear(e.id, 'orage', false); count(e.id, e.n);
@@ -158,9 +159,21 @@ const SHOW = {
   async jump(e) { say('Tremplin !', 1200); await S.leap(e.id, e.to); },
   async coins(e) {
     const p = who(e.id); p.coins = e.total; hud(); if (e.why === 'mini') return; float(e.id, (e.n > 0 ? '+' : '') + e.n, e.n < 0); if (e.why === 'couronne' || e.why === 'boutique') return;
+    if (e.why === 'pluie') { S.mood(e.id, true); return S.wait(160); }
     S.burst(S.pilots.get(e.id).root.position, Math.min(10, Math.abs(e.n)), { up: e.n > 0 ? 1 : .3 }); await S.mood(e.id, e.n > 0);
   },
-  async surprise(e) { say('Surprise…', 900); await S.gift(e.id); await say({ gain: 'Un trésor : 5 pièces !', perte: 'Une mouette vole 5 pièces !', couronne: 'Coup de vent : la Couronne s\'envole !' }[e.what], 1200, e.what === 'gain'); },
+  async surprise(e) {
+    say('Surprise…', 900); await S.gift(e.id); const p = who(e.id), you = (id) => (id === me ? 'toi' : who(id).name), mine = e.id === me, good = !['mouette', 'couronne', 'echange'].includes(e.what), t = {
+      pluie: `Pluie de pièces ! ${CFG.rain} pour tout le monde`, couronne: 'Coup de vent : la Couronne s\'envole !', cadeau: `Cadeau pour le dernier : ${CFG.help} pièces pour ${e.target && you(e.target)} !`, echange: e.target && (mine || e.target === me ? `Toi et ${who(mine ? e.target : e.id).name}, vous échangez vos objets !` : `${p.name} et ${who(e.target).name} échangent leurs objets !`),
+      vent: `Grand vent ! Tout le monde avance de ${CFG.wind} cases`, tresor: `Un trésor : ${CFG.treasure} pièces !`, mouette: `Une mouette vole ${e.n} pièce${e.n > 1 ? 's' : ''} !`, boite: `Un objet gratuit : ${e.item && ITEMS[e.item].name} !`, partage: e.from && (e.from === me ? `Tu es riche : tu donnes ${e.n} pièce${e.n > 1 ? 's' : ''} à ${who(e.target).name}` : `${who(e.from).name} est riche et ${e.target === me ? 'te ' : ''}donne ${e.n} pièce${e.n > 1 ? 's' : ''}${e.target === me ? '' : ' à ' + who(e.target).name}`), toucan: `Un toucan ${mine ? 't\'' : ''}emporte ${mine ? '' : p.name + ' '}près de la Couronne !` }[e.what];
+    if (e.what === 'vent') { S.setWide(true); say(t, 2400, true); await S.wait(700); for (let i = 0; i < CFG.wind; i++) await Promise.all(Object.entries(e.moves).map(([id, l]) => S.hop(id, l[i], 420, .5))); await S.wait(300); S.setWide(false); return; }
+    if (e.what === 'toucan') { say(t, 2000, true); await S.wait(600); await S.leap(e.id, e.to); return S.wait(400); }
+    if (e.what === 'boite') { p.items.push(e.item); say(t, 1500, true); await S.show(e.id, e.item); return hud(); }
+    if (e.what === 'pluie') { say(t, 2000, true); S.setWide(true); await S.wait(500); for (const k of S.pilots.values()) S.burst(k.root.position, 12, { up: 1.2 }); return S.wait(900).then(() => S.setWide(false)); }
+    await say(t, 1700, good); if (e.what === 'echange') { for (const id in e.items) who(id).items = e.items[id].slice(); hud(); await S.wait(300); }
+    if (e.what === 'cadeau') S.follow(S.pilots.get(e.target)); if (e.what === 'partage') S.setWide(true); // on montre qui gagne
+  },
+  async gift(e) { const coins = e.what === 'pieces'; if (!coins) who(e.id).items.push(e.what); say(`${e.id === me ? 'Tu choisis' : who(e.id).name + ' choisit'} : ${coins ? CFG.gift + ' pièces' : ITEMS[e.what].name} !`, 1500, true); if (coins) await S.wait(600); else await S.show(e.id, e.what); hud(); },
   async buy(e) { who(e.id).crowns = e.crowns; say(e.id === me ? 'Tu gagnes une Couronne !' : `${who(e.id).name} gagne une Couronne !`, 2400, true); await S.crownTo(e.id); hud(); },
   async duel(e) { S.follow(S.pilots.get(e.target)); await say(`Duel : ${name(e.id)} contre ${e.target === me ? 'toi' : who(e.target).name} ! ${e.bet ? `Mise : ${e.bet} pièces` : 'Sans mise'}`, 1700, true); S.follow(S.pilots.get(e.id)); },
   async duelEnd(e) { if (e.winner) S.follow(S.pilots.get(e.winner)); await say(!e.winner ? 'Égalité !' : e.winner === me ? 'Tu gagnes le duel !' : `${who(e.winner).name} gagne le duel !`, 1300, true); },

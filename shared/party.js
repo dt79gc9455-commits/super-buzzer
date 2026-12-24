@@ -12,15 +12,18 @@
   const CFG = {
     rounds: [8, 12, 15], players: 4,
     startCoins: 10, crownPrice: 20, crownMinDistance: 8, dice: 10,
-    blue: 3, red: 3, surprise: 5, finalRounds: 3, finalFactor: 2,
+    blue: 3, red: 3, finalRounds: 3, finalFactor: 2,
     bets: [5, 10], poorDuel: 3, bonusCrowns: 2,
     solo: [10, 6, 3, 1],                       // chacun pour soi
     team: { win: 8, lose: 2, draw: 5 },        // 2 contre 2
     giant: { solo: 10, trio: 6 },              // 1 contre 3
+    rain: 4, treasure: 8, gull: 5, help: 8, share: 5, wind: 2, near: 4, // surprises : pluie pour tous, trésor, mouette, cadeau au dernier, partage du plus riche, cases du vent, distance à la Couronne après le toucan
+    gift: 10, // Zinzin finale : pièces du cadeau au dernier
     bag: 3, chili: 3, trio: 3, sting: 6, storm: 3, // objets : place dans le sac, bonus du Piment, dés du Trio, vol de l'Abeille, cases sous l'Orage
     items: { miel: 3, bulle: 3, piment: 5, balle: 5, orage: 7, abeille: 7, trio: 12 }, // prix, mesurés avec test/party-objets.js
   };
 
+  const SURPRISES = ['pluie', 'couronne', 'cadeau', 'echange', 'vent', 'tresor', 'mouette', 'boite', 'partage', 'toucan']; // aucune ne touche aux Couronnes gagnées
   const TYPES = ['depart', 'bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'];
   const LEVELS = ['tranquille', 'sport', 'zinzin'];
   const TITLES = { minijeux: 'miniCoins', marcheur: 'steps', depensier: 'spent', malchanceux: 'reds' }; // titre → compteur
@@ -145,6 +148,7 @@
       const cmp = (a, b) => b.crowns - a.crowns || b.coins - a.coins || b.miniCoins - a.miniCoins;
       return this.s.players.slice().sort(cmp).map((p) => ({ id: p.id, place: 1 + this.s.players.filter((q) => cmp(q, p) < 0).length, crowns: p.crowns, coins: p.coins }));
     }
+    lasts() { const l = this.ranking(), m = Math.max(...l.map((r) => r.place)); return l.filter((r) => r.place === m).map((r) => r.id); }
     // Ce que les joueurs ont le droit de voir : tout, sauf le hasard à venir.
     view() { const s = JSON.parse(JSON.stringify(this.s)); delete s.rng; delete s.bag; return s; }
 
@@ -152,6 +156,7 @@
        Selon this.s.wait.t :
        roll  → {} pour lancer, ou { item, target? } pour utiliser un objet avant (un seul par tour)
        path  → { to }        buy → { yes }            shop → { item } ou { item: null }
+       gift  → { what } : 'pieces', 'trio' ou 'bulle'
        duel  → { target, bet }                        mini → miniResult(result)
        Une réponse interdite est refusée : act() renvoie null et rien ne change. */
     ask(t, id, more) { this.s.wait = Object.assign({ t, id }, more); }
@@ -174,6 +179,10 @@
         if (a.item !== null && !w.items.includes(a.item)) return null;
         if (a.item) { const price = CFG.items[a.item]; p.items.push(a.item); p.spent += price; ev.push({ t: 'item', id, item: a.item }); this.coins(p, -price, 'boutique', ev); }
         this.walk(p, ev);
+      } else if (w.t === 'gift') { // cadeau au dernier, au début de la Zinzin finale
+        if (!w.options.includes(a.what)) return null;
+        ev.push({ t: 'gift', id, what: a.what }); if (a.what === 'pieces') this.coins(p, CFG.gift, 'cadeau', ev); else p.items.push(a.what);
+        this.ask('roll', this.s.order[0]);
       } else if (w.t === 'duel') {
         if (!w.targets.includes(a.target) || !w.bets.includes(a.bet)) return null;
         const q = this.p(a.target), bet = Math.min(a.bet, p.coins, q.coins);
@@ -195,7 +204,7 @@
       for (const p of this.s.players) { p.miniCoins += g[p.id]; this.coins(p, g[p.id], 'mini', ev); }
       if (this.s.round >= this.s.rounds) { this.finish(ev); return ev; }
       this.s.round++; this.s.turn = 0; ev.push({ t: 'round', n: this.s.round });
-      if (this.s.round === this.s.rounds - CFG.finalRounds + 1) ev.push({ t: 'final' });
+      if (this.s.round === this.s.rounds - CFG.finalRounds + 1) { const id = this.pick(this.lasts()); ev.push({ t: 'final', last: id }); this.ask('gift', id, { options: this.p(id).items.length < CFG.bag && this.s.shop ? ['pieces', 'trio', 'bulle'] : ['pieces'] }); return ev; }
       this.ask('roll', this.s.order[0]); return ev;
     }
 
@@ -242,10 +251,24 @@
       if (c.type === 'bleue') this.coins(p, CFG.blue * k, 'bleue', ev);
       else if (c.type === 'rouge') { p.reds++; this.coins(p, -CFG.red * k, 'rouge', ev); }
       else if (c.type === 'surprise') {
-        const what = this.pick(['gain', 'perte', 'couronne']); ev.push({ t: 'surprise', id: p.id, what });
-        if (what === 'couronne') this.moveCrown(p.pos, ev); else this.coins(p, what === 'gain' ? CFG.surprise : -CFG.surprise, 'surprise', ev);
+        this.surprise(p, ev);
       } else if (c.type === 'duel') return this.ask('duel', p.id, { targets: this.s.players.filter((q) => q !== p).map((q) => q.id), bets: CFG.bets.slice() });
       this.endTurn(ev);
+    }
+    surprise(p, ev) { // on tire parmi les événements qui changeraient vraiment quelque chose
+      const P = this.s.players, others = P.filter((q) => q !== p), D = (n) => distances(this.board, n)[this.s.crown], top = Math.max(...P.map((q) => q.coins)), low = Math.min(...P.map((q) => q.coins)), swap = others.filter((q) => q.items.length || p.items.length);
+      const no = { cadeau: this.lasts().length > 1, echange: !swap.length, mouette: !p.coins, boite: !this.s.shop || p.items.length >= CFG.bag, partage: top === low, toucan: D(p.pos) <= CFG.near };
+      const what = this.pick(SURPRISES.filter((k) => !no[k])), e = { t: 'surprise', id: p.id, what }; ev.push(e);
+      if (what === 'pluie') for (const q of P) this.coins(q, CFG.rain, 'pluie', ev);
+      else if (what === 'couronne') this.moveCrown(p.pos, ev);
+      else if (what === 'cadeau') { e.target = this.lasts()[0]; this.coins(this.p(e.target), CFG.help, 'surprise', ev); }
+      else if (what === 'echange') { const q = this.pick(swap); [p.items, q.items] = [q.items, p.items]; e.target = q.id; e.items = { [p.id]: p.items.slice(), [q.id]: q.items.slice() }; }
+      else if (what === 'vent') { e.moves = {}; for (const q of P) { const l = e.moves[q.id] = []; for (let i = 0; i < CFG.wind; i++) l.push(q.pos = this.pick(this.board.cases[q.pos].next)); } } // on est porté : ni achat, ni miel, ni effet de case
+      else if (what === 'tresor') this.coins(p, CFG.treasure, 'surprise', ev);
+      else if (what === 'mouette') { e.n = Math.min(CFG.gull, p.coins); this.coins(p, -e.n, 'surprise', ev); }
+      else if (what === 'boite') { e.item = this.pick(Object.keys(CFG.items)); p.items.push(e.item); }
+      else if (what === 'partage') { const a = this.pick(P.filter((q) => q.coins === top)), b = this.pick(P.filter((q) => q.coins === low)), n = e.n = Math.min(CFG.share, top - low); e.from = a.id; e.target = b.id; this.coins(a, -n, 'surprise', ev); this.coins(b, n, 'surprise', ev); }
+      else { p.pos = e.to = this.pick(this.board.cases.map((_, i) => i).filter((i) => D(i) === CFG.near)); }
     }
     endTurn(ev) {
       this.s.move = null;
@@ -271,7 +294,7 @@
     /* ---------- Choix automatiques ---------- */
 
     // Réponse raisonnable quand un joueur est absent trop longtemps.
-    auto() { const w = this.s.wait; return w.t === 'path' ? { to: this.toCrown(w.options) } : w.t === 'buy' ? { yes: true } : w.t === 'duel' ? { target: this.pick(w.targets), bet: w.bets[0] } : w.t === 'shop' ? { item: null } : {}; }
+    auto() { const w = this.s.wait; return w.t === 'path' ? { to: this.toCrown(w.options) } : w.t === 'buy' ? { yes: true } : w.t === 'duel' ? { target: this.pick(w.targets), bet: w.bets[0] } : w.t === 'shop' ? { item: null } : w.t === 'gift' ? { what: 'pieces' } : {}; }
 
     // Choix d'un robot sur le plateau. Il ne voit que ce qu'un joueur voit.
     botAct() {
@@ -286,6 +309,7 @@
         const t = this.shuffle(w.targets).map((id) => this.p(id)).sort((a, b) => a.miniCoins - b.miniCoins)[0];
         return { target: t.id, bet: p.miniCoins > t.miniCoins ? w.bets[1] : w.bets[0] };
       }
+      if (w.t === 'gift') return { what: level === 'tranquille' ? this.pick(w.options) : p.coins >= CFG.crownPrice && w.options.includes('trio') ? 'trio' : 'pieces' };
       if (w.t === 'shop') return { item: this.botShop(p, level, w.items) };
       if (w.t === 'roll' && !w.used && p.items.length) return this.botUse(p, level);
       return this.auto();
@@ -324,5 +348,5 @@
     }
   }
 
-  return { Party, CFG, TYPES, LEVELS, TITLES, MINIS, gains, duelGains, distances, checkBoard };
+  return { Party, CFG, TYPES, SURPRISES, LEVELS, TITLES, MINIS, gains, duelGains, distances, checkBoard };
 });
