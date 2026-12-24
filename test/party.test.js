@@ -57,6 +57,15 @@ for (const b of BOARDS) { // Vrais plateaux
   for (let seed = 1; seed <= 20; seed++) { const ids = ['a', 'b', 'c', 'd'], A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; for (let n = 0; n < 6000 && !(A.over && B.over); n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 100)) if (e.t === 'press') post.push({ y, e, n: n + 30 }); for (const m of post) if (m.n === n) m.y.apply(m.e); } assert(A.over && B.over); assert.deepEqual(A.result(), B.result()); }
   ok('Pile Dix : écarts, égalité, oubli, niveau des robots, et même résultat sur deux appareils');
 }
+{ // Tirage des mini-jeux : jamais deux fois de suite, duels compris, et tous sortis en 4 tours
+  const { Party } = require('../shared/party'), { BOARDS } = require('../party/js/boards'), minis = ['mangues', 'pile-dix', 'dalles', 'barre']; let n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    let g = new Party({ board: BOARDS[0], rounds: 6, seed, minis, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, racer: i, bot: 'sport' }))}), last = null; const seen = [];
+    while (!g.over) { const w = g.s.wait; if (w.t === 'mini') { if (!w.duel) { assert.notEqual(w.game, last); seen.push(w.game); } last = w.game; n++; g.miniResult({ scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) }); } else g.act(w.id, g.botAct()); g = new Party({ board: BOARDS[0], state: JSON.parse(JSON.stringify(g.s)) }); } // sauvegardée et relue à chaque attente
+    assert.equal(new Set(seen.slice(0, 4)).size, 4, 'graine ' + seed + ' ' + seen); assert.equal(seen.length, 6);
+  }
+  ok(`tirage des mini-jeux : jamais deux fois de suite, les quatre sortent en 4 tours (${n} tirages)`);
+}
 { // Dalles Fondantes
   const { Sim } = require('../party/minis/dalles'), ids = ['a', 'b', 'c', 'd'], go = (s, sec, inp = {}) => { const ev = []; for (let n = 0; n < sec * 60; n++) ev.push(...s.step(1 / 60, inp)); return ev; };
   let s = new Sim({ ids }); assert.equal(s.tiles.length, 91); const i = s.nearest(s.p.a.x, s.p.a.z); go(s, 2.4); assert.equal(s.state(i), 0); go(s, .6); assert(s.state(i) > .4 && s.state(i) < 1); go(s, .5); assert.equal(s.state(i), 1); go(s, .8); assert(s.out('a')); assert.deepEqual(s.result().scores, { a: 0, b: 0, c: 0, d: 0 }); // immobile : tout le monde tombe en même temps, ex aequo

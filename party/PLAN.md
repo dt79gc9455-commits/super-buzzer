@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Prochaine étape : tout relier en une partie complète, sauvegardée (C10).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -76,6 +76,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Match nul en équipe : 5 pièces chacun.
 - Les équipes sont tirées au hasard. À 1 contre 3, le joueur seul est celui qui l'a été le moins souvent, au hasard en cas d'égalité.
 - Duels : Pile Dix, Suis le Tambour ou Quiz Éclair.
+- Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris (sauf un duel, s'il n'y a qu'un seul jeu de duel).
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
 
 ### Règles communes

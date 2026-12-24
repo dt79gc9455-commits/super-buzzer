@@ -15,11 +15,26 @@ function radio(id, list) {
   const choose = (i) => { sel[id] = i; [...host.children].forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); host.children[i].focus(); try { localStorage.setItem('zinzin-party', JSON.stringify(sel)); } catch (e) { /* stockage indisponible */ } };
   [...host.children].forEach((b, i) => { b.onclick = () => choose(i); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); choose((i + d + list.length) % list.length); } }; });
 }
+// Partie en cours, gardée sur l'appareil à chaque fois que le moteur attend une réponse. Une sauvegarde illisible est ignorée.
+const GAME = 'zinzin-party-jeu', store = (v) => { try { if (v) localStorage.setItem(GAME, JSON.stringify(v)); else localStorage.removeItem(GAME); return true; } catch (e) { return false; } };
+let kept = false; // la partie affichée est bien enregistrée
+function stored() {
+  try {
+    const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (!s || s.v !== 1 || s.board !== board.id || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
+    return s.players.every((p) => RACERS[p.racer] && board.cases[p.pos] && Number.isFinite(p.coins)) && s.minis.every((id) => ZPMinis[id]) ? d : null;
+  } catch (e) { return null; }
+}
+const pic = (type) => { const c = document.createElement('canvas'); c.width = c.height = 80; drawCase(c.getContext('2d'), 80, type); return c.toDataURL(); };
+let pics = null;
+const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur l'île.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li></ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
+$('help').onclick = () => help();
 function menu() {
   S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
   radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
+  const d = stored(); $('resume').hidden = !d; $('play').classList.toggle('alt', !!d); $('play').textContent = d ? 'Nouvelle partie' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
 }
-$('play').onclick = () => start();
+$('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); };
+$('play').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) start(); };
 $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
   const id = await card(`<h3>Choisis un mini-jeu</h3><div class="pick">${Minis.list.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div><div class="row"><button data-v="">Retour</button></div>`); if (!id) return;
   const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; S.speed = TEST; let skipRules = false, again;
@@ -129,14 +144,15 @@ const SHOW = {
 async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e); }
 
 /* ---------- Une partie ---------- */
-async function start() {
+async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
-  g = new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
-  me = RACERS[sel.racers].id; shown = {}; shownCrown = 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
-  S.world.showCrown(false); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
-  await play(g.opening); let turn = null;
+  g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  me = old ? old.me : RACERS[sel.racers].id; shown = {}; shownCrown = old ? g.s.crown : 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); }
+  S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
+  if (old) { $('round').textContent = `Tour ${g.s.round}/${g.s.rounds}`; await say('On reprend la partie !', 1400, true); if (g.s.wait.left) count(g.s.wait.id, g.s.wait.left); } else { kept = store({ me, s: g.s }); await play(g.opening); }
+  let turn = null;
   while (!g.over) {
-    const w = g.s.wait; let ev;
+    const w = g.s.wait; let ev; kept = store({ me, s: g.s });
     if (w.t === 'mini') ev = await mini(w);
     else {
       const bot = !!g.p(w.id).bot;
@@ -151,11 +167,15 @@ async function start() {
 async function ending() {
   const R = g.s.result; S.speed = TEST; hud(null); setMap(true); await say('La partie est finie ! Place aux Couronnes bonus…', 2000, true);
   for (const b of R.bonus) { await say(`${TITLE_NAMES[b.title]}…`, 1300); for (const id of b.ids) who(id).crowns++; hud(); setMap(false); S.follow(S.pilots.get(b.ids[0])); say(`${b.ids.map(name).join(' et ')} : une Couronne de plus !`, 2200, true); await S.crownTo(b.ids[0]); S.world.showCrown(true); }
-  S.follow(S.pilots.get(R.winners[0])); S.burst(S.pilots.get(R.winners[0]).root.position, 60, { coins: false, ms: 2200, up: 1.4 }); await S.mood(R.winners[0], true);
+  S.follow(S.pilots.get(R.winners[0])); S.burst(S.pilots.get(R.winners[0]).root.position, 60, { coins: false, ms: 2200, up: 1.4 }); await S.mood(R.winners[0], true); store(null); kept = false;
   const v = await card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${R.winners.map(name).join(' et ')}` : R.winners[0] === me ? 'Tu as gagné !' : `${who(R.winners[0]).name} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${who(r.id).name}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">Rejouer</button><button data-v="">Menu</button></div>`);
   if (v) start(); else menu();
 }
-async function pause() { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card(`<h3>Pause</h3>${free ? '' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>`); if (v) S.speed = s; else location.reload(); }
+async function pause() { // l'aide ramène à la pause
+  if (!$('card').hidden) return; const s = S.speed; S.speed = 0; let v; do { v = await card(`<h3>Pause</h3>${free ? '' : kept ? '<p>Tu peux quitter : ta partie est gardée.</p>' : '<p>Si tu quittes, la partie est perdue.</p>'}<div class="row"><button class="big" data-v="1">Continuer</button><button data-v="aide">Aide</button><button data-v="">Quitter</button></div>`); if (v === 'aide') await help(); } while (v === 'aide');
+  if (v) S.speed = s; else location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && $('menu').hidden && $('app').dataset.ready && !document.querySelector('.side:not([hidden]) .big')) pause(); }); // on change d'application : pause
 $('pause').onclick = pause;
 
 S.load(board); S.world.setCrown(board.couronnes[0]);

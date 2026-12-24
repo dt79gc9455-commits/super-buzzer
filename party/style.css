@@ -63,3 +63,5 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .mini .chips div:has(b[hidden]){padding-right:3px}.mini .chips .out{background:#b9c4cc}.mini .chips .out img{opacity:.45}.mini .chips .out b{font-size:16px}
 .mini.lost .pad,.mini.lost .act{display:none}
 .go2{display:flex;gap:10px}.big.alt{background:#fff}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pick button{min-height:60px;padding:0 16px;font-size:19px;background:var(--or)}
+#help{position:absolute;right:var(--sr);top:14px}.how{margin:4px 0 0;padding-left:22px;text-align:left;font-size:17px;line-height:1.35}.how .ic{display:inline-block;vertical-align:-2px}.cases{display:flex;gap:10px;justify-content:center;margin-top:10px}.cases div{display:grid;justify-items:center;flex:1;font-size:14px;line-height:1.15}.cases img{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink)}.cases span{font-weight:500}.go2 .big{padding:0 22px;font-size:23px}
+.go2 .big{white-space:nowrap}@media (max-width:760px){.go2 .big{padding:0 15px;font-size:19px}}

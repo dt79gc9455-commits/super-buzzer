@@ -95,7 +95,7 @@
       if (!minis.length || !minis.every((id) => MINIS.some((m) => m.id === id))) throw new Error('Liste de mini-jeux incorrecte');
       this.s = {
         v: 1, board: this.board.id, rng: (opts.seed === undefined ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0,
-        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, minis: minis.slice(), lastMini: null, wait: null, move: null, result: null,
+        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, minis: minis.slice(), bag: [], lastMini: null, lastDuel: null, wait: null, move: null, result: null,
         players: P.map((p) => ({ id: p.id, name: p.name || String(p.id), racer: p.racer, bot: p.bot || null, pos: this.board.start, coins: CFG.startCoins, crowns: 0, bought: 0, miniCoins: 0, steps: 0, spent: 0, reds: 0, alone: 0 })),
       };
       // Ordre de jeu : chacun lance un dé, les ex aequo relancent entre eux.
@@ -155,7 +155,7 @@
       } else if (w.t === 'duel') {
         if (!w.targets.includes(a.target) || !w.bets.includes(a.bet)) return null;
         const q = this.p(a.target), bet = Math.min(a.bet, p.coins, q.coins);
-        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), m = this.pick(games.length ? games : MINIS.filter((x) => x.duel));
+        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), other = games.filter((m) => m.id !== (this.s.lastDuel || this.s.lastMini)), m = this.pick(other.length ? other : games.length ? games : MINIS.filter((x) => x.duel)); this.s.lastDuel = m.id;
         this.s.wait = { t: 'mini', duel: true, game: m.id, kind: 'solo', teams: [[p.id], [q.id]], bet };
         ev.push({ t: 'duel', id, target: q.id, bet, game: m.id });
       }
@@ -211,8 +211,9 @@
     endTurn(ev) {
       this.s.move = null;
       if (++this.s.turn < this.s.order.length) return this.ask('roll', this.s.order[this.s.turn]);
-      const list = this.s.minis.length > 1 ? this.s.minis.filter((id) => id !== this.s.lastMini) : this.s.minis;
-      const game = this.pick(list), m = MINIS.find((x) => x.id === game); this.s.lastMini = m.id; let ids = this.shuffle(this.s.players.map((p) => p.id)), teams;
+      // Un sac : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris.
+      const fresh = (id) => id !== this.s.lastMini && id !== this.s.lastDuel; if (!this.s.bag.some(fresh)) this.s.bag.push(...this.shuffle(this.s.minis));
+      const i = Math.max(0, this.s.bag.findIndex(fresh)), game = this.s.bag.splice(i, 1)[0], m = MINIS.find((x) => x.id === game); this.s.lastMini = m.id; this.s.lastDuel = null; let ids = this.shuffle(this.s.players.map((p) => p.id)), teams;
       if (m.kind === 'solo') teams = ids.map((id) => [id]);
       else if (m.kind === 'team') teams = [ids.slice(0, 2), ids.slice(2)];
       else { const min = Math.min(...this.s.players.map((p) => p.alone)), one = ids.find((id) => this.p(id).alone === min); this.p(one).alone++; teams = [[one], ids.filter((id) => id !== one)]; }
