@@ -28,7 +28,7 @@ const robot = (level, { max = 400000, goals = [], stop = false, from = null } = 
   return { ok: false, tried, far };
 };
 
-/* Un vrai parcours, dans une vraie partie, du départ au gong. plan : une abscisse ou une case [x, y] à atteindre ; { saut: n } ou { bas: n } : tenir le bouton n pas ; { toboggan: 'A' } : aller devant et le prendre ; { plonge: x } : sauter vers la case x et plonger dessus ; { fais: commandes, jusqua: (partie) => vrai } : tenir ces commandes jusque-là (4 s au plus), pour les pouvoirs ; { attends: n } : n pas sans rien faire ; { pose: true } : attendre d'être arrêté au sol.
+/* Un vrai parcours, dans une vraie partie, du départ au gong. plan : une abscisse ou une case [x, y] à atteindre ; { saut: n } ou { bas: n } : tenir le bouton n pas ; { toboggan: 'A' } : aller devant et le prendre ; { plonge: x } : sauter vers la case x et plonger dessus ; { fais: commandes, jusqua: (partie) => vrai } : tenir ces commandes (ou une fonction du numéro de pas) jusque-là (4 s au plus), pour les pouvoirs ; { attends: n } : n pas sans rien faire ; { pose: true } : attendre d'être arrêté au sol.
    Renvoie { game, moves, events, seconds } ; moves : [commandes, nombre de pas], à rejouer telles quelles. */
 function parcours(level, plan, max = 400000) {
   const game = new Partie(level), moves = [], events = [], play = (c, n) => { moves.push([c, n]); for (let i = 0; i < n; i++) events.push(...game.step(c)); }, rest = () => { for (let i = 0; i < 90 && !(game.p.ground && Math.abs(game.p.vx) < .01); i++) play({}, 1); };
@@ -36,7 +36,7 @@ function parcours(level, plan, max = 400000) {
   for (const s of [...plan, game.map.gong.x - .5]) {
     if (typeof s === 'number' || Array.isArray(s)) go([s]); else if (s.saut) { rest(); play({ jump: true }, s.saut); play({}, 1); rest(); } else if (s.bas) { play({ down: true }, s.bas); rest(); }
     else if (s.plonge) { const to = s.plonge + .5; rest(); for (let i = 0; i < 60 && !(Math.abs(game.p.x - to) < .15); i++) play({ x: Math.sign(to - game.p.x) * (Math.abs(to - game.p.x) > 1 ? 1 : .5), jump: true }, 1); play({ down: true }, 2); play({}, 20); rest(); }
-    else if (s.fais) { let i = 0; do play(s.fais, 1); while (!s.jusqua(game) && ++i < 240); if (i >= 240) throw new Error(`${level.id} : ${s.jusqua} n'arrive pas (${game.p.x.toFixed(1)}, ${game.p.y.toFixed(1)}, ${game.p.state})`); } else if (s.attends) play({}, s.attends); else if (s.pose) rest();
+    else if (s.fais) { let i = 0; do play(typeof s.fais === 'function' ? s.fais(i) : s.fais, 1); while (!s.jusqua(game) && ++i < 240); if (i >= 240) throw new Error(`${level.id} : ${s.jusqua} n'arrive pas (${game.p.x.toFixed(1)}, ${game.p.y.toFixed(1)}, ${game.p.state})`); } else if (s.attends) play({}, s.attends); else if (s.pose) rest();
     else { const d = game.map.slides.find((q) => q.id === s.toboggan && q.room === game.room); go([[d.cx, d.cy]]); rest(); play({ down: true }, 3); for (let i = 0; i < 90 && game.slide; i++) play({}, 1); }
   }
   for (let i = 0; i < 60 && !game.done; i++) play({ x: 1 }, 1); return { game, moves, events, seconds: game.time };
