@@ -66,6 +66,20 @@ for (const b of BOARDS) { // Vrais plateaux
   let same = 0; for (let seed = 1; seed <= 12; seed++) { const A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; for (let n = 0; n < 3700; n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 60)) post.push({ y, e, n: n + 9 }); for (const m of post) if (m.n === n) { m.y.apply(m.e); m.y.apply(m.e); } if (n % 4 === 0) { for (const id of ['a', 'b']) B.setPose(id, A.pose(id)); for (const id of ['c', 'd']) A.setPose(id, B.pose(id)); } } for (const m of post) m.y.apply(m.e); assert.deepEqual(A.falls, B.falls); assert.deepEqual(A.result(), B.result()); same++; }
   ok(`Dalles Fondantes : fissure, chute, regel, fin à 60 s, ex aequo, et même classement sur deux appareils (${same} parties)`);
 }
+{ // La Barre Folle
+  const { Sim } = require('../party/minis/barre'), ids = ['a', 'b', 'c', 'd'];
+  // Recherche complète : existe-t-il une suite de sauts qui tient 60 s ? On part de la fin et on remonte.
+  const possible = (g, p, jump) => {
+    const DT = 1 / 60, N = 3600, Y = []; for (let y = 0, v = jump; ;) { v -= 22 * DT; y += v * DT; Y.push(Math.max(0, y)); if (y <= 0) break; }
+    const hit = (n, y) => { const t = n * DT; return (Math.abs(g.lowGap(p, t)) * 4 < .55 && y < .42) || (t >= 35 && Math.abs(g.highGap(p, t)) * 4 < .55 && y > .55); }, ok = new Uint8Array(N + 200).fill(1, N);
+    for (let n = N - 1; n >= 0; n--) if (!hit(n, 0)) ok[n] = ok[n + 1] || (Y.every((y, i) => n + 1 + i >= N || !hit(n + 1 + i, y)) && ok[n + 1 + Y.length]) ? 1 : 0;
+    return !!ok[0];
+  };
+  let n = 0; for (let seed = 1; seed <= 60; seed++) { const g = new Sim({ ids, seed }); assert(g.flips.length >= 3 && g.flips[0] >= 21); for (const id of ids) { assert(possible(g, g.p[id], 8.2), `graine ${seed} : passage impossible`); for (let t = 0; t < 1.5; t += .02) assert(Math.abs(g.lowGap(g.p[id], t)) * 4 > .55, 'la barre arrive trop tôt'); n++; } } assert(!possible(new Sim({ ids, seed: 1 }), new Sim({ ids, seed: 1 }).p.a, 3)); // contre-essai : un saut trop bas ne passe jamais
+  let s = new Sim({ ids }); while (!s.over) s.step(1 / 60); assert(s.t < 6); assert(ids.every((id) => s.out(id) || s.result().scores[id] === Math.max(...Object.values(s.result().scores)))); // sans sauter : touché dès le premier passage
+  for (let seed = 1; seed <= 12; seed++) { const A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'tranquille', d: 'sport' } }), post = []; assert.deepEqual(A.table, B.table); for (let k = 0; k < 3700; k++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 60)) post.push({ y, e, k: k + 12 }); for (const m of post) if (m.k === k) { m.y.apply(m.e); m.y.apply(m.e); } } for (const m of post) m.y.apply(m.e); assert.deepEqual(A.result(), B.result()); }
+  ok(`La Barre Folle : toujours une façon de s'en sortir (${n} essais), même barre et même classement sur deux appareils`);
+}
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
   r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);

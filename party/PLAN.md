@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix et Dalles Fondantes (C8). Prochaine étape : La Barre Folle (C9).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Prochaine étape : tout relier en une partie complète, sauvegardée (C10).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -115,8 +115,8 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 
 **4. La Barre Folle** (60 s)
 - But : sauter par-dessus une barre qui tourne.
-- Commandes : bouton pour sauter ; joystick pour se déplacer un peu sur sa zone.
-- Détail : la barre accélère. À partir de 20 s, elle peut changer de sens, annoncé 1 s avant. À 35 s arrive une seconde barre, plus haute : il faut alors rester au sol.
+- Commandes : un seul bouton, sauter.
+- Détail : la barre démarre doucement (premier passage après 1,5 s au moins), puis accélère. À partir de 20 s, elle peut changer de sens, annoncé 1 s avant. À 35 s arrive une seconde barre, plus haute : il faut alors rester au sol quand elle passe. Le changement de sens ne se fait que loin des pilotes, et un test vérifie qu'on peut toujours s'en sortir.
 - Gagner : le dernier sur la plateforme. S'ils sont plusieurs à 60 s : ex aequo.
 - Robots : ratent un saut 8 / 4 / 1,5 % du temps, deux fois plus juste après un changement de sens.
 
