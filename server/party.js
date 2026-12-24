@@ -69,20 +69,22 @@ function miniTick(r, M) {
   const human = new Set(players(r).map((p) => p.seat)); sim.mine = M.ids.filter((id) => !human.has(id));
   while (sim.t < t && !sim.over) { const at = sim.t; for (const e of sim.step(1 / 60)) if (e.t !== 'show') { e.at = e.at === undefined ? undefined : r3(e.at); M.log.push([r3(sim.t), e.id, e]); M.fresh.push([e.id, e]); } if (sim.t === at) break; }
   for (const id of sim.mine) M.pos[id] = [r3(sim.t), trim(sim.pose(id))];
-  all(r, { t: 'ms', n: r.n, e: M.fresh, p: M.pos }); M.fresh = [];
+  // Un pilote caché n'est envoyé qu'à ceux qui ont le droit de le voir (null : caché).
+  const w = sim.world ? [r3(sim.t), trim(sim.world())] : undefined, hide = M.game.hide, base = { t: 'ms', n: r.n, e: M.fresh, w };
+  if (!hide) all(r, { ...base, p: M.pos }); else for (const p of r.players) out(p, { ...base, p: Object.fromEntries(Object.entries(M.pos).map(([id, q]) => [id, id !== p.seat && hide(sim, p.seat, id) ? null : q])) }); M.fresh = [];
   if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; miniEnd(r, M.w, sim, true); } }
 }
 // Retour en plein mini-jeu : tout ce qui s'est passé, et le joueur reprend son pilote là où le robot l'a mené.
 function rejoin(r, p) {
   const M = r.mini; p.play = true; p.k++; // p.k : ce qui a été envoyé avant ce retour ne compte plus
   M.heard[p.pid] = Date.now() + 2000; M.fin.delete(p.pid);
-  out(p, { t: 'mini', n: r.n, k: p.k, game: M.w.game, duel: M.w.duel, ids: M.ids, seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), back: true });
+  out(p, { t: 'mini', n: r.n, k: p.k, game: M.w.game, duel: M.w.duel, ids: M.ids, seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), w: M.sim.world ? [r3(M.sim.t), trim(M.sim.world())] : undefined, back: true });
 }
 const MINI = {
   rdy(r, M, p) { M.rdy.add(p.pid); }, mfin(r, M, p) { if (p.play && M.at) M.fin.add(p.pid); }, msync(r, M, p) { if (M.at) rejoin(r, p); },
   mp(r, M, p, m) { // événements, puis position du pilote de ce joueur
     if (!M.at || !M.ids.includes(p.seat) || m.k !== p.k || Date.now() < M.at - 500) return; if (!p.play) return rejoin(r, p); M.heard[p.pid] = Math.max(M.heard[p.pid] || 0, Date.now()); const sim = M.sim, id = p.seat, model = sim.pose(id), q = m.p;
-    if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < 60))) {
+    if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < (M.game.far || 60)))) {
       const pose = Object.fromEntries(Object.keys(model).map((k) => [k, q[k]])), s = Math.max(0, Math.min(m.s, sim.t + .6 * T.rate)), was = M.pos[id] ? M.pos[id][0] : 0;
       if (pose.x === undefined || Math.hypot(pose.x - model.x, pose.z - model.z) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
       const bad = M.game.cheat && !(sim.out && sim.out(id)) && !(Array.isArray(m.e) && m.e.some((e) => e && e.t === 'fall')) && M.game.cheat(sim, id, pose, s); if (bad) happen(M, id, bad);

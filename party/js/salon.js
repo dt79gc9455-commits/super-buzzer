@@ -56,7 +56,7 @@ async function playMini(m) {
   const r = await Minis.run({ game, me: P.me, faces: P.faces, seed: m.seed, net, skipRules: seen.has(m.game), onPause: P.pause, players: order.map((id) => ({ id, name: seatName(id), racer: P.shown[id].racer, bot: P.g.p(id).bot })) });
   if (r) { seen.add(m.game); shownAt = m.n; } P.playing = null; $('game').hidden = false; P.setMap(false);
 }
-N.on.mini = (m) => { if (!live) return; if (M) M.dead = true; m.net = M = { n: m.n, ids: m.ids, k: m.k || 0, by: m.by, at: m.at || 0, x: m.x || 1, log: m.log, pos: m.pos, box: [], result: null, dead: false, now: N.now, send: send(m.n) }; push(m); };
+N.on.mini = (m) => { if (!live) return; if (M) M.dead = true; m.net = M = { n: m.n, ids: m.ids, k: m.k || 0, by: m.by, at: m.at || 0, x: m.x || 1, log: m.log, pos: m.pos, w: m.w, box: [], result: null, dead: false, now: N.now, send: send(m.n) }; push(m); };
 N.on.mgo = (m) => { if (M && M.n === m.n) { M.x = m.x; M.at = m.at; } }; N.on.ms = (m) => { if (M && M.n === m.n && M.at) M.box.push(m); };
 const stopMini = () => { if (M) M.dead = true; M = null; };
 async function miniTable(m) { // résultat d'un mini-jeu qu'on n'a pas vu jusqu'au bout

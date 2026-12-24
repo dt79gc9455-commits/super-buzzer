@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Cinquième mini-jeu, en solo et en ligne : Peinture Fraîche (C15). Avis des amis (C11) pas encore reçus.**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Cinquième mini-jeu, en solo et en ligne : Peinture Fraîche (C15). Les sept autres mini-jeux, en solo et en ligne : Suis le Tambour, Quiz Éclair, Course de Baignoires, Ballon Géant, Tir à la Corde, Le Géant et les Trois, La Lampe et les Ombres (C16 à C22) ; pas encore mis en ligne sur le site ni essayés par des joueurs. Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -181,11 +181,16 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 **12. La Lampe et les Ombres** (50 s)
 - But : dans un grenier sombre, les trois ombres ramassent 5 clochettes ; le porteur de lampe les en empêche.
 - Commandes : porteur : joystick pour marcher et éclairer, bouton pour élargir la lumière 1 s (recharge 6 s). Ombres : joystick pour se déplacer, bouton pour filer (recharge 4 s).
+- Fait en C22 : deux clochettes à la fois (6 en tout), et il faut rester 2,5 s dessus pour la décrocher ; sinon les ombres gagnaient en 4 secondes. Des coffres arrêtent la lumière.
 - Détail : une ombre éclairée 1 s sans interruption est renvoyée au départ pour 3 s. Une clochette ramassée sonne et montre une direction au porteur. Le grenier reste assez clair pour se repérer. Ambiance drôle, jamais effrayante.
 - Gagner : les ombres, avec 5 clochettes avant la fin. Sinon, le porteur.
 - Robots : le porteur ne sait que ce qu'il éclaire et entend ; il cherche au hasard (T), va vers le dernier son (S), garde les clochettes restantes (Z). Les ombres fuient la lumière avec le temps de réaction de leur niveau.
 
-Dans les deux jeux à 1 contre 3, chaque camp doit gagner entre 45 et 55 % des parties entre robots de même niveau.
+Dans les deux jeux à 1 contre 3, chaque camp doit gagner entre 45 et 55 % des parties entre robots de même niveau. Mesuré sur 300 parties par niveau (T / S / Z) : le Géant gagne 50 / 49 / 48 %, le porteur de lampe 52 / 55 / 51 %. `test/party.test.js` refuse de sortir de 40 à 60 %.
+
+Le Ballon Géant en ligne (C19) : le serveur calcule le seul ballon qui compte, chaque téléphone le calcule aussi puis se recale (`world`, `setWorld`). Avec 300 ms de retard, l'écart moyen est de 0,7 m pour un ballon de 2,9 m de large ; il peut sauter au moment d'un gros choc. À juger avec de vrais téléphones.
+
+Les questions du Quiz Éclair sont dans `party/js/questions.js`, fabriqué par `scripts/questions-party.js` depuis la banque de Super Buzzer.
 
 ### Risques et ordre de construction
 
@@ -320,7 +325,7 @@ Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier 
 - [x] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
 - [ ] 6. Tester avec des amis (C11)
 - [x] 7. Jeu en ligne (C12 à C14)
-- [ ] 8. Huit autres mini-jeux (C15 à C22)
+- [x] 8. Huit autres mini-jeux (C15 à C22)
 - [ ] 9. Objets et surprises (C23, C24)
 - [ ] 10. Dessins (G1 à G5, C25)
 - [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

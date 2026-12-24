@@ -1,6 +1,6 @@
 'use strict';
 /* Mini-jeux en ligne : node test/party-minis.test.js. Quatre faux téléphones calculent chacun leur pilote, comme party/js/minis.js, avec un vrai retard de réseau. */
-const assert = require('assert'), http = require('http'), fs = require('fs'), WebSocket = require('ws'), party = require('../server/party');
+const assert = require('assert'), http = require('http'), fs = require('fs'), WebSocket = require('ws'), party = require('../server/party'), { MINIS } = require('../shared/party');
 const G = Object.fromEntries(fs.readdirSync(__dirname + '/../party/minis').map((f) => { const m = require('../party/minis/' + f); return [m.id, m]; }));
 const RATE = 5, wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.log('✔ ' + t); Object.assign(party.T, { answer: 200, bot: 0, show: 0, margin: 60000, budget: 1e5, rules: 1500, count: 300, quiet: 700, late: 1200, rate: RATE });
 const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('trop long : ' + quoi); await wait(5); } };
@@ -9,7 +9,7 @@ const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (
   const phone = async (lag = 0, opt = {}) => { // lag : retard aller et retour, partagé en deux
     const ws = new WebSocket(`ws://localhost:${port}/party/ws`), c = { ws, all: [], ...opt, last: (t) => c.all.filter((m) => m.t === t).pop(), send: (o) => setTimeout(() => ws.readyState === 1 && ws.send(JSON.stringify(o)), lag / 2) };
     const run = () => { // une « image » du téléphone toutes les 16 ms
-      const m = c.mini, sim = c.sim; if (!m || !m.at || c.fige) return; const t = (Date.now() - m.at) / 1000 * m.x; for (const b of c.box.splice(0)) { for (const [id, e] of b.e) if (id !== c.me || e.t === 'fall') sim.apply(e); for (const id in b.p) if (id !== c.me) sim.setPose(id, b.p[id][1]); }
+      const m = c.mini, sim = c.sim; if (!m || !m.at || c.fige) return; const t = (Date.now() - m.at) / 1000 * m.x; for (const b of c.box.splice(0)) { for (const [id, e] of b.e) if (id !== c.me || e.t === 'fall') sim.apply(e); for (const id in b.p) if (id !== c.me && b.p[id]) sim.setPose(id, b.p[id][1]); if (b.w && sim.setWorld) sim.setWorld(b.w[1], b.w[0]); }
       if (c.fini) return; /* fini ici, mais on écoute encore les autres, comme la vraie page */ const ev = []; while (sim.t + 1 / 60 <= t && !sim.over) ev.push(...sim.step(1 / 60).filter((e) => e.t !== 'show')); if (t < 0) return; c.send({ t: 'mp', n: m.n, k: m.k || 0, e: ev, p: sim.pose(c.me), s: sim.t }); c.vus.push(...ev); if (sim.over) { c.fini = true; c.send({ t: 'mfin', n: m.n }); }
     }; c.tick = setInterval(run, 16);
     ws.on('close', () => clearInterval(c.tick)); ws.on('message', (d) => setTimeout(() => {
@@ -24,16 +24,16 @@ const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (
   // Un salon de 4 posé directement sur un mini-jeu
   const salon = async (game, l) => {
     l[0].send({ t: 'create', name: 'A', racer: 0 }); await until(() => l[0].last('you'), 2000, 'salon'); const code = l[0].last('you').code; for (const [i, c] of l.slice(1).entries()) { c.send({ t: 'join', code, name: 'J', racer: i + 1 }); await until(() => c.last('room'), 2000, 'entrée'); }
-    l[0].send({ t: 'start' }); await until(() => l.every((c) => c.last('go')), 2000, 'départ'); const r = party.rooms.get(code), g = r.g; g.s.wait = { t: 'mini', game, kind: 'solo', teams: g.s.players.map((p) => [p.id]) }; for (const c of l) c.send({ t: 'ok', n: r.n }); await until(() => r.mini, 3000, 'mini-jeu'); return { r, M: r.mini, code };
+    l[0].send({ t: 'start' }); await until(() => l.every((c) => c.last('go')), 2000, 'départ'); const r = party.rooms.get(code), g = r.g; const q = g.s.players.map((p) => p.id), kind = MINIS.find((m) => m.id === game).kind; g.s.wait = { t: 'mini', game, kind, teams: kind === 'solo' ? q.map((id) => [id]) : kind === 'team' ? [q.slice(0, 2), q.slice(2)] : [q.slice(0, 1), q.slice(1)] }; for (const c of l) c.send({ t: 'ok', n: r.n }); await until(() => r.mini, 3000, 'mini-jeu'); return { r, M: r.mini, code };
   };
   const end = async (l, ms = 25000) => { await until(() => l.every((c) => c.all.some((m) => m.mini)), ms, 'résultat'); const res = l.map((c) => JSON.stringify(c.all.find((m) => m.mini).mini)); assert.equal(new Set(res).size, 1); for (const c of l) c.ws.close(); return JSON.parse(res[0]); };
 
   // Les 4 mini-jeux en même temps, chacun avec un téléphone à 300 ms de retard
   await Promise.all(Object.keys(G).map(async (id) => {
     const l = [await phone(40), await phone(300 / RATE), await phone(0), await phone(20)], { M } = await salon(id, l), out = await end(l); assert(out.played); let refus = 0, n = 0;
-    for (const c of l) { assert.deepEqual(new Set(c.all.filter((m) => m.t === 'mgo').map((m) => m.at)).size, 1); assert.equal(c.last('mgo').at, l[0].last('mgo').at); for (const e of c.vus) if (!['reveal'].includes(e.t)) { n++; if (!M.log.some(([, who, x]) => x.t === e.t && (who === c.me || who === undefined) && (e.i === undefined || x.i === e.i))) refus++; } }
+    for (const c of l) { assert.deepEqual(new Set(c.all.filter((m) => m.t === 'mgo').map((m) => m.at)).size, 1); assert.equal(c.last('mgo').at, l[0].last('mgo').at); for (const e of c.vus) if (!['reveal'].includes(e.t)) { n++; if (!M.log.some(([, who, x]) => x.t === e.t && (id === 'lampe' && e.t === 'pick' ? x.i === e.i && Math.abs(x.at - e.at) < 3 : /* deux ombres sur la même clochette : une seule compte */ (who === c.me || who === undefined) && (e.i === undefined || x.i === e.i)))) refus++; } }
     assert.equal(refus, 0, `${id} : ${refus} événements honnêtes refusés sur ${n}`); assert(Object.values(out.gain).every((x) => x >= 0 && x <= 10));
-    for (const c of l) for (const p of l) if (id === 'dalles' || id === 'barre') assert(Math.abs((c.sim.falls[p.me] || 0) - (M.sim.falls[p.me] || 0)) < .01, `${id} : ${JSON.stringify([c.me, c.sim.falls, M.sim.falls, c.sim.t, M.sim.t])}`); ok(`${id} : même départ, même résultat sur 4 téléphones, ${n} événements acceptés`);
+    for (const c of l) for (const p of l) if (id === 'dalles' || id === 'barre') assert(Math.abs((c.sim.falls[p.me] || 0) - (M.sim.falls[p.me] || 0)) < .01, `${id} : ${JSON.stringify([c.me, c.sim.falls, M.sim.falls, c.sim.t, M.sim.t])}`); if (id === 'lampe') for (const c of l) assert.deepEqual(c.sim.picks.map((q) => [q.i, q.id, q.at.toFixed(2)]), M.sim.picks.map((q) => [q.i, q.id, q.at.toFixed(2)])); ok(`${id} : même départ, même résultat sur 4 téléphones, ${n} événements acceptés`);
   }));
 
   // Triche : scores impossibles et messages abîmés
