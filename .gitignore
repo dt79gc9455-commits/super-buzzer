@@ -1,2 +1,4 @@
 node_modules/
 data/
+cloudflare/dist/
+cloudflare/.wrangler/

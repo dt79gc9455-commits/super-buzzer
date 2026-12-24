@@ -393,6 +393,11 @@ Idées de genre prises dans les jeux de fête entre amis ; règles, noms, décor
 
 Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 % des fois. Rubans Fous dure environ 28 s. Avec un Tranquille, deux Sport et un Zinzin, le Zinzin gagne le plus souvent, surtout aux taupes. Pas encore joués sur de vrais téléphones.
 
+## 16. Sur Cloudflare
+Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 28 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
+- `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
+- Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
