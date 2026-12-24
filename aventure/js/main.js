@@ -3,10 +3,10 @@
 'use strict';
 {
   const { Clock } = ZAventure, { Partie } = ZPartie, $ = (id) => document.getElementById(id), show = (id, on) => { $(id).hidden = !on; }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ORDRE = ['objets', 'essai'], NOMS = { piment: 'Piment', miel: 'Miel', bulle: 'Bulle', balle: 'Balle' }; // niveaux, dans l'ordre du jeu
+  const ORDRE = ['ennemis', 'objets', 'essai'], NOMS = { piment: 'Piment', miel: 'Miel', bulle: 'Bulle', balle: 'Balle' }; // niveaux, dans l'ordre du jeu
   let seen = '', level = NIVEAUX[ORDRE[0]], game, clock, prev, playing = false, kind = '', last = 0, steps = 0; const hero = makePerso(RACERS.find((r) => r.id === 'rouki')); Vue.scene.add(hero.root);
 
-  const here = () => { prev = { x: game.p.x, y: game.p.y }; }, room = () => { Vue.build(game.rooms[game.room].def, game.world); Objets.build(game); here(); };
+  const here = () => { prev = { x: game.p.x, y: game.p.y }; Ennemis.step(game); }, room = () => { Vue.build(game.rooms[game.room].def, game.world); Objets.build(game); Ennemis.build(game); here(); };
   function restart(l = level) { level = l; game = new Partie(level); clock = new Clock(); seen = ''; room(); }
   function play(on) { playing = on; show('jeu', on); show('info', on); show('carte', !on); Commandes.live = on; }
   function card(k) {
@@ -27,11 +27,11 @@
     saut: (e, p) => Vue.puff(p.x, p.y - .2, 5), mur: (e, p) => Vue.puff(p.x - p.dir * .45, p.y + .6, 6, { side: p.dir * 1.5 }), vrille: (e, p) => Vue.puff(p.x, p.y + .5, 8, { color: '#ffffff', force: 3.4, up: .4, size: .12 }),
     sol: (e, p) => { hero.land(e.v); if (e.v > 7) Vue.puff(p.x, p.y, 6); }, plouf: (e, p) => { hero.land(24); Vue.puff(p.x, p.y, 16, { force: 5.5, up: 2.4, size: .22 }); }, tambour: () => hero.land(14),
     piece: () => jolt('sac'), clochette: () => jolt('cloches'), coeur: () => { jolt('coeurs'); say('50 pièces : un cœur en plus !', 1800); }, lanterne: (e) => say(e.saved.length ? 'Lanterne allumée : tes Clochettes sont gardées !' : 'Lanterne allumée : tu repartiras d’ici.', 2200),
-    coffre: (e) => { if (e.power) { jolt('pouvoir'); say(`${NOMS[e.power]} ! Les pouvoirs s’utiliseront à l’étape 7.`, 2200); } }, aie: () => { jolt('coeurs'); veil(); }, perdu: () => { room(); say('Plus de cœur : retour au dernier départ.', 2400); }, trou: here, salle: () => { room(); Vue.cut(); }, sortie: here,
+    coffre: (e) => { if (e.power) { jolt('pouvoir'); say(`${NOMS[e.power]} ! Les pouvoirs s’utiliseront à l’étape 7.`, 2200); } }, aie: () => jolt('coeurs'), touche: (e) => { ouch = .45; if (e.power) say(`${NOMS[e.power]} perdu, mais ton cœur est sauvé !`, 2000); }, battu: (e) => { if (e.n > 1) jolt('sac'); }, perdu: () => { room(); veil(); say('Plus de cœur : retour au dernier départ.', 2400); }, trou: () => { here(); veil(); }, salle: () => { room(); Vue.cut(); }, sortie: here,
   };
-  let since = 0;
+  let since = 0, ouch = 0;
   function step() {
-    here(); for (const e of game.step(Commandes.read())) { if (SHOW[e.t]) SHOW[e.t](e, game.p); Objets.event(e, game); if (e.t === 'trou') here(); } const p = game.p;
+    here(); for (const e of game.step(Commandes.read())) { if (SHOW[e.t]) SHOW[e.t](e, game.p); Objets.event(e, game); Ennemis.event(e); if (e.t === 'trou') here(); } const p = game.p;
     if (!Objets.dry(game) && prev.y >= Vue.SEA && p.y < Vue.SEA && !p.ground) Vue.puff(p.x, Vue.SEA, 14, { color: '#d8fbff', force: 2.6, up: 7, size: .2 }); // dans l'eau
     if (++steps % 9 === 0 && !game.slide) { if (p.state === 'course' && Math.abs(p.vx) > 6) Vue.puff(p.x - p.dir * .3, p.y, 1, { size: .12, up: 1 }); if (p.wall) Vue.puff(p.x + p.wall * .4, p.y + 1, 1, { size: .12 }); if (p.low && Math.abs(p.vx) > 4) Vue.puff(p.x, p.y, 2, { size: .14 }); }
     since = game.done ? since + 1 : 0; if (since === 130) card('fin');
@@ -41,7 +41,8 @@
   function frame(ms) {
     const dt = Math.min(.1, Math.max(0, (ms - last) / 1000)); last = ms; if (playing) clock.run(dt, step); const p = game.p, k = playing ? clock.k : 1, x = prev.x + (p.x - prev.x) * k, y = prev.y + (p.y - prev.y) * k, h = p.ground && p.on && p.on.h, d = game.dedans;
     const s = d > .6 ? (d - .6) / .4 : 0; $('voile').style.opacity = s ? s.toFixed(2) : ''; hero.root.position.set(x, y, -d * 1.3); hero.root.scale.setScalar(1 - d * .12); // il recule dans le toboggan
-    hero.update(dt, { state: game.done && p.ground ? 'bravo' : game.slide ? 'baisse' : p.state, vx: p.vx, vy: p.vy, dir: p.dir, wall: p.wall, slope: h ? h[1] - h[0] : 0 }, x); info(); Objets.frame(playing ? dt : 0, game); Vue.draw(dt, x, y, p, k, game.world.w); Grille.draw(game.world); requestAnimationFrame(frame);
+    if (playing) ouch = Math.max(0, ouch - dt); hero.root.visible = !(game.shield > 0 && !game.done && Math.floor(game.shield * (calm ? 5 : 11)) % 2); // clignote tant qu'il ne risque rien
+    hero.update(dt, { state: game.done && p.ground ? 'bravo' : ouch > 0 ? 'touche' : game.slide ? 'baisse' : p.state, vx: p.vx, vy: p.vy, dir: p.dir, wall: p.wall, slope: h ? h[1] - h[0] : 0 }, x); info(); Objets.frame(playing ? dt : 0, game); Ennemis.frame(playing ? dt : 0, game, k); Vue.draw(dt, x, y, p, k, game.world.w); Grille.draw(game.world); requestAnimationFrame(frame);
   }
 
   $('go').addEventListener('click', () => { if (kind === 'fin') restart(NIVEAUX[ORDRE[(ORDRE.indexOf(level.id) + 1) % ORDRE.length]]); play(true); });

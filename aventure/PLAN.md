@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Prochaine étape : les ennemis (C6).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits et testés, à essayer par l'utilisateur. Prochaine étape : le niveau 1-1 (C7).**
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -210,6 +210,14 @@ Réutilisés sans copie : personnages, objets, éléments de décor et textures 
 - Règles fixées : tambour 5 cases, 7 en appuyant juste avant ou juste après, ou en plongeant ; caisse 3 pièces ; coffre 10 pièces ou un pouvoir ; gong 5, 10, 20, 30 ou 50 pièces. Une chute coûte un cœur ; à 0, retour à la dernière lanterne avec 3 cœurs, sans les Clochettes non gardées.
 - Les pouvoirs trouvés s'affichent mais ne servent qu'à l'étape 7. Rien n'est sauvegardé avant l'étape 8.
 - `test/aventure-partie.test.js` : le robot finit chaque niveau et atteint ses 3 Clochettes (il remplace `aventure-niveaux.test.js`).
+
+### Ce que C6 a mis en place
+
+- `shared/aventure-ennemis.js` : `ESPECES` (taille, vitesse, zone), `GAINS`, et la classe `Troupe` (une par salle). Caractères : `c` Pinçou, `d` Boudin, `n` Cocopic, `z` Bzzou. `aventure/js/ennemis.js` les dessine, `aventure/niveaux/ennemis.js` est leur terrain d'essai.
+- Sauter dessus : rebond de 1,6 case, 3,7 en tenant Saut. Cocopic pique toujours ; une caisse cassée sous lui le bat. `Partie.battre(e, ev)` servira aux pouvoirs (étape 7).
+- Touché : le pouvoir d'abord, sinon un cœur ; recul, puis 2 s sans danger, aussi après un trou. Les ennemis battus reviennent seulement quand on perd tous ses cœurs.
+- Rien n'attaque sans prévenir : un ennemi dort loin du joueur (`REVEIL`), reste dans sa zone (`range`), et ne peut blesser qu'après 0,35 s dans la zone toujours visible (`VU`). Un « ! » s'affiche au-dessus de lui, et un « ! » rouge au bord de l'écran quand il arrive de l'extérieur.
+- `verifier` refuse un ennemi trop près du départ, d'une lanterne ou d'un toboggan. Le robot tient compte des ennemis et ne doit jamais être touché.
 
 ## 11. Les 24 niveaux
 

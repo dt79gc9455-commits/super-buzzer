@@ -24,6 +24,7 @@ function makePerso(racer) {
     else if (st === 'vrille') set({ legL: .12, legR: -.12, lx: -.95, ly: 1.12, lz: 0, rx: .95, ry: 1.12, rz: 0, wag: .3 });
     else if (st === 'plongeon') set({ yaw: s.dir * .5, legL: -1.35, legR: -1.35, lx: -.62, ly: 1.3, lz: -.1, rx: .62, ry: 1.3, rz: -.1, nod: .3, sink: .12 });
     else if (st === 'plouf') set({ yaw: s.dir * .5, legL: -1.45, legR: -1.45, lx: -.75, ly: .55, lz: .2, rx: .75, ry: .55, rz: .2, sink: -.42, nod: .2 });
+    else if (st === 'touche') { const f = Math.sin(t * 26) * .25; set({ yaw: s.dir * .35, lean: -.35, legL: -.7 + f, legR: -.5 - f, lx: -.85, ly: 1.55 + f, lz: .2, rx: .85, ry: 1.55 - f, rz: .2, nod: -.25, wag: .6 }); }
     else if (st === 'bravo') { const j = Math.abs(Math.sin(t * 7)); set({ yaw: s.dir * .35, legL: -.3 * j, legR: .3 * j, lx: -.62, ly: 1.95, lz: .2, rx: .62, ry: 1.95, rz: .2, sink: j * .35, nod: -.1, tail: Math.sin(t * 14) * .4 }); }
     else if (st === 'mur') set({ yaw: -s.wall * .75, lean: -.1, legL: -.7, legR: -.25, lx: -.62, ly: 1.5, lz: -.25, rx: .62, ry: 1.5, rz: -.25, nod: .12, tilt: -s.wall * .12, wag: .2 }); // dos au mur
     else if (st === 'baisse') set({ yaw: s.dir * .9, lean: v > 3 ? -.25 : .1, legL: -1.5, legR: -1.35, lx: -.42, ly: .62, lz: .42, rx: .42, ry: .62, rz: .42, sink: -.46, nod: v > 3 ? .1 : .25, tilt: s.slope * .7 });

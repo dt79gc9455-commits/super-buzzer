@@ -21,6 +21,8 @@
     back: .5,                                    // après une chute dans un trou : on ne repart pas tout de suite dedans
     corner: .3,                                  // coin de bloc : décalage le plus grand
     drum: 21.6, drumHigh: 25.5, drumTime: .1,    // tambour : 5 cases, 7 en appuyant au bon moment (juste avant, ou jusqu'à drumTime après)
+    hop: 12.5, hopHigh: 18.5,                    // petit rebond sur un ennemi ; plus haut si Saut est tenu
+    hitX: 5, hitY: 8, hitLock: .22,              // recul quand un ennemi touche
     crawl: 3, sled: 11, sledAccel: 26,           // baissé : sous un plafond bas ; en glissant sur une pente
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
@@ -136,6 +138,8 @@
       return ev;
     }
 
+    hop() { this.leave(); this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    recoil(d) { if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }

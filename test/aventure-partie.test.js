@@ -37,7 +37,7 @@ const run = (g, n, inp = {}) => { const ev = []; for (let i = 0; i < n; i++) for
   const bad = verifier(niveau(['@..A..?..1..2'])); for (const w of ['gong', 'Clochette 3', 'toboggan A', 'inconnu']) assert(bad.some((b) => b.includes(w)), w); ok('le vérificateur signale un niveau mal écrit');
 }
 { // Tous les niveaux
-  const dir = path.join(__dirname, '../aventure/niveaux'), ETAPES = { essai: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150], objets: [27, 50, 74, 86] }, VERS = { 'essai 2': [60, 86, [89, 5], [93, 8], [89, 11]] }; // étapes données au robot, pour aller vite
+  const dir = path.join(__dirname, '../aventure/niveaux'), ETAPES = { essai: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150], objets: [27, 50, 74, 86], ennemis: [25, 46, 60, 70, 88, 100, 112] }, VERS = { 'essai 2': [60, 86, [89, 5], [93, 8], [89, 11]] }; // étapes données au robot, pour aller vite
   const page = fs.readFileSync(path.join(__dirname, '../aventure/index.html'), 'utf8'); for (const f of fs.readdirSync(dir)) {
     const level = require(path.join(dir, f)); assert.equal(f, level.id + '.js'); assert.deepStrictEqual(verifier(level), [], f); assert(page.includes(`niveaux/${f}`), `${f} n'est pas dans index.html`);
     const full = { ...level, end: undefined }, r = robot(full, { goals: ETAPES[level.id] || [] }); assert(r.ok, `${level.id} : bloqué vers ${r.far}`); const g = new Partie(level); for (const c of r.path) for (let i = 0; i < r.PAS; i++) assert(!has(g.step(c), 'aie')); run(g, 30, { x: 1 }); assert(g.done, level.id + ' : le gong'); assert.equal(g.hearts, 3);

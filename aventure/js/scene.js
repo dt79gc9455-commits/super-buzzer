@@ -100,5 +100,5 @@ const Vue = (() => {
     T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
     slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && sharp > 1) { sharp -= .5; slow = 0; resize(); } // téléphone à la peine : image un peu moins fine
   }
-  return { get level() { return level; }, get eye() { return eye; }, get size() { return [W, H]; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
+  return { get level() { return level; }, get eye() { return eye; }, get size() { return [W, H]; }, get tall() { return tall; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
 })();
