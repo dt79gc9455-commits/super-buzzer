@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Prochaine étape : l'utilisateur essaie sur son téléphone et règle les sauts (T4), puis T2 et C5.**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Prochaine étape : pièces, caisses et Clochettes (C5).**
 
 Page de jeu privée de l'utilisateur, en attendant Cloudflare : artifact « Zinzin Aventure » (slug `dc23a787-cf96-41d4-92fd-712d75dac5ab`). Mêmes fichiers que le dépôt ; seul `index.html` change (à la racine, chemins sans `../`). À mettre à jour après chaque étape visible.
 
@@ -315,7 +315,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 
 - [ ] 1. Finir Zinzin Party (amis, remise des Couronnes, lancement) : ne bloque pas la suite
 - [x] 2. Fixer les règles (C1, C2)
-- [ ] 3. Rouki court et saute : C3 et C4 faits, reste à régler les sauts au toucher (T4)
+- [x] 3. Rouki court et saute (C3, C4)
 - [ ] 4. Le premier niveau (C5 à C7)
 - [ ] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
