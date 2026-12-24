@@ -27,6 +27,9 @@
     rush: 21.5, rushTime: 14 / 60, rushRest: 1,  // Piment : ruée de 5 cases, puis recharge
     climb: 4.5, ceil: 5, grab: 5, unstick: .14,  // Miel : vitesse sur un mur, au plafond ; on s'accroche quand on ne monte plus trop vite ; temps à tirer du côté opposé pour lâcher
     bubble: 2, rise: 2.4, drift: 5, dip: -1.6, lift: 3.2, pop: 13, bubbleRest: .4, // Bulle : durée, vitesse vers le haut, sur le côté, en tirant vers le bas, vers le haut ; petit saut en l'éclatant
+    swim: 5, swimAccel: 22, stroke: 7.2, sink: 2.2, deep: 5.5, heavy: 13, surge: 18, // nage : vitesse de côté, élan, une brasse (Saut), descente, descente voulue, pesanteur dans l'eau, saut hors de l'eau
+    hang: 1.45, ropeClimb: 3.2, ropeJump: 15.5, ropeRest: .35, mast: 4.6,            // corde : des pieds aux mains, monter ou descendre, saut pour la quitter, temps avant d'en reprendre une ; mât : vitesse
+    crumble: .6, regrow: 3.5,                    // planche fragile : temps avant de tomber, puis de revenir
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
 
@@ -40,23 +43,37 @@
     'T': { solid: true, drum: true },            // tambour à ressort
     'H': { solid: true, door: 'i' }, 'J': { solid: true, door: 'j' }, // portes, ouvertes par le bouton i ou j
     '-': { over: true },                         // plateforme traversable par le dessous
+    '=': { over: true, weak: true },             // planche fragile : tombe peu après qu'on a marché dessus
+    '&': { solid: true, gate: true },            // vanne : fermée à marée haute, ouverte à marée basse
+    '|': { mast: true },                         // mât : on y grimpe
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
     '(': { h: [0, .5] }, ')': { h: [.5, 1] }, '[': { h: [1, .5] }, ']': { h: [.5, 0] }, // pentes douces, par deux
   };
   const sign = Math.sign, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, to, by) => v < to ? Math.min(to, v + by) : Math.max(to, v - by);
 
-  /* rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes. */
+  /* maree : { bas, haut, time, rise, crue } : hauteur de l'eau à marée basse et haute, secondes pour un cycle, pour monter ou descendre ; crue { x, to, speed } : passé x, l'eau monte jusqu'à to sans redescendre.
+     cordes : { x, y, len, amp, time, late } : attache, longueur, angle le plus grand, secondes d'un aller-retour, retard (0 à 1). ponts : { x, y, w, amp, time } : pont qui penche autour de son milieu ; amp : pente la plus forte.
+     rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes ; flot : radeau posé sur l'eau, à cette hauteur au-dessus d'elle. */
   class World {
-    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3 }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
-      this.sea = eau;
+    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [] }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
+      this.sea = eau; this.maree = maree && { time: 12, rise: 1.8, ...maree }; this.cordes = cordes.map((c) => ({ len: 4, amp: .75, time: 3, late: 0, ...c })); this.ponts = ponts.map((d) => ({ amp: .24, time: 7, ...d }));
       this.h = rows.length; this.w = Math.max(...rows.map((r) => r.length)); this.rows = rows; this.tick = 0;
       this.movers = movers.map((m) => ({ thick: .4, time: 4, ...m })); this.place();
     }
     tile(cx, cy) { const r = this.rows[this.h - 1 - cy]; return r === undefined ? undefined : TILES[r[cx]]; }
     set(cx, cy, c) { const i = this.h - 1 - cy, r = this.rows[i]; this.rows = this.rows.slice(); this.rows[i] = r.slice(0, cx) + c + r.slice(cx + 1); } // change une case, sans toucher au niveau d'origine
+    /* L'eau à un instant donné. flood : l'instant où la crue a commencé pour ce joueur, ou null. */
+    tide(tick, flood = null) {
+      const m = this.maree; if (!m) return null; const ease = (k) => k * k * (3 - 2 * k), half = m.time / 2, at = (n) => { const t = n * DT % m.time, up = t < half ? clamp((t - half + m.rise) / m.rise, 0, 1) : 1 - clamp((t - m.time + m.rise) / m.rise, 0, 1); return m.bas + (m.haut - m.bas) * ease(up); };
+      return flood === null ? at(tick) : Math.max(m.bas, Math.min(m.crue.to, at(flood) + (tick - flood) * DT * m.crue.speed));
+    }
+    shut(flood = null) { const m = this.maree; return !!m && this.tide(this.tick, flood) > m.bas + (m.haut - m.bas) * .4; } // les vannes sont-elles fermées ?
+    corde(c, tick = this.tick) { const w = 2 * Math.PI / c.time, a = (tick * DT / c.time + c.late) * 2 * Math.PI; return { a: c.amp * Math.sin(a), va: c.amp * w * Math.cos(a) }; } // angle, et sa vitesse
+    pente(d, tick = this.tick) { return d.amp * Math.sin(tick * DT / d.time * 2 * Math.PI); } // plus de 0 : le bout droit est en haut
+    deck(d, x) { return d.y + (x - d.x - d.w / 2) * this.pente(d); }
     place() { // position d'après l'horloge seule : identique partout, sans dérive
       for (const m of this.movers) {
-        const k = (this.tick * DT / m.time) % 1, a = k < .5 ? k * 2 : 2 - k * 2, s = a * a * (3 - 2 * a), x = m.from[0] + (m.to[0] - m.from[0]) * s, y = m.from[1] + (m.to[1] - m.from[1]) * s;
+        const k = (this.tick * DT / m.time) % 1, a = k < .5 ? k * 2 : 2 - k * 2, s = a * a * (3 - 2 * a), x = m.from[0] + (m.to[0] - m.from[0]) * s, y = m.flot === undefined ? m.from[1] + (m.to[1] - m.from[1]) * s : this.tide(this.tick) + m.flot;
         m.dx = this.tick ? x - m.x : 0; m.dy = this.tick ? y - m.y : 0; m.x = x; m.y = y;
       }
     }
@@ -65,38 +82,46 @@
 
   /* Un personnage. commandes : { x: -1 à 1, up, down, jump, power }, où jump, down et power disent si le bouton est tenu ; up ne sert qu'à grimper.
      power (le champ) : le pouvoir porté, donné par la partie. Piment et Miel changent le mouvement.
-     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache' | 'bulle' | 'eclate', ... } */
+     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache' | 'bulle' | 'eclate' | 'plonge' | 'brasse' | 'corde' | 'mat' | 'quitte' | 'craque' | 'crue', ... } */
   class Player {
     constructor({ x, y, g = 1 }) {
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
         coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
-        power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false }); // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
+        power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false,
+        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null }); // swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
+      // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
-    at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); return t && t.h && this.flip ? TILES['#'] : t; }
+    at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
+    gone(W, cx, cy) { const t = this.weak && this.weak[cx + ',' + cy]; if (t === undefined || t === null) return false; const s = (W.tick - t) * DT; return s > CFG.crumble && s < CFG.crumble + CFG.regrow; } // planche tombée
+    water(W) { return this.flip ? null : W.maree ? W.tide(W.tick, this.flood) : W.sea; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
-    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.door; } // un sol qui sera encore là plus tard
+    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.door && !t.gate; } // un sol qui sera encore là plus tard
     under(W, kind) { const cy = Math.round(this.y) - 1; return [...new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])].filter((cx) => (this.at(W, cx, cy) || {})[kind]).map((cx) => [cx, this.flip ? W.h - 1 - cy : cy]); }
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
-      return this.bubble > 0 ? 'bulle' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
+      return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
     }
 
     step(W, inp = {}) {
       const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
-      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot']) this[k] = Math.max(0, this[k] - DT);
+      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot', 'free0']) this[k] = Math.max(0, this[k] - DT);
+      const sea = this.water(W); if (W.maree && W.maree.crue && this.flood === null && this.x > W.maree.crue.x) { this.flood = W.tick; ev.push({ t: 'crue' }); }
+      if (this.rope !== null) { this.swing(W, inp, press, ev); return ev; } if (this.pole !== null) { this.climbing(W, inp, press, ev); return ev; }
       if (this.cling) { if (this.power !== 'miel') this.cling = 0; else { this.stick(W, inp, press, duck, ev); turn(); return ev; } }
       if (this.ground) this.aired = false;
       if (this.bubble > 0) { this.fly(W, inp, press, fire, ev); turn(); return ev; }
-      if (fire && this.power === 'bulle' && !this.hot && !this.still && (!this.aired || (W.sea !== null && !this.flip && this.y < W.sea + 1.2)) && this.free(W, this.x, this.y, C.height)) { // Bulle : une fois par saut, et toujours au ras de l'eau
-        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.dive = this.spun = this.rising = false; this.wet = W.sea !== null && !this.flip && !inp.up && this.y < W.sea + 1.2 && !this.floor(W, this.y + .1, -1, 0); this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
+      if (fire && this.power === 'bulle' && !this.hot && !this.still && (!this.aired || (sea !== null && this.y < sea + 1.2)) && this.free(W, this.x, this.y, C.height)) { // Bulle : une fois par saut, et toujours au ras de l'eau
+        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.dive = this.spun = this.rising = false; this.swim = false; this.wet = sea !== null && !inp.up && (W.maree ? this.y < sea : this.y < sea + 1.2 && !this.floor(W, this.y + .1, -1, 0)); this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
       }
       if (fire && this.power === 'piment' && !this.rush && !this.hot && !this.still) { // Piment : la ruée, tout droit
         this.rush = C.rushTime; if (Math.abs(inp.x || 0) >= C.tilt) this.dir = sign(inp.x); this.dive = this.rising = false; this.spin = this.lock = 0; ev.push({ t: 'ruee', dir: this.dir });
       }
+      if (W.maree && !this.rush && sea !== null && this.y + .75 < sea) { this.paddle(W, inp, press, sea, ev); return ev; } this.swim = false;
+      if (!this.flip && !this.rush && !this.dive && !this.free0 && !this.lock && !this.bubble && (!this.ground || inp.up) && this.catch(W, ev, this.ground)) return ev;
       const rushing = this.rush > 0; if (rushing) press = false;
       let want = clamp(inp.x || 0, -1, 1); want = Math.abs(want) < C.tilt ? 0 : sign(want) * (Math.abs(want) < C.push ? C.walk : C.run);
       if (this.lock > 0) want = this.vx; if (this.still > 0) want = 0;
@@ -189,7 +214,7 @@
     /* Bulle : monte doucement, se dirige partout, flotte sur l'eau sans limite de temps (lancée au ras de l'eau, elle s'y pose ; vers le haut, elle repart). Pouvoir ou Saut : l'éclater, avec un petit saut. */
     burst(vy, ev) { this.bubble = 0; this.wet = false; this.hot = CFG.bubbleRest; this.vy = vy; this.vx = clamp(this.vx, -CFG.run, CFG.run); ev.push({ t: 'eclate' }); }
     fly(W, inp, press, fire, ev) {
-      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : clamp(inp.x, -1, 1), sea = this.flip ? null : W.sea; if (X) this.dir = sign(X);
+      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : clamp(inp.x, -1, 1), sea = this.water(W); if (X) this.dir = sign(X);
       if (press || fire) { this.burst(press ? C.jump : C.pop, ev); this.rising = press; return; }
       if (sea !== null && this.y <= sea + .1 && !inp.up) this.wet = true; if (inp.up) this.wet = false;
       this.vx = toward(this.vx, X * C.drift, 16 * DT); this.vy = toward(this.vy, this.wet ? clamp((sea + .05 - this.y) * 6, -4, 4) : inp.up ? C.lift : inp.down ? C.dip : C.rise, 30 * DT);
@@ -198,10 +223,43 @@
       const y = this.y + this.vy * DT; this.y = this.lid(W, y, this.vy > 0); if (this.y < y) this.vy = 0;
       this.bubble = this.wet ? C.bubble : this.bubble - DT; if (this.bubble < E || this.y < -2) this.burst(0, ev);
     }
+    /* Nage : Saut donne une brasse vers le haut ; tout près de la surface, il fait sauter hors de l'eau. Sans rien toucher, on coule doucement. */
+    paddle(W, inp, press, sea, ev) {
+      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : clamp(inp.x, -1, 1); if (X) this.dir = sign(X);
+      if (!this.swim) { this.swim = true; ev.push({ t: 'plonge', v: -this.vy, y: sea }); this.vy = clamp(this.vy, -7, 6); this.dive = this.rising = false; this.spin = this.lock = this.wall = this.still = 0; } this.spun = false; this.last = this.buffer = this.coyote = 0;
+      if (this.low && this.free(W, this.x, this.y, C.height)) this.setLow(false); this.ride = null;
+      this.vx = toward(this.vx, X * C.swim, C.swimAccel * DT);
+      if (press) { const out = this.y + 1.45 > sea; this.leave(); this.vy = out ? C.surge : Math.max(this.vy, C.stroke); this.rising = out; ev.push({ t: out ? 'saut' : 'brasse' }); }
+      if (!this.ground) this.vy = this.vy > 0 ? this.vy - C.heavy * DT : toward(this.vy, inp.down ? -C.deep : -C.sink, C.heavy * DT);
+      const x0 = this.x; if (this.moveX(W, this.vx * DT)) this.vx = 0; this.moveY(W, x0, ev); this.coyote = 0; this.wallEnd(W);
+    }
+
+    /* Corde et mât : on s'y accroche tout seul en l'air ; au pied d'un mât, en poussant vers le haut. Saut pour les quitter. */
+    catch(W, ev, foot = false) {
+      const hx = this.x, hy = this.y + CFG.hang; if (!foot) for (let i = 0; i < W.cordes.length; i++) { const c = W.cordes[i]; if (Math.abs(hx - c.x) > c.len + 1 || hy > c.y || hy < c.y - c.len - 1.2) continue;
+        const { a } = W.corde(c), dx = hx - c.x, dy = c.y - hy, l = clamp(dx * Math.sin(a) + dy * Math.cos(a), 1, c.len), ex = c.x + Math.sin(a) * l - hx, ey = c.y - Math.cos(a) * l - hy; if (Math.hypot(ex, ey) > .6) continue;
+        this.leave(); this.take(ev, 'corde'); this.rope = i; this.along = l; return true; }
+      const cx = Math.floor(this.x), m = (y) => { const t = this.at(W, cx, Math.floor(y)); return !!t && !!t.mast; }; if (Math.abs(this.x - cx - .5) > .42 || !m(this.y + 1) || (!foot && this.vy > 9)) return false;
+      this.leave(); this.take(ev, 'mat'); this.pole = cx; this.x = cx + .5; return true;
+    }
+    take(ev, t) { this.setLow(false); this.vx = this.vy = this.spin = this.last = this.lock = this.buffer = this.wall = 0; this.rising = this.dive = this.spun = this.aired = false; ev.push({ t }); }
+    let(vx, vy, ev) { this.rope = this.pole = null; this.free0 = CFG.ropeRest; this.vx = vx; this.vy = vy; this.rising = vy > 0; if (vx) this.dir = sign(vx); ev.push({ t: 'quitte' }); }
+    swing(W, inp, press, ev) {
+      const C = CFG, c = W.cordes[this.rope], { a, va } = W.corde(c), X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), l = this.along = clamp(this.along + (inp.down ? 1 : inp.up ? -1 : 0) * C.ropeClimb * DT, 1, c.len);
+      const x = c.x + Math.sin(a) * l, y = c.y - Math.cos(a) * l - C.hang, vx = va * l * Math.cos(a), vy = va * l * Math.sin(a); if (X) this.dir = X;
+      if (!this.free(W, x, y, this.h)) { this.let(0, 0, ev); return; } this.x = x; this.y = y; this.vx = vx; this.vy = 0; this.wallEnd(W);
+      if (press) this.let(clamp(vx * .8 + X * 4.5, -C.run - 2, C.run + 2), C.ropeJump + Math.max(0, vy) * .4, ev);
+    }
+    climbing(W, inp, press, ev) {
+      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), m = (y) => { const t = this.at(W, this.pole, Math.floor(y)); return !!t && !!t.mast; }; if (X) this.dir = X;
+      if (press) { this.let(X * C.run, inp.down ? 0 : C.wallY, ev); return; } let v = inp.up ? C.mast : inp.down ? -C.mast : 0; if (v > 0 && !m(this.y + 1.2 + v * DT)) v = 0; // les mains s'arrêtent en haut du mât
+      if (v < 0) { const f = this.floor(W, this.y, this.y + v * DT, 0); if (f || !m(this.y + .6 + v * DT)) { this.let(0, v, ev); return; } }
+      const y = this.lid(W, this.y + v * DT, v > 0); this.vy = y > this.y ? v : v < 0 ? v : 0; this.y = y; this.vx = 0;
+    }
     crates(W) { const l = []; for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) for (let cx = Math.floor(this.x - HALF + E); cx <= Math.floor(this.x + HALF - E); cx++) if ((this.at(W, cx, cy) || {}).crate) l.push([cx, this.flip ? W.h - 1 - cy : cy]); return l; } // les caisses que le corps traverse
 
-    hop() { this.leave(); this.cling = this.bubble = 0; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
-    recoil(d) { this.cling = this.rush = this.bubble = 0; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
+    hop() { this.leave(); this.cling = this.bubble = 0; this.rope = this.pole = null; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    recoil(d) { this.cling = this.rush = this.bubble = 0; this.rope = this.pole = null; this.free0 = .5; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }
@@ -236,6 +294,7 @@
           const f = this.at(W, cx, cy), ok = cx === mid && this.slope > 0 ? up : E; if (f && (f.solid || f.over) && cy + 1 <= y0 + ok && cy + 1 >= y1) { if (!best || cy + 1 > best.y || cx === mid) take(cy + 1 + (cx === mid ? E / 10 : 0), f); }
         }
       }
+      if (!this.flip && movers) for (const d of W.ponts) if (this.x > d.x && this.x < d.x + d.w) { const y = W.deck(d, this.x), k = W.pente(d); if (y <= y0 + (this.ground ? .3 : .12) && y >= y1 - (this.ground ? .12 : 0)) take(y, { h: [0, k], belt: -k * 14 }); } // pont penché : on glisse vers le bas
       if (best) best.y = Math.abs(best.y - Math.round(best.y)) < E ? Math.round(best.y) : best.y;
       if (movers) for (const m of W.movers) if (this.x + HALF > m.x && this.x - HALF < m.x + m.w) { const y = this.top(W, m), was = y - (this.flip ? -m.dy : m.dy); if (y0 >= Math.min(y, was) - .02 && y >= y1 && this.free(W, this.x, y, this.h)) take(y, {}, m); } // jamais écrasé : sous un plafond, on passe à travers
       return best;
@@ -260,6 +319,7 @@
       if (f && f.tile.drum) { // rebond
         const fort = this.dive || this.buffer > 0; this.y = this.boingY = f.y; this.leave(); this.vy = fort ? CFG.drumHigh : CFG.drum; this.boing = fort ? 0 : CFG.drumTime + E; this.buffer = 0; this.dive = this.spun = this.rising = false; this.spin = 0; this.last = 0; ev.push({ t: 'tambour', fort, cells: this.under(W, 'drum') });
       } else if (f) {
+        if (f.tile.weak) { const cy = Math.round(f.y) - 1; for (const cx of new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])) { const k = cx + ',' + cy, t = this.weak && this.weak[k]; if ((this.at(W, cx, cy) || {}).weak && (t === undefined || t === null || (W.tick - t) * DT > CFG.crumble)) { this.weak = { ...this.weak, [k]: W.tick }; ev.push({ t: 'craque', cx, cy }); } } }
         this.y = f.y; this.on = f.tile; this.ride = f.ride; this.ground = true; if (f.tile.h) { this.slope = .1; this.slopeY = f.y; }
         if (!was) { if (f.ride) this.vx -= f.ride.dx / DT; if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy, cells: this.under(W, 'crate') }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
         this.vy = 0;

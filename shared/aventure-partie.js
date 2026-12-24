@@ -18,7 +18,7 @@
   const BOUTONS = { i: 'H', j: 'J' };            // chaque bouton ouvre toutes les portes de sa lettre, dans sa salle
   /* Les caractères d'un niveau, en plus du terrain (TILES). Un objet posé au sol se met dans la case juste au-dessus du sol. */
   const LEGENDE = {
-    '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel', '-': 'plateforme traversable par-dessous', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
+    '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel', '-': 'plateforme traversable par-dessous', '=': 'planche fragile : tombe après 0,6 s', '|': 'mât où grimper', '&': 'vanne : fermée à marée haute', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
     '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue',
   };
   for (const s of Object.values(ESPECES)) LEGENDE[s.car] = s.nom;
@@ -40,7 +40,7 @@
     const bad = [], L = lire(level), rooms = { principale: level, ...(level.salles || {}) };
     for (const [room, def] of Object.entries(rooms)) {
       const w = def.rows[0].length, W = new World(def); def.rows.forEach((r, i) => { if (r.length !== w) bad.push(`${room}, ligne ${i + 1} : ${r.length} cases au lieu de ${w}`); for (const c of r) if (!LEGENDE[c]) bad.push(`${room}, ligne ${i + 1} : caractère inconnu « ${c} »`); });
-      const floor = (o, what) => { const t = W.tile(o.cx, o.cy - 1); if (o.room === room && !(t && t.solid && !t.crate && !t.drum && !t.door)) bad.push(`${room} : ${what} en ${o.cx}, ${o.cy} n'est pas posé sur le sol`); };
+      const floor = (o, what) => { const t = W.tile(o.cx, o.cy - 1); if (o.room === room && !(t && t.solid && !t.crate && !t.drum && !t.door && !t.gate)) bad.push(`${room} : ${what} en ${o.cx}, ${o.cy} n'est pas posé sur le sol`); };
       L.lanterns.forEach((o) => floor(o, 'la lanterne')); L.chests.forEach((o) => floor(o, 'le coffre')); L.slides.forEach((o) => floor(o, `le toboggan ${o.id}`)); if (L.gong) floor(L.gong, 'le gong'); L.foes.forEach((o) => { if (!ESPECES[o.kind].fly) floor(o, ESPECES[o.kind].nom); });
     }
     if (!L.start) bad.push('pas de départ'); if (!L.gong) bad.push('pas de gong'); if (L.gong && L.gong.room !== 'principale') bad.push('le gong doit être dans la salle principale');
@@ -63,6 +63,7 @@
     get foes() { return this.troupes[this.room]; }
     get world() { return this.rooms[this.room].world; }
     enter({ room, x, y }, held = {}) { this.room = room; this.drops = []; this.balls = []; this.p = new Player({ x, y }); Object.assign(this.p, { ground: true, on: {} }, held); this.foes.unseen(); }
+    get eau() { return this.world.maree ? this.p.water(this.world) : null; } // hauteur de l'eau, dans une salle à marée
     bells() { return [1, 2, 3].map((n) => this.kept.has(n) ? 'gardée' : this.bag.has(n) ? 'prise' : null); }
     key(o) { return `${o.room}:${o.cx},${o.cy}`; }
     touch(o, w, h) { return o.room === this.room && Math.abs(this.p.x - o.x) < w && this.p.y < o.y + h && this.p.y + this.p.h > o.y; }
