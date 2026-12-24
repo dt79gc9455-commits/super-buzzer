@@ -296,7 +296,9 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 | `party/js/mini.js` | base commune des mini-jeux | 5 |
 | `party/js/mini/*.js` | un fichier par mini-jeu | 5 et 8 |
 | `party/js/net.js` | connexion, sur le modèle de `kart/js/net.js` | 7 |
-| `party/js/audio.js` | musiques et bruitages | 12 |
+| `party/js/airs.js` | les partitions, les instruments et les bruitages, fabriqués par calcul | 12 |
+| `party/js/audio.js` | lecture : fondus, réglages, démarrage au premier toucher | 12 |
+| `test/party-son.test.js` | musiques et bruitages : justesse, boucles, volume ; ajouté à `npm test` | 12 |
 | `party/img/` | dessins propres à Zinzin Party | 10 |
 
 Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three.js, sols et ciels.
@@ -358,6 +360,24 @@ Chacun a 37 cases, le même nombre de cases de chaque sorte, 2 carrefours et 5 p
 
 Les robots tiennent compte du train et du sirop. Les mêmes règles servent en solo et en ligne. Si l'image descend sous 34 par seconde, l'affichage devient un peu moins fin. Pas encore mesuré sur un vrai téléphone.
 
+## 14. Musiques et bruitages (étape 12)
+
+Suno est payant : tout est composé pour le jeu et fabriqué par calcul sur le téléphone, sans fichier audio ni frais.
+
+| Air | Quand |
+|---|---|
+| `menu` | accueil, réglages, salon en ligne |
+| `ile-mangue`, `nuit-foraine`, `volcan-grenadine` | sur chaque plateau |
+| `folie` | mini-jeux d'action |
+| `suspense` | mini-jeux où l'on réfléchit |
+| `finale` | les 3 derniers tours |
+| `fanfare` | le vainqueur, une seule fois |
+
+- Pas de musique pendant Suis le Tambour et Tir à la Corde : le rythme s'y joue à l'oreille. Dans Coussins Musicaux, c'est la vraie musique qui s'arrête.
+- 41 bruitages : dé, pas, pièces, Couronne, bonne et mauvaise case, compte à rebours, victoire, objets, train, volcan…
+- Deux réglages séparés, Musique et Bruitages (Coupé, Doux, Fort), à l'accueil et dans la pause.
+- Le son démarre au premier toucher, comme l'iPhone l'exige, et se tait quand on change d'application. Pas encore essayé sur un vrai iPhone.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
@@ -372,7 +392,8 @@ Les robots tiennent compte du train et du sirop. Les mêmes règles servent en s
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
-- [ ] 12. Musiques et voix (M1 à M8, C29, C30)
+- [x] 12. Musiques et bruitages (M1 à M8, C29)
+- [ ] 12 bis. Voix (C30)
 - [ ] 13. Remise des Couronnes et récompenses (C31, C32)
 - [ ] 14. Bonus au choix (C33 à C38)
 - [ ] 15. Vérification et lancement (C39, C40, G9)

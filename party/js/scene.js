@@ -59,12 +59,12 @@ const Scene = (() => {
     for (const n in by) by[n].forEach((p, i) => { const a = p.root.position.clone(), b = world.spot(+n, i, by[n].length); if (a.distanceTo(b) > .02) all.push(tween(ms, (k) => p.root.position.lerpVectors(a, b, ease(k)))); });
     world.setCrown(world.crown, !!by[world.crown]); return Promise.all(all);
   }
-  async function hop(id, n, ms = 330, high = .75) {
-    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; p.at = n; turn(p, Math.atan2(b.x - a.x, b.z - a.z), ms * .5);
+  let foot = 1; async function hop(id, n, ms = 330, high = .75) {
+    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; p.at = n; Son.play('pas', .75, foot = foot === 1 ? 1.12 : 1); turn(p, Math.atan2(b.x - a.x, b.z - a.z), ms * .5);
     await tween(ms, (k) => { p.root.position.lerpVectors(a, b, k); p.root.position.y += Math.sin(k * Math.PI) * high; const s = Math.sin(k * Math.PI * 2) * .35; p.hands([-.5, .75 + s, .35], [.5, .75 - s, .35]); }); p.hands(...REST); p.busy = false;
   }
   async function leap(id, n) { // tremplin
-    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; turn(p, Math.atan2(b.x - a.x, b.z - a.z)); await tween(260, (k) => { p.root.scale.y = 1.2 - .35 * Math.sin(k * Math.PI); }); p.at = n; p.hands(...UP); ring(a, CASES.tremplin.c);
+    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; turn(p, Math.atan2(b.x - a.x, b.z - a.z)); await tween(260, (k) => { p.root.scale.y = 1.2 - .35 * Math.sin(k * Math.PI); }); p.at = n; p.hands(...UP); Son.play('tremplin'); ring(a, CASES.tremplin.c);
     await tween(1050, (k) => { p.root.position.lerpVectors(a, b, ease(k)); p.root.position.y += Math.sin(k * Math.PI) * 6; p.root.rotation.x = calm ? 0 : k * Math.PI * 2; }); p.root.rotation.x = 0; p.hands(...REST); ring(b, CASES.tremplin.c); p.busy = false;
   }
   async function mood(id, happy) { // content : saute les bras en l'air ; déçu : se tasse et secoue la tête
@@ -95,26 +95,26 @@ const Scene = (() => {
   function dieHide() { die.visible = spinning = false; }
   function dieSpin(id) { const p = pilots.get(id); overHead(p); die.scale.setScalar(1); die.visible = spinning = true; turn(p, 0); }
   async function dieStop(id, n, quick) {
-    const p = pilots.get(id); p.busy = true; const y = p.root.position.y, a = p.root.position; await tween(150, (k) => { a.y = y + k * .9; p.hands(...UP); }); spinning = false; face.map = faces[n - 1]; const r = die.rotation.clone();
+    const p = pilots.get(id); p.busy = true; const y = p.root.position.y, a = p.root.position; await tween(150, (k) => { a.y = y + k * .9; p.hands(...UP); }); spinning = false; Son.play('de'); face.map = faces[n - 1]; const r = die.rotation.clone();
     await tween(170, (k) => { a.y = y + (1 - k) * .9; die.rotation.set(lerp(r.x % 6.2832, .32, k), lerp(r.y % 6.2832, 0, k), 0); die.scale.setScalar(1 + .45 * Math.sin(k * Math.PI)); }); p.hands(...REST); ring(p.root.position, '#ffffff'); await tween(quick ? 260 : 620); await tween(180, (k) => die.scale.setScalar(1 - k * .98)); die.visible = false; p.busy = false;
   }
 
   /* ---------- Couronne et cadeau ---------- */
   async function crownTo(id) { // la Couronne se pose sur la tête
     const p = pilots.get(id), m = new THREE.Mesh(CROWN(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .25, emissive: '#5a3a00', emissiveIntensity: .5 })); scene.add(m); world.showCrown(false); p.busy = true; turn(p, 0); p.hands(...UP); const y = p.root.position.y;
-    await tween(900, (k) => { m.position.set(p.root.position.x, y + lerp(6.5, 3.35, ease(k)), p.root.position.z); m.rotation.y = k * 9; }); burst(p.root.position, 40, { coins: false, ms: 1700, up: 1.3 }); ring(p.root.position, '#ffd23f');
+    await tween(900, (k) => { m.position.set(p.root.position.x, y + lerp(6.5, 3.35, ease(k)), p.root.position.z); m.rotation.y = k * 9; }); Son.play('couronne'); burst(p.root.position, 40, { coins: false, ms: 1700, up: 1.3 }); ring(p.root.position, '#ffd23f');
     await tween(1400, (k) => { const h = Math.abs(Math.sin(k * Math.PI * 3)) * .6; p.root.position.y = y + h; m.position.y = y + 3.35 + h; m.rotation.y += .05; }); await tween(220, (k) => m.scale.setScalar(1 - k * .98)); scene.remove(m); m.geometry.dispose(); m.material.dispose(); p.root.position.y = y; p.hands(...REST); p.busy = false;
   }
-  async function crownMove(n) { world.setCrown(n, [...pilots.values()].some((p) => p.at === n)); world.showCrown(true); ring(world.spot(n), '#ffd23f'); burst(world.spot(n), 10); await tween(1100); }
+  async function crownMove(n) { world.setCrown(n, [...pilots.values()].some((p) => p.at === n)); world.showCrown(true); Son.play('envol'); ring(world.spot(n), '#ffd23f'); burst(world.spot(n), 10); await tween(1100); }
   const giftGeo = bake([[G.round(1.1, .8, 1.1, .1), '#2fa84a', [0, .4, 0]], [G.round(1.25, .3, 1.25, .08), '#48c763', [0, .92, 0]], [G.box(.24, .84, 1.14), '#fff', [0, .42, 0]], [G.box(.26, .33, 1.28), '#fff', [0, .92, 0]], ...[-1, 1].map((d) => [G.tor(.2, .07, 14), '#fff', [d * .2, 1.22, 0], [0, 0, d * .5]])]);
-  async function gift(id) { const p = pilots.get(id), m = new THREE.Mesh(giftGeo, PAINT()); m.castShadow = true; scene.add(m); await tween(520, (k) => { m.position.copy(p.root.position); m.position.y += lerp(7, 2.9, ease(k)); m.rotation.y = k * 4; }); await tween(420, (k) => { m.rotation.z = Math.sin(k * 30) * .15; m.scale.setScalar(1 + k * .3); }); burst(p.root.position, 22, { coins: false }); scene.remove(m); m.material.dispose(); }
+  async function gift(id) { const p = pilots.get(id), m = new THREE.Mesh(giftGeo, PAINT()); m.castShadow = true; scene.add(m); await tween(520, (k) => { m.position.copy(p.root.position); m.position.y += lerp(7, 2.9, ease(k)); m.rotation.y = k * 4; }); await tween(420, (k) => { m.rotation.z = Math.sin(k * 30) * .15; m.scale.setScalar(1 + k * .3); }); Son.play('cadeau'); burst(p.root.position, 22, { coins: false }); scene.remove(m); m.material.dispose(); }
 
   /* ---------- Objets : au-dessus d'une tête, en vol, posés sur une case ou sur un pilote ---------- */
   const models = {}, model = (k) => { const m = new THREE.Mesh(models[k] = models[k] || ITEMS[k].geo(), PAINT()); m.castShadow = true; return m; }, drop = (m) => { m.removeFromParent(); m.material.dispose(); };
   async function show(id, k) { // on brandit l'objet
-    const p = pilots.get(id), m = model(k); scene.add(m); p.busy = true; turn(p, 0); p.hands(...UP); await tween(820, (t) => { m.position.copy(p.root.position); m.position.y += 3.3 + Math.sin(t * Math.PI) * .5; m.rotation.y = t * 7; m.scale.setScalar(1.15 * Math.min(1, t * 5, (1 - t) * 8 + .02)); }); drop(m); p.hands(...REST); p.busy = false;
+    const p = pilots.get(id), m = model(k); scene.add(m); Son.play('objet'); p.busy = true; turn(p, 0); p.hands(...UP); await tween(820, (t) => { m.position.copy(p.root.position); m.position.y += 3.3 + Math.sin(t * Math.PI) * .5; m.rotation.y = t * 7; m.scale.setScalar(1.15 * Math.min(1, t * 5, (1 - t) * 8 + .02)); }); drop(m); p.hands(...REST); p.busy = false;
   }
-  async function fly(id, to, k, back) { const m = model(k), a = pilots.get(id).root.position.clone(), b = pilots.get(to).root.position.clone(); scene.add(m); for (const [f, t] of back ? [[a, b], [b, a]] : [[a, b]]) { m.rotation.y = Math.atan2(t.x - f.x, t.z - f.z); await tween(620, (q) => { m.position.lerpVectors(f, t, ease(q)); m.position.y += 2.4 + Math.sin(q * Math.PI) * 1.6 + Math.sin(q * 40) * .08; }); if (f === a) burst(b, 8, { coins: back === 'coins', up: .5 }); } drop(m); }
+  async function fly(id, to, k, back) { const m = model(k), a = pilots.get(id).root.position.clone(), b = pilots.get(to).root.position.clone(); scene.add(m); Son.play('abeille'); for (const [f, t] of back ? [[a, b], [b, a]] : [[a, b]]) { m.rotation.y = Math.atan2(t.x - f.x, t.z - f.z); await tween(620, (q) => { m.position.lerpVectors(f, t, ease(q)); m.position.y += 2.4 + Math.sin(q * Math.PI) * 1.6 + Math.sin(q * 40) * .08; }); if (f === a) burst(b, 8, { coins: back === 'coins', up: .5 }); } drop(m); }
   const puddles = new Map(); function honey(n, on) { const old = puddles.get(n); if (old) { drop(old); puddles.delete(n); } if (!on) return; const m = model('miel'), at = world.spot(n); m.position.copy(at); m.position.y += .06; m.scale.set(.95, 1.4, .95); m.castShadow = false; scene.add(m); puddles.set(n, m); }
   const SHELL = new THREE.SphereGeometry(1.25, 28, 20); // bulle : autour du pilote ; orage : nuage au-dessus de lui
   function wear(id, k, on) {
@@ -128,14 +128,14 @@ const Scene = (() => {
 
   /* ---------- Surprises des plateaux ---------- */
   async function train(e) { // il roule jusqu'à la gare, prend ceux qui l'attendent et les dépose à la suivante
-    const t = world.train, go = (i, ms) => { const f = t.path(i); return tween(ms, (k) => { f(ease(k)); up.forEach((p, j) => { if (p.aboard) { p.root.position.copy(t.seat(j)); p.root.rotation.y = t.turn; } }); }); }, up = e.riders.map((id) => pilots.get(id)); await go(e.at, 1500); if (!up.length) return t.set(e.to);
+    const t = world.train, go = (i, ms) => { const f = t.path(i); return tween(ms, (k) => { f(ease(k)); up.forEach((p, j) => { if (p.aboard) { p.root.position.copy(t.seat(j)); p.root.rotation.y = t.turn; } }); }); }, up = e.riders.map((id) => pilots.get(id)); Son.play('tchou'); await go(e.at, 1500); Son.play('train', .8); if (!up.length) return t.set(e.to);
     t.mark(e.to); const jump = (list) => Promise.all(list.map(([p, b, ms]) => { const a = p.root.position.clone(); p.busy = true; return tween(ms, (k) => { p.root.position.lerpVectors(a, b, k); p.root.position.y += Math.sin(k * Math.PI) * 1.2; }); }));
-    await jump(up.map((p, i) => [p, t.seat(i), 420])); for (const p of up) { p.aboard = true; p.hands(...UP); } await go(e.to, 1900); const spot = board().train[e.to]; for (const p of up) { p.aboard = false; p.at = spot; } await jump(up.map((p, i) => [p, world.spot(spot, i, up.length), 420])); for (const p of up) { p.hands(...REST); p.busy = false; turn(p, 0); } t.set(e.to); ring(world.spot(spot), '#4fd8ff');
+    await jump(up.map((p, i) => [p, t.seat(i), 420])); for (const p of up) { p.aboard = true; p.hands(...UP); } Son.play('tchou'); await go(e.to, 1900); const spot = board().train[e.to]; for (const p of up) { p.aboard = false; p.at = spot; } await jump(up.map((p, i) => [p, world.spot(spot, i, up.length), 420])); for (const p of up) { p.hands(...REST); p.busy = false; turn(p, 0); } t.set(e.to); ring(world.spot(spot), '#4fd8ff');
   }
   const board = () => world.board;
   async function volcano(e) { // le sirop recouvre la coulée annoncée et emporte ceux qui y sont
-    const v = world.volcan, red = ['#ff2436', '#ff6a4a', '#ff9ab0']; v.pour(e.flow); for (let i = 0; i < 3; i++) { burst(v.top, 16, { coins: false, colors: red, up: 1.5, ms: 1300 }); await tween(170); } await tween(900, (k) => v.level(ease(k)));
-    await Promise.all(e.hits.map((id, i) => { const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(e.to, i, e.hits.length), y = p.root.rotation.y; p.busy = true; p.at = e.to; p.hands(...UP); return tween(1300, (k) => { p.root.position.lerpVectors(a, b, ease(k)); p.root.position.y += .25 + Math.sin(k * Math.PI) * .5; p.root.rotation.y = calm ? y : y + k * 12.566; }).then(() => { p.root.position.copy(b); p.hands(...REST); p.busy = false; }); }));
+    const v = world.volcan, red = ['#ff2436', '#ff6a4a', '#ff9ab0']; v.pour(e.flow); Son.play('volcan'); for (let i = 0; i < 3; i++) { burst(v.top, 16, { coins: false, colors: red, up: 1.5, ms: 1300 }); await tween(170); } await tween(900, (k) => v.level(ease(k)));
+    if (e.hits.length) Son.play('sirop'); await Promise.all(e.hits.map((id, i) => { const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(e.to, i, e.hits.length), y = p.root.rotation.y; p.busy = true; p.at = e.to; p.hands(...UP); return tween(1300, (k) => { p.root.position.lerpVectors(a, b, ease(k)); p.root.position.y += .25 + Math.sin(k * Math.PI) * .5; p.root.rotation.y = calm ? y : y + k * 12.566; }).then(() => { p.root.position.copy(b); p.hands(...REST); p.busy = false; }); }));
     await tween(700, (k) => v.level(1 - ease(k))); v.dry();
   }
 
@@ -152,7 +152,7 @@ const Scene = (() => {
   }
 
   /* Téléphone qui peine : après 2 mesures de suite sous 34 images par seconde, on affiche un peu moins fin (jamais l'inverse, pour ne pas clignoter). */
-  let last = 0, flick = 0, count = 0, since = 0, slow = 0;
+  let ticks = 0, last = 0, flick = 0, count = 0, since = 0, slow = 0;
   function watch(ms) {
     if (!count++ || ms - since > 9000) { since = ms; count = 1; return; } if (count < 90) return; const fps = (count - 1) * 1000 / (ms - since); count = 0; if (document.hidden || fps >= 34 || fps < 4) { slow = 0; return; }
     if (++slow < 2 || sharp <= 1) return; slow = 0; sharp = Math.min(sharp, devicePixelRatio || 1) > 1.5 ? 1.5 : 1; if (sharp === 1 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
@@ -162,7 +162,7 @@ const Scene = (() => {
     if (world) { const k = Math.max(1, now.d / 60); scene.fog.near = world.air.loin[0] * k; scene.fog.far = world.air.loin[1] * k; } // téléphone debout : caméra plus loin, la brume recule aussi
     const dt = Math.min(.12, ms / 1000 - last); last = ms / 1000; T += dt; advance(dt);
     if (S.stage) { S.stage.frame(dt); if (S.stage) renderer.render(S.stage.scene, S.stage.cam); requestAnimationFrame(frame); return; } // un mini-jeu a pris la place du plateau
-    if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; face.map = faces[Math.floor(Math.random() * 10)]; } }
+    if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; if (++ticks % 3 === 0) Son.play('tic', .6); face.map = faces[Math.floor(Math.random() * 10)]; } }
     if (world) { world.update(dt, calm ? 0 : T); for (const p of pilots.values()) if (p.halo) pulse(p); if (!calm) for (const p of pilots.values()) if (!p.busy) { p.head.rotation.z = Math.sin(T * 1.6 + p.phase) * .06; p.body.position.y = Math.abs(Math.sin(T * 2.2 + p.phase)) * .05; } }
     moveCamera(dt); renderer.render(scene, cam); if (S.onframe) S.onframe(dt); requestAnimationFrame(frame);
   }

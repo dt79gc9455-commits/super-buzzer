@@ -47,6 +47,9 @@ for (const b of BOARDS) { // Parties entières sur chaque plateau, avec sauvegar
   assert.equal(finir(false), finir(true)); const r = serie({ n: 1000, rounds: 12, on: b, levels: Array(4).fill('sport'), watch(g) { for (const p of g.s.players) assert(p.coins >= 0 && p.pos >= 0 && p.pos < b.cases.length); assert(b.couronnes.includes(g.s.crown)); } });
   assert(r.seats.every((x) => x > .19 && x < .31), `${b.name} : ${r.seats}`); ok(`${b.name} : 1 000 parties entières, reprise après sauvegarde identique, jouer en premier n'avantage pas`);
 }
+{ // La page d'essai charge les mêmes fichiers de base que le jeu
+  const l = (f) => [...require('fs').readFileSync(require('path').join(__dirname, '../party', f), 'utf8').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]), own = ['../kart/js/net.js', 'js/main.js', 'js/reactions.js', 'js/salon.js', 'js/essai.js'], base = (f) => l(f).filter((x) => !own.includes(x)); assert.deepEqual(base('essai.html'), base('index.html')); ok('page d\'essai : mêmes fichiers que le jeu, dans le même ordre');
+}
 { // Mini-jeux : fichiers, pages, puis chaque règle commune
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../party/minis'), page = (f) => fs.readFileSync(path.join(__dirname, '../party', f), 'utf8');
   for (const f of fs.readdirSync(dir)) {

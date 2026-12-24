@@ -48,7 +48,7 @@ const Reactions = (() => {
     const li = document.querySelector(`#players li[data-id="${CSS.escape(id)}"]`); if (!li) return null; const [x] = inApp(li); return [x, li.offsetTop + li.offsetHeight + $('top').offsetTop + 6, 'nom'];
   }
   function show(id, mood) {
-    if (!P.online || !P.shown[id] || !place()) return; if (bubbles.has(id)) bubbles.get(id).el.remove(); const el = document.createElement('div'); el.className = 'bubble'; el.append(copy(P.shown[id].racer, mood)); layer.append(el); bubbles.set(id, { el, end: now() + SHOW }); frame();
+    if (!P.online || !P.shown[id] || !place()) return; if (bubbles.has(id)) bubbles.get(id).el.remove(); const el = document.createElement('div'); el.className = 'bubble'; Son.play('pop'); el.append(copy(P.shown[id].racer, mood)); layer.append(el); bubbles.set(id, { el, end: now() + SHOW }); frame();
   }
   function frame() {
     const side = [];

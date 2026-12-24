@@ -25,7 +25,7 @@ function quit() { forget(); N.leave(); location.replace(location.pathname); }
 /* ---------- Salon ---------- */
 const radio = (id, list, on, set) => { $(id).innerHTML = list.map((t, i) => `<button role="radio" aria-checked="${i === on}" ${N.host ? '' : 'disabled'}>${t}</button>`).join(''); [...$(id).children].forEach((b, i) => { b.onclick = () => set(i); }); };
 function room() {
-  const r = N.room; if (!r || live) return; $('menu').hidden = $('game').hidden = true; $('salon').hidden = false; S.stage = null; S.setWide(true); $('s-code').textContent = r.code;
+  const r = N.room; if (!r || live) return; $('menu').hidden = $('game').hidden = true; $('salon').hidden = false; S.stage = null; Son.air('menu'); S.setWide(true); $('s-code').textContent = r.code;
   $('s-racers').innerHTML = RACERS.map((c, i) => { const p = r.players.find((x) => x.racer === i), mine = p && p.pid === N.pid; return `<button role="radio" aria-checked="${!!mine}" class="${p ? (p.on ? 'taken' : 'taken off') : 'free'}" ${p && !mine ? 'disabled' : ''} aria-label="${c.name}${p ? ', pris par ' + P.esc(p.name) : ''}"><img src="${P.faces[i]}" alt=""><span>${p ? P.esc(p.name) : c.name}</span></button>`; }).join('');
   [...$('s-racers').children].forEach((b, i) => { b.onclick = () => N.send({ t: 'set', racer: i }); });
   const B = ZPBoards.BOARDS; P.useBoard(r.board); radio('s-boards', B.map((b) => b.name), B.findIndex((b) => b.id === r.board), (i) => N.send({ t: 'set', board: B[i].id })); radio('s-rounds', CFG.rounds.map((n) => n + ' tours'), CFG.rounds.indexOf(r.rounds), (i) => N.send({ t: 'set', rounds: CFG.rounds[i] })); radio('s-level', P.LEVEL_NAMES, LEVELS.indexOf(r.level), (i) => N.send({ t: 'set', level: LEVELS[i] }));
