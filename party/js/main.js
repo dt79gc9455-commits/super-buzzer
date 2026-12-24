@@ -84,8 +84,13 @@ async function human(w) {
   if (S.wide) setMap(false); waiting = false; return a;
 }
 
-/* Mini-jeux : pas encore construits, le résultat est tiré au hasard (étape 5). */
+/* Mini-jeux : ceux de party/minis/ se jouent ; pour les autres (dont les duels), le résultat est tiré au hasard. */
 async function mini(w) {
+  if (ZPMinis[w.game]) {
+    waiting = true; hush(); setMap(true); $('game').hidden = true; S.speed = TEST; const ids = w.teams.flat();
+    const result = await Minis.run({ game: ZPMinis[w.game], me, faces, seed: Math.floor(Math.random() * 1e9), gain: (r) => ZPEngine.gains(w, r), onPause: pause, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });
+    $('game').hidden = false; setMap(false); waiting = false; return g.miniResult(result);
+  }
   const m = MINIS.find((x) => x.id === w.game), ids = w.teams.flat(), result = w.kind === 'solo' ? { scores: Object.fromEntries(ids.map((id) => [id, Math.random()])) } : { winner: Math.random() < .5 ? 0 : 1 }, gain = ZPEngine.gains(w, result); waiting = true;
   if (w.duel) await say(`${m.name} : le duel est tiré au sort pour l'instant`, 1500);
   else { setMap(true); hud(null); await card(`<h3>${m.name}</h3><p>Ce mini-jeu arrive bientôt. En attendant, les pièces sont tirées au sort.</p><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === me ? 'me' : ''}"><td><img src="${faces[who(id).racer]}" alt=""></td><td>${who(id).name}</td><td>+${gain[id]} ${COIN}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`); setMap(false); }
@@ -117,7 +122,7 @@ async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e);
 /* ---------- Une partie ---------- */
 async function start() {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
-  g = new Party({ board, rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  g = new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
   me = RACERS[sel.racers].id; shown = {}; shownCrown = 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos); k.root.position.copy(S.world.spot(p.pos)); }
   S.world.showCrown(false); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
   await play(g.opening); let turn = null;
@@ -141,7 +146,8 @@ async function ending() {
   const v = await card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${R.winners.map(name).join(' et ')}` : R.winners[0] === me ? 'Tu as gagné !' : `${who(R.winners[0]).name} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${who(r.id).name}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">Rejouer</button><button data-v="">Menu</button></div>`);
   if (v) start(); else menu();
 }
-$('pause').onclick = async () => { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card('<h3>Pause</h3><p>Si tu quittes, la partie est perdue.</p><div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>'); if (v) S.speed = s; else location.reload(); };
+async function pause() { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card('<h3>Pause</h3><p>Si tu quittes, la partie est perdue.</p><div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>'); if (v) S.speed = s; else location.reload(); }
+$('pause').onclick = pause;
 
 S.load(board); S.world.setCrown(board.couronnes[0]);
 Promise.all([Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });

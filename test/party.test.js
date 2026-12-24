@@ -27,6 +27,27 @@ for (const b of BOARDS) { // Vrais plateaux
   const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
   assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
 }
+{ // Mini-jeux : fichiers, pages, puis chaque règle commune
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../party/minis'), page = (f) => fs.readFileSync(path.join(__dirname, '../party', f), 'utf8');
+  for (const f of fs.readdirSync(dir)) {
+    const G = require(path.join(dir, f)), ids = ['a', 'b', 'c', 'd'], levels = ['tranquille', 'sport', 'zinzin', 'sport'], bots = Object.fromEntries(ids.map((id, i) => [id, levels[i]]));
+    assert.equal(G.id + '.js', f); assert(E.MINIS.some((m) => m.id === G.id && m.name === G.name)); for (const p of ['index.html', 'essai.html']) assert(page(p).includes(`minis/${f}`), `${f} absent de ${p}`);
+    for (let seed = 1; seed <= 20; seed++) { const a = new G.Sim({ ids, seed, bots }), b = new G.Sim({ ids, seed, bots }); let n = 0; while (!a.over && n++ < 1e4) { a.step(1 / 60); b.step(1 / 60); } assert(a.over); assert(a.t <= 60.1); const r = a.result(); assert.deepEqual(r, b.result()); for (const id of ids) assert(Number.isFinite(r.scores[id])); }
+    ok(`mini-jeu ${G.name} : se termine toujours, même graine = même partie`);
+  }
+}
+{ // Pluie de Mangues en ligne : deux appareils, messages en retard et en désordre
+  const { Sim } = require('../party/minis/mangues'), ids = ['a', 'b', 'c', 'd']; let disputed = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const A = new Sim({ ids, seed, mine: ['a', 'b'], bots: { a: 'sport', b: 'zinzin' } }), B = new Sim({ ids, seed, mine: ['c', 'd'], bots: { c: 'sport', d: 'tranquille' } }); assert.deepEqual(A.falls, B.falls);
+    const post = []; for (let n = 0; n < 45 * 60 + 5; n++) { for (const [x, y] of [[A, B], [B, A]]) for (const e of x.step(1 / 60)) post.push({ y, e, n: n + 6 + (n * 7 + seed) % 14 }); for (const m of post) if (m.n === n) { m.y.apply(m.e); m.y.apply(m.e); m.ok = 1; } if (n % 6 === 0) { for (const id of ['a', 'b']) B.setPose(id, A.pose(id)); for (const id of ['c', 'd']) A.setPose(id, B.pose(id)); } }
+    for (const m of post.reverse()) if (!m.ok) m.y.apply(m.e); assert.deepEqual(A.result(), B.result()); disputed += A.claims.length - Object.keys(A.owner).length;
+  }
+  assert(disputed > 0); ok(`Pluie de Mangues : deux appareils tombent d'accord, même sur ${disputed} mangues attrapées en même temps`);
+  const s = new Sim({ ids, seed: 3, bots: {} }), M = s.falls.filter((f) => f.kind === 'mangue'), P = s.falls.find((f) => f.kind === 'piment'), D = s.falls.find((f) => f.kind === 'doree');
+  s.apply({ t: 'catch', i: D.i, id: 'a', at: 1 }); assert.equal(s.score('a'), 3); s.apply({ t: 'catch', i: P.i, id: 'a', at: 2 }); assert.equal(s.score('a'), 1); assert(s.p.a.stun > 0); s.apply({ t: 'catch', i: M[0].i, id: 'b', at: .5 }); assert.equal(s.score('b'), 1); const P2 = s.falls.filter((f) => f.kind === 'piment')[1]; s.apply({ t: 'catch', i: P2.i, id: 'b', at: 3 }); assert.equal(s.score('b'), 0);
+  ok('Pluie de Mangues : dorée 3 points, piment -2 sans passer sous 0, et étourdi');
+}
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
   r = avance(partie(), 4, 1); assert.equal(r.p.coins, 7); r = avance(partie(), 4, 1, (p) => { p.coins = 2; }); assert.equal(r.p.coins, 0); assert.equal(r.p.reds, 1);

@@ -65,11 +65,12 @@ const Scene = (() => {
 
   /* ---------- Effets : anneau de couleur, pièces, confettis ---------- */
   const flat = new THREE.RingGeometry(.86, 1, 40); flat.rotateX(-Math.PI / 2);
-  function ring(pos, color) { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })); m.position.copy(pos); m.position.y += .1; scene.add(m); tween(650, (k) => { m.scale.setScalar(1 + k * 2.2); m.material.opacity = 1 - k; }).then(() => { scene.remove(m); m.material.dispose(); }); }
+  const here = () => (S.stage ? S.stage.scene : scene); // plateau ou mini-jeu en cours
+  function ring(pos, color) { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })); m.position.copy(pos); m.position.y += .1; here().add(m); tween(650, (k) => { m.scale.setScalar(1 + k * 2.2); m.material.opacity = 1 - k; }).then(() => { m.removeFromParent(); m.material.dispose(); }); }
   const coinGeo = G.cyl(.2, .2, .07, 16), bitGeo = G.box(.16, .16, .04), gold = new THREE.MeshStandardMaterial({ color: '#ffc21f', roughness: .35, metalness: .25, emissive: '#6a4300' });
   function burst(pos, n, { coins = true, colors = ['#e8262c', '#ffd23f', '#2f7df0', '#2fa84a', '#ff5fa0'], up = 1, ms = 950 } = {}) {
-    if (calm) return; const mats = coins ? [gold] : colors.map((c) => new THREE.MeshBasicMaterial({ color: c })), list = [...Array(n)].map((_, i) => { const m = new THREE.Mesh(coins ? coinGeo : bitGeo, mats[i % mats.length]), a = i / n * 6.2832 + Math.random(); m.v = [Math.cos(a) * (1 + Math.random()), up * (3.4 + Math.random() * 2.4), Math.sin(a) * (1 + Math.random())]; scene.add(m); return m; });
-    tween(ms, (k) => { const t = k * ms / 1000; for (const m of list) { m.position.set(pos.x + m.v[0] * t * 1.5, pos.y + 1.6 + m.v[1] * t - 5.5 * t * t, pos.z + m.v[2] * t * 1.5); m.rotation.set(t * 9 + m.v[0], t * 7, 0); m.scale.setScalar(Math.min(1, (1 - k) * 4)); } }).then(() => { for (const m of list) scene.remove(m); if (!coins) mats.forEach((m) => m.dispose()); });
+    if (calm) return; const mats = coins ? [gold] : colors.map((c) => new THREE.MeshBasicMaterial({ color: c })), list = [...Array(n)].map((_, i) => { const m = new THREE.Mesh(coins ? coinGeo : bitGeo, mats[i % mats.length]), a = i / n * 6.2832 + Math.random(); m.v = [Math.cos(a) * (1 + Math.random()), up * (3.4 + Math.random() * 2.4), Math.sin(a) * (1 + Math.random())]; here().add(m); return m; });
+    tween(ms, (k) => { const t = k * ms / 1000; for (const m of list) { m.position.set(pos.x + m.v[0] * t * 1.5, pos.y + 1.6 + m.v[1] * t - 5.5 * t * t, pos.z + m.v[2] * t * 1.5); m.rotation.set(t * 9 + m.v[0], t * 7, 0); m.scale.setScalar(Math.min(1, (1 - k) * 4)); } }).then(() => { for (const m of list) m.removeFromParent(); if (!coins) mats.forEach((m) => m.dispose()); });
   }
 
   /* ---------- Dé de 1 à 10 : les chiffres défilent, puis le bon s'affiche ---------- */
@@ -98,7 +99,7 @@ const Scene = (() => {
   async function gift(id) { const p = pilots.get(id), m = new THREE.Mesh(giftGeo, PAINT()); m.castShadow = true; scene.add(m); await tween(520, (k) => { m.position.copy(p.root.position); m.position.y += lerp(7, 2.9, ease(k)); m.rotation.y = k * 4; }); await tween(420, (k) => { m.rotation.z = Math.sin(k * 30) * .15; m.scale.setScalar(1 + k * .3); }); burst(p.root.position, 22, { coins: false }); scene.remove(m); m.material.dispose(); }
 
   /* ---------- Repères à l'écran : place d'un point 3D dans la page ---------- */
-  const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+  const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(S.stage ? S.stage.cam : cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
 
   /* ---------- Portraits photographiés depuis les vrais modèles ---------- */
   function portraits() {
@@ -109,14 +110,15 @@ const Scene = (() => {
   let last = 0, flick = 0;
   function frame(ms) {
     const dt = Math.min(.12, ms / 1000 - last); last = ms / 1000; T += dt; advance(dt);
+    if (S.stage) { S.stage.frame(dt); if (S.stage) renderer.render(S.stage.scene, S.stage.cam); requestAnimationFrame(frame); return; } // un mini-jeu a pris la place du plateau
     if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; face.map = faces[Math.floor(Math.random() * 10)]; } }
     if (world) { world.update(dt, calm ? 0 : T); if (!calm) for (const p of pilots.values()) if (!p.busy) { p.head.rotation.z = Math.sin(T * 1.6 + p.phase) * .06; p.body.position.y = Math.abs(Math.sin(T * 2.2 + p.phase)) * .05; } }
     moveCamera(dt); renderer.render(scene, cam); if (S.onframe) S.onframe(dt); requestAnimationFrame(frame);
   }
 
   const S = {
-    speed: 1, onframe: null, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
-    load(board) { world = buildBoard(board); scene.add(world.group); resize(); requestAnimationFrame(frame); },
+    speed: 1, onframe: null, stage: null, point: at, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
     clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
   };

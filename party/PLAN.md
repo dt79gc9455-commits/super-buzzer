@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : on peut jouer une partie en solo contre 3 robots sur l'Île Mangue (C5). Les mini-jeux et les duels sont tirés au sort en attendant. Prochaine étape : les quatre premiers mini-jeux (C6).**
+**État : partie en solo jouable sur l'Île Mangue, avec la base des mini-jeux et Pluie de Mangues (C6). Les duels sont encore tirés au sort. Prochaine étape : Pile Dix (C7).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -247,6 +247,9 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - `kart/js/models.js` cherche ses images à côté de lui-même : une autre page peut donc charger les modèles du kart sans rien copier.
 - Voir le plateau : `npm start`, puis `/party/`. `?vitesse=20&graine=5` accélère la partie et fixe le hasard, pour les essais.
 - `main.js` montre les événements du moteur un par un (`SHOW`). Un nouvel événement du moteur doit y être ajouté : un test le vérifie.
+- Ajouter un mini-jeu : créer `party/minis/<id>.js` sur le modèle de `mangues.js`, puis l'ajouter aux deux pages. Le plateau ne tire que les mini-jeux présents.
+- En ligne, un mini-jeu envoie ses événements (`step` les renvoie, `apply` les rejoue) et ses positions (`pose`, `setPose`). Le score se recalcule depuis le journal, donc tous les appareils trouvent le même.
+- Robots de Pluie de Mangues, 150 parties : un Zinzin gagne 49 % du temps contre trois Sport ; un Sport, 95 % contre trois Tranquilles.
 - Mesuré : 6 tours prennent environ 3 minutes d'animations, sans compter la réflexion ni les mini-jeux.
 
 | Fichier prévu | Rôle | Étape |
@@ -259,6 +262,9 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 | `party/js/board.js` | plateau en 3D, dé, pions, caméra | 4 |
 | `server/statique.js` | envoi des fichiers d'un jeu, commun au kart et à Zinzin Party | 4 |
 | `party/js/scene.js` | scène 3D : caméra, pilotes, dé, effets ; ne connaît pas les règles | 4 |
+| `party/js/minis.js` | base des mini-jeux : règles, essai libre, compte à rebours, commandes, résultat | 5 |
+| `party/minis/*.js` | un fichier par mini-jeu : règles testables dans Node et image | 5 |
+| `party/essai.html` | lance directement un mini-jeu (`?jeu=mangues&robots=zinzin`) | 5 |
 | `party/js/main.js` | menus, déroulement de la partie, sauvegarde | 4 |
 | `party/js/mini.js` | base commune des mini-jeux | 5 |
 | `party/js/mini/*.js` | un fichier par mini-jeu | 5 et 8 |
