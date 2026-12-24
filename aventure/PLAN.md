@@ -4,7 +4,7 @@ Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fi
 
 **État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits et testés, à essayer par l'utilisateur. Prochaine étape : les ennemis (C6).**
 
-**En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. L'adresse n'a pas encore été ouverte pour vérification : l'étape 5 reste à cocher.
+**En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
 Copie privée de l'utilisateur : artifact « Zinzin Aventure » (slug `dc23a787-cf96-41d4-92fd-712d75dac5ab`). Mêmes fichiers que le dépôt ; seul `index.html` change (à la racine, chemins sans `../`). À mettre à jour après chaque étape visible.
 
@@ -328,7 +328,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [x] 2. Fixer les règles (C1, C2)
 - [x] 3. Rouki court et saute (C3, C4)
 - [ ] 4. Le premier niveau (C5 à C7)
-- [ ] 5. Mettre le jeu sur Cloudflare (C8, C9)
+- [x] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
 - [ ] 7. Les 4 pouvoirs (C11, C12)
 - [ ] 8. Le premier monde complet (C13 à C15)
