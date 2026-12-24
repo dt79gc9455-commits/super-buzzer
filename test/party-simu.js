@@ -2,7 +2,7 @@
 /* Parties simulées entre robots : node test/party-simu.js [parties] ['{"dice":10}'] → tableau d'équilibre,
    avec au besoin des réglages à essayer à la place de ceux de CFG.
    Les mini-jeux n'existent pas encore : on tire leur résultat selon une adresse supposée par niveau. */
-const E = require('../shared/party'), board = require('./party-plateau');
+const E = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
 const ADRESSE = { tranquille: .35, sport: .55, zinzin: .75 }, HASARD = .25; // hypothèse, à remplacer par les vrais mini-jeux
 
 function jouer({ rounds, levels, skills = levels, seed, watch }) {

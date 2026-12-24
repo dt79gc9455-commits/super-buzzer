@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const kart = require('./kart'); // Zinzin Kart, servi sous /kart/
+const party = require('./party'); // Zinzin Party, servi sous /party/
 const { open, normaliser, categorieId, DIFFICULTES } = require('./db');
 const { QuestionPicker } = require('./questions');
 const { Game } = require('../shared/engine');
@@ -463,7 +464,7 @@ async function api(req, res, url) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  if (kart.http(req, res, url.pathname)) return;
+  if (kart.http(req, res, url.pathname) || party.http(req, res, url.pathname)) return;
   let file = url.pathname === '/' ? '/index.html' : url.pathname === '/admin' ? '/admin.html' : url.pathname;
   const root = file.startsWith('/shared/') ? path.join(__dirname, '..') : PUBLIC;
   const full = path.normalize(path.join(root, file));

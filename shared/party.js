@@ -11,7 +11,7 @@
 
   const CFG = {
     rounds: [6, 10, 15], players: 4,
-    startCoins: 10, crownPrice: 20, crownMinDistance: 8, dice: 6,
+    startCoins: 10, crownPrice: 20, crownMinDistance: 8, dice: 10,
     blue: 3, red: 3, surprise: 5, finalRounds: 3, finalFactor: 2,
     bets: [5, 10], poorDuel: 3, bonusCrowns: 2,
     solo: [10, 6, 3, 1],                       // chacun pour soi

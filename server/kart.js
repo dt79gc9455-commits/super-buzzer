@@ -2,35 +2,14 @@
 /* Zinzin Kart en ligne : fichiers du jeu sous /kart/ et salons temps réel sur /kart/ws (8 joueurs max).
    Chaque joueur calcule son propre kart ; un « pilote » (un des joueurs) calcule les robots.
    Le serveur gère les salons, l'horloge commune, qui a le droit d'envoyer quoi, et relaie le reste. */
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const statique = require('./statique');
 
-const ROOT = path.join(__dirname, '..', 'kart');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 
-/* ---------- Fichiers ---------- */
-const cache = new Map();
-function http(req, res, pathname) {
-  if (pathname !== '/kart' && !pathname.startsWith('/kart/')) return false;
-  if (pathname === '/kart') { res.writeHead(302, { Location: '/kart/' + (new URL(req.url, 'http://x').search || '') }); res.end(); return true; }
-  if (pathname === '/kart/ping') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return true; }
-  let rel; try { rel = decodeURIComponent(pathname.slice(6)) || 'index.html'; } catch { rel = '?'; }
-  const full = path.join(ROOT, rel), type = TYPES[path.extname(full)];
-  if (!full.startsWith(ROOT + path.sep) || !type) { res.writeHead(404); res.end('Introuvable'); return true; }
-  fs.stat(full, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404); return res.end('Introuvable'); }
-    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag };
-    if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
-    let f = cache.get(full);
-    if (!f || f.tag !== tag) { const raw = fs.readFileSync(full); f = { tag, raw, gz: type.startsWith('image/') ? null : zlib.gzipSync(raw) }; cache.set(full, f); }
-    const gz = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-    if (gz) head['Content-Encoding'] = 'gzip'; if (f.gz) head.Vary = 'Accept-Encoding';
-    res.writeHead(200, head); res.end(gz ? f.gz : f.raw);
-  });
-  return true;
-}
+const http = statique('/kart', path.join(__dirname, '..', 'kart'));
 
 /* ---------- Salons ---------- */
 const out = (p, o) => { if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < 262144) p.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };

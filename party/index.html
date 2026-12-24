@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zinzin Party</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#19b4ca">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="view" aria-label="Plateau de jeu en 3D"></canvas>
+  <header><h1 id="name"></h1><p id="note"></p></header>
+  <ul id="legend" aria-label="Les cases" hidden></ul>
+  <nav>
+    <button id="b-legend" aria-expanded="false" aria-controls="legend">Les cases</button>
+    <button id="b-near">Voir de près</button>
+  </nav>
+  <p id="load">Chargement de l'île…</p>
+</div>
+<script src="../kart/js/three.min.js"></script>
+<script src="../kart/js/heads.js"></script>
+<script src="../kart/js/models.js"></script>
+<script src="../kart/js/fete.js"></script>
+<script src="../shared/party.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/board.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#19b4ca;color:#2a1a2e;font:600 16px/1.3 Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#app{position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden}
+#app.turn{width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}/* téléphone tenu droit : toujours en paysage */
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{position:absolute;left:max(16px,env(safe-area-inset-left));top:12px;pointer-events:none}
+h1{font:400 30px/1 "Titan One",Fredoka,sans-serif;color:#fff;-webkit-text-stroke:6px #2a1a2e;paint-order:stroke fill}
+header p{display:inline-block;margin-top:6px;background:#fff;border-radius:10px;padding:3px 10px;font-size:13px;max-width:200px}
+nav{position:absolute;right:max(16px,env(safe-area-inset-right));top:12px;display:flex;gap:10px}
+button{min-height:48px;padding:0 18px;border:3px solid #2a1a2e;border-radius:16px;background:#ffd23f;color:inherit;font:inherit;font-size:17px;cursor:pointer}
+button[aria-expanded=true]{background:#fff}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#legend{position:absolute;right:max(16px,env(safe-area-inset-right));top:70px;list-style:none;padding:10px 14px;background:#fff;border:3px solid #2a1a2e;border-radius:18px;display:grid;gap:5px}
+#legend[hidden]{display:none}
+#legend li{display:flex;align-items:center;gap:10px;font-weight:500}
+#legend canvas{width:30px;height:30px;border-radius:50%;border:2px solid #2a1a2e}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#19b4ca;color:#fff;font-size:22px;transition:opacity .4s}
+#load.off{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#load{transition:none}}

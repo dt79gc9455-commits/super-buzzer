@@ -1,6 +1,6 @@
 'use strict';
 /* Règles de Zinzin Party : node test/party.test.js */
-const assert = require('assert'), E = require('../shared/party'), { jouer, serie, board } = require('./party-simu');
+const assert = require('assert'), E = require('../shared/party'), { jouer, serie } = require('./party-simu'), { BOARDS } = require('../party/js/boards'), board = require('./party-plateau'); // petit plateau fixe pour les règles, vrais plateaux pour le reste
 const ok = (m) => console.log('✔ ' + m), copie = (x) => JSON.parse(JSON.stringify(x));
 const partie = (o) => new E.Party({ board, rounds: 6, seed: 7, players: ['a', 'b', 'c', 'd'].map((id) => ({ id })), ...o });
 // Place le joueur dont c'est le tour à « left » pas de l'arrêt, puis le fait avancer.
@@ -12,6 +12,13 @@ const avance = (g, pos, left, avant) => { const p = g.p(g.s.wait.id), ev = []; g
   assert(casse((b) => { b.cases[17].next = [18]; })); assert(casse((b) => { b.cases[8].vers = 19; })); assert(casse((b) => { b.couronnes = [4]; })); assert(casse((b) => { b.cases[3].next = [99]; }));
   assert.throws(() => partie({ rounds: 7 })); assert.throws(() => partie({ players: [{ id: 'a' }] })); assert.throws(() => partie({ players: ['a', 'a', 'b', 'c'].map((id) => ({ id })) }));
   ok('plateau : toutes les cases reliées, défauts repérés, partie mal réglée refusée');
+}
+for (const b of BOARDS) { // Vrais plateaux
+  assert.deepEqual(E.checkBoard(b), []); const n = {}; for (const c of b.cases) n[c.type] = (n[c.type] || 0) + 1;
+  assert.deepEqual(n, { depart: 1, bleue: 15, rouge: 6, surprise: 6, boutique: 3, duel: 3, tremplin: 3 }); assert.equal(b.cases.filter((c) => c.next.length > 1).length, 2); assert.equal(b.couronnes.length, 5);
+  b.cases.forEach((c, i) => { for (const k of ['x', 'y', 'z']) assert(Number.isFinite(c[k])); b.cases.forEach((d, j) => { if (j > i) assert(Math.hypot(c.x - d.x, c.z - d.z) > 2.6, `cases ${i} et ${j} trop proches`); }); const d = E.distances(b, i); for (const k of b.couronnes) assert(Number.isFinite(d[k])); });
+  for (const k of b.couronnes) assert(b.couronnes.some((m) => E.distances(b, k)[m] >= E.CFG.crownMinDistance)); for (const c of b.cases) if (c.type === 'tremplin') assert.notEqual(b.cases[c.vers].type, 'depart');
+  ok(`${b.name || b.def.name} : ${b.cases.length} cases reliées et bien espacées, Couronne toujours atteignable`);
 }
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);
@@ -54,8 +61,8 @@ const avance = (g, pos, left, avant) => { const p = g.p(g.s.wait.id), ev = []; g
 for (const rounds of E.CFG.rounds) {
   let last = null, minis = 0;
   serie({ n: 1000, rounds, levels: ['zinzin', 'sport', 'tranquille', 'sport'], watch(g, ev) {
-    for (const p of g.s.players) { assert(Number.isInteger(p.coins) && p.coins >= 0, 'pièces négatives'); assert(p.pos >= 0 && p.pos < board.cases.length); }
-    assert(board.couronnes.includes(g.s.crown), 'une seule Couronne à vendre');
+    for (const p of g.s.players) { assert(Number.isInteger(p.coins) && p.coins >= 0, 'pièces négatives'); assert(p.pos >= 0 && p.pos < BOARDS[0].cases.length); }
+    assert(BOARDS[0].couronnes.includes(g.s.crown), 'une seule Couronne à vendre');
     for (const e of ev) if (e.t === 'mini') { assert.notEqual(e.game, last); last = e.game; minis++; assert.equal(e.teams.flat().length, 4); } else if (e.t === 'end') {
       const R = e.result; assert(R.winners.length >= 1); assert.equal(R.bonus.length, 2); assert.notEqual(R.bonus[0].title, R.bonus[1].title); last = null;
       assert.equal(g.s.players.reduce((a, p) => a + p.crowns - p.bought, 0), R.bonus.reduce((a, b) => a + b.ids.length, 0)); const seul = g.s.players.map((p) => p.alone); assert(Math.max(...seul) - Math.min(...seul) <= 1);
@@ -67,4 +74,9 @@ for (const rounds of E.CFG.rounds) {
   const T = 'tranquille', r = serie({ n: 2000, rounds: 10, levels: ['zinzin', T, T, T] }), s = serie({ n: 2000, rounds: 10, levels: ['sport', 'sport', 'sport', 'sport'] });
   assert(r.wins[0] > .4 && r.wins[0] < .85); assert(s.seats.every((x) => x > .2 && x < .3)); ok(`un robot Zinzin bat 3 robots Tranquille dans ${Math.round(r.wins[0] * 100)} % des parties ; jouer en premier n'avantage pas`);
 }
-console.log('Zinzin Party : tous les tests passent');
+(async () => { // Adresses du serveur
+  const http = require('http'), kart = require('../server/kart'), party = require('../server/party'), s = http.createServer((q, a) => { const u = q.url.split('?')[0]; if (!kart.http(q, a, u) && !party.http(q, a, u)) { a.writeHead(418); a.end(); } }); await new Promise((r) => s.listen(0, r));
+  const get = (p) => new Promise((r) => http.get({ port: s.address().port, path: p }, (x) => { x.resume(); r(x.statusCode); }));
+  assert.deepEqual(await Promise.all(['/party', '/party/', '/party/js/boards.js', '/party/..%2fserver%2fdb.js', '/party/PLAN.md', '/partyx', '/kart', '/kart/', '/kart/js/models.js', '/kart/img/ciel1.jpg', '/kart/..%2fpackage.json', '/kart/%'].map(get)), [302, 200, 200, 404, 404, 418, 302, 200, 200, 200, 404, 404]);
+  ok('serveur : /party/ et /kart/ répondent, rien d\'autre n\'est visible'); console.log('Zinzin Party : tous les tests passent'); process.exit(0);
+})().catch((e) => { console.error('✘', e.message); process.exit(1); });

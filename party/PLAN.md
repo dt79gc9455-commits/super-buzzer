@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : moteur des règles programmé et testé (étape 3). À trancher avant l'étape 4 : passer au dé de 1 à 10 ? Ensuite : le premier plateau (C4).**
+**État : moteur (étape 3) et premier plateau en 3D, l'Île Mangue (C4), faits et testés. Prochaine étape : le tour de jeu en solo (C5).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -12,6 +12,7 @@ Les chiffres sont un point de départ. L'étape 3 les vérifie avec des milliers
 
 - Chacun joue à son tour sur le plateau.
 - On peut voler des pièces, jamais une Couronne.
+- Le dé va de 1 à 10 (avec 1 à 6, on n'atteignait presque jamais la Couronne).
 - Les 2 Couronnes bonus sont une surprise révélée à la fin.
 - Public : toute la famille. Règles simples, mini-jeux compris en 10 secondes, questions faciles à moyennes.
 
@@ -30,7 +31,7 @@ Un tour : les 4 joueurs jouent l'un après l'autre, puis tout le monde fait un m
 ## 2. Le tour d'un joueur
 
 1. Il peut utiliser un objet (un seul par tour).
-2. Il lance le dé, de 1 à 6, chaque face ayant la même chance.
+2. Il lance le dé, de 1 à 10, chaque face ayant la même chance.
 3. Il avance d'autant de cases. À un carrefour, il choisit son chemin.
 4. S'il passe devant la Couronne ou s'arrête dessus, il peut l'acheter. S'il passe devant une boutique, il peut y entrer. Ces arrêts ne coûtent aucun pas.
 5. La case où il s'arrête fait son effet. Les cases traversées ne font rien.
@@ -243,7 +244,8 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - Téléphone en paysage au doigt, ordinateur au clavier.
 - Le quiz et le kart doivent continuer à marcher : `npm test` avant chaque fusion.
 - Pas de lien vers Zinzin Party dans les autres jeux avant le lancement (étape 15).
-- Piège connu : `kart/js/models.js` cherche ses images dans `img/` par rapport à la page. À régler à l'étape 4 sans casser le kart.
+- `kart/js/models.js` cherche ses images à côté de lui-même : une autre page peut donc charger les modèles du kart sans rien copier.
+- Voir le plateau : `npm start`, puis `/party/`. `?cases=2,20` place les pilotes sur les cases voulues.
 
 | Fichier prévu | Rôle | Étape |
 |---|---|---|
@@ -253,6 +255,7 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 | `party/index.html`, `party/style.css` | page et écrans | 4 |
 | `party/js/boards.js` | plateaux décrits en données : cases, chemins, places de la Couronne | 4 |
 | `party/js/board.js` | plateau en 3D, dé, pions, caméra | 4 |
+| `server/statique.js` | envoi des fichiers d'un jeu, commun au kart et à Zinzin Party | 4 |
 | `party/js/main.js` | menus, déroulement de la partie, sauvegarde | 4 |
 | `party/js/mini.js` | base commune des mini-jeux | 5 |
 | `party/js/mini/*.js` | un fichier par mini-jeu | 5 et 8 |
@@ -264,7 +267,7 @@ Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three
 
 ## 11. Résultats des parties simulées (étape 3)
 
-`node test/party-simu.js 3000 '{"dice":10}'` refait ces mesures. Plateau d'essai de 36 cases, 4 robots Sport sauf mention contraire. Les mini-jeux n'existent pas encore : leur résultat est tiré au sort selon une adresse supposée par niveau, donc à remesurer à l'étape 5.
+`node test/party-simu.js 3000` refait ces mesures sur l'Île Mangue, avec le dé de 1 à 10 ; le tableau ci-dessous vient d'un plateau d'essai de 36 cases et l'Île Mangue donne presque les mêmes chiffres. Plateau d'essai, 4 robots Sport sauf mention contraire. Les mini-jeux n'existent pas encore : leur résultat est tiré au sort selon une adresse supposée par niveau, donc à remesurer à l'étape 5.
 
 | | 6 tours | 10 tours | 15 tours |
 |---|---|---|---|
