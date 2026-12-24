@@ -2,19 +2,21 @@
    Les règles sont dans shared/party.js : ici, on répond à ce que le moteur attend, puis on montre ses événements. */
 'use strict';
 {
-const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, board = ZPBoards.BOARDS[0], S = Scene, params = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, { BOARDS } = ZPBoards, S = Scene, params = new URLSearchParams(location.search);
 const LEVEL_NAMES = ['Tranquille', 'Sport', 'Zinzin'], TITLE_NAMES = { minijeux: 'Roi des mini-jeux', marcheur: 'Grand marcheur', depensier: 'Dépensier', malchanceux: 'Malchanceux' };
 const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><path d="M6.300 12.200c-.7-3 1.700-5.700 4.600-5.500 2.500.2 3.400 2.600 2 4.700-1.500 2.200-5.900 3.700-6.600.8z" fill="#f28a00"/><path d="M10.800 6.600c.6-1.500 2-1.900 3.200-1.500-.5 1.200-1.800 1.900-3.200 1.500z" fill="#2fa84a"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 1.900 6.500l4.700 3.700L10 3.500l3.400 6.700 4.700-3.700L17 17z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><circle cx="10" cy="13" r="1.900" fill="#e3143c"/><circle cx="5.600" cy="13.400" r="1.200" fill="#1f6fe0"/><circle cx="14.400" cy="13.400" r="1.200" fill="#1e8f3e"/></svg>';
 // Objets : ce qu'ils font, en peu de mots
 const TOOLS = { miel: 'Posé sur ta case, il arrête le prochain qui passe', bulle: 'Te protège du prochain objet', piment: `+${CFG.chili} cases au dé`, balle: 'Échange ta place avec un joueur au hasard', orage: `Les autres avancent de ${CFG.storm} cases au plus`, abeille: `Vole ${CFG.sting} pièces à un joueur`, trio: `Lance ${CFG.trio} dés !` };
-let icons = {}, faces = [], g = null, me = null, shown = {}, fast = false, free = false, online = null; // online : { away, quit } pendant une partie en ligne
+let board = BOARDS[0], icons = {}, faces = [], g = null, me = null, shown = {}, fast = false, free = false, online = null; // online : { away, quit } pendant une partie en ligne
 
 /* ---------- Réglages mémorisés et menu ---------- */
 const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-party')) || {}; } catch (e) { return {}; } })(), pickN = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
-const sel = { racers: pickN(save.racers, RACERS.length, 0), rounds: pickN(save.rounds, 3, 0), level: pickN(save.level, 3, 1) };
+const sel = { boards: pickN(save.boards, BOARDS.length, 0), racers: pickN(save.racers, RACERS.length, 0), rounds: pickN(save.rounds, 3, 0), level: pickN(save.level, 3, 1) };
+// Change de plateau ; tout le reste (flèches, distances, décor) suit « board ».
+function useBoard(id) { const b = ZPBoards.get(id) || BOARDS[0]; if (b === S.world?.board) return; board = b; S.load(b); S.world.setCrown(b.couronnes[0]); }
 function radio(id, list) {
   const host = $(id); host.innerHTML = list.map((h, i) => `<button role="radio" aria-checked="${sel[id] === i}" tabindex="${sel[id] === i ? 0 : -1}">${h}</button>`).join('');
-  const choose = (i) => { sel[id] = i; [...host.children].forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); host.children[i].focus(); try { localStorage.setItem('zinzin-party', JSON.stringify(sel)); } catch (e) { /* stockage indisponible */ } };
+  const choose = (i) => { sel[id] = i; if (id === 'boards') useBoard(BOARDS[i].id); [...host.children].forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); host.children[i].focus(); try { localStorage.setItem('zinzin-party', JSON.stringify(sel)); } catch (e) { /* stockage indisponible */ } };
   [...host.children].forEach((b, i) => { b.onclick = () => choose(i); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); choose((i + d + list.length) % list.length); } }; });
 }
 // Partie en cours, gardée sur l'appareil à chaque fois que le moteur attend une réponse. Une sauvegarde illisible est ignorée.
@@ -22,18 +24,18 @@ const GAME = 'zinzin-party-jeu', store = (v) => { try { if (v) localStorage.setI
 let kept = false, seen = [], playing = null; // kept : la partie affichée est bien enregistrée ; seen : mini-jeux dont les règles ont été lues ; playing : mini-jeu en cours
 function stored() {
   try {
-    const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (!s || s.v !== 1 || s.board !== board.id || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
-    return s.players.every((p) => RACERS[p.racer] && board.cases[p.pos] && Number.isFinite(p.coins)) && s.minis.every((id) => ZPMinis[id]) ? d : null;
+    const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (!s || s.v !== 1 || !ZPBoards.get(s.board) || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
+    return s.players.every((p) => RACERS[p.racer] && ZPBoards.get(s.board).cases[p.pos] && Number.isFinite(p.coins)) && s.minis.every((id) => ZPMinis[id]) ? d : null;
   } catch (e) { return null; }
 }
 const pic = (type) => { const c = document.createElement('canvas'); c.width = c.height = 80; drawCase(c.getContext('2d'), 80, type); return c.toDataURL(); };
 let pics = null;
-const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur l'île.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li></ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
+const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur le plateau.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li></ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
 $('help').onclick = () => help();
-const home = (v) => { $('home').hidden = !v; $('setup').hidden = v; $('menu').classList.toggle('poster', v); }; // accueil avec l'affiche, puis réglages de la partie
+const home = (v) => { $('home').hidden = !v; $('setup').hidden = v; $('menu').classList.toggle('poster', v); $('menu').classList.toggle('set', !v); }; // accueil avec l'affiche, puis réglages de la partie
 function menu() {
-  S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; home(true); S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
-  radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
+  S.clear(); useBoard(BOARDS[sel.boards].id); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; home(true); S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
+  radio('boards', BOARDS.map((b) => b.name)); radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
   const d = stored(); $('resume').hidden = !d; $('go').classList.toggle('alt', !!d); $('go').textContent = d ? 'Nouvelle' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
 }
 $('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); };
@@ -49,7 +51,15 @@ $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
 /* ---------- Tableau de bord : il suit les événements, pas l'état du moteur, qui a déjà tout calculé ---------- */
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), who = (id) => shown[id], name = (id) => (id === me ? 'Toi' : who(id).name);
 const order = () => Object.values(shown).sort((a, b) => b.crowns - a.crowns || b.coins - a.coins), place = (p) => 1 + order().filter((q) => q.crowns > p.crowns || (q.crowns === p.crowns && q.coins > p.coins)).length;
+// Rappel de la surprise du plateau, sous le numéro du tour
+function wonder() {
+  const w = $('wonder'), p = S.pilots.get(me); w.hidden = !board.train && !board.volcan; if (w.hidden) return; let t = '', hot = false;
+  if (board.train) { const d = p ? distances(board, p.at)[board.train[(S.world.train.at + 1) % board.train.length]] : 0; t = d ? `Train : arrêt à ${d} case${d > 1 ? 's' : ''}` : 'Le train arrive ici !'; hot = !d; }
+  else { hot = lavaLeft === 1; t = hot ? 'Sirop au prochain tour !' : `Sirop dans ${lavaLeft} tours`; }
+  w.textContent = t; w.classList.toggle('hot', hot);
+}
 function hud(active) {
+  wonder();
   if (active !== undefined) for (const id in shown) shown[id].on = id === active;
   $('players').innerHTML = g.s.order.map((id) => { const p = who(id), n = place(p); return `<li data-id="${id}" class="${p.on ? 'on' : ''}"><img src="${faces[p.racer]}" alt=""><div><span class="n">${esc(p.name)}${id === me ? ' (toi)' : online && online.away.has(id) ? ' (robot)' : ''}</span><span class="v"><span>${CROWN_ICON}${p.crowns}</span><span>${COIN}${p.coins}</span></span></div>${p.items.length ? `<span class="it" aria-label="Objets : ${p.items.map((k) => ITEMS[k].name).join(', ')}">${p.items.map((k) => `<img src="${icons[k]}" alt="">`).join('')}</span>` : ''}<span class="pl" aria-label="Place">${n}${n === 1 ? 'er' : 'e'}</span></li>`; }).join('');
 }
@@ -68,7 +78,7 @@ const count = (id, n) => { steps = n ? { id, n } : null; $('left').hidden = !n; 
 const TEST = Number(params.get('vitesse')) || 1; // pour les essais automatiques
 const pace = (id) => { S.speed = TEST * (online ? 1.5 : id === me ? 1 : fast ? 4 : 2.3); }; // en ligne : même vitesse pour tous
 $('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); if (g && g.s.wait && !waiting) pace(current); };
-const setMap = (v) => { S.setWide(v); $('map').setAttribute('aria-pressed', String(v)); $('map').textContent = v ? 'Revenir' : 'Voir l\'île'; };
+const setMap = (v) => { S.setWide(v); $('map').setAttribute('aria-pressed', String(v)); $('map').textContent = v ? 'Revenir' : 'Voir le plateau'; };
 $('map').onclick = () => setMap(!S.wide);
 
 /* ---------- Cartes et choix du joueur ---------- */
@@ -138,7 +148,11 @@ async function mini(w) {
 
 /* ---------- Montrer les événements du moteur, un par un ---------- */
 let shownCrown = 0;
+let lavaLeft = 0; const lava = (flow, left) => { lavaLeft = left; S.world.volcan.mark(flow); S.world.volcan.left = left; }, WHO = (l) => l.map((id) => (id === me ? 'toi' : who(id).name)).join(' et ');
 const SHOW = {
+  async train(e) { $('wonder').hidden = true; S.setWide(true); if (e.riders.length) { const l = e.riders.filter((id) => id !== me); say(l.length < e.riders.length ? `Le train t'emmène${l.length ? ', avec ' + WHO(l) : ''} !` : `Le train emmène ${WHO(l)} !`, 2600, true); } await S.wait(350); await S.train(e); await S.wait(250); hud(); S.setWide(false); },
+  async volcan(e) { $('wonder').hidden = true; S.setWide(true); say('Le volcan déborde !', 1500, true); await S.wait(450); await S.volcano(e); if (e.hits.length) await say(`${WHO(e.hits).replace(/^t/, 'T')} : emporté${e.hits.length > 1 ? 's' : ''} par le sirop !`, 1300); else await say('Personne dans le sirop !', 900); },
+  async coulee(e) { lava(e.flow, e.left); hud(); if (e.left === CFG.lava) { S.setWide(true); await say('Prochaine coulée : les cases aux gouttes rouges', 2200); S.setWide(false); } else if (e.left === 1) { S.setWide(true); await say('Attention : ça déborde au prochain tour !', 1800, true); S.setWide(false); } },
   async order(e) { hud(); await say(`${name(e.order[0])} commence${e.order[0] === me ? 's' : ''} ! Ensuite : ${e.order.slice(1).map((id) => (id === me ? 'toi' : who(id).name)).join(', ')}`, 2600, true); },
   async crown(e) { const first = !shownCrown; shownCrown = e.to; if (first) { S.follow(S.world.spot(e.to)); setMap(false); await S.wait(500); } const back = S.pilots.get(current); S.follow(S.world.spot(e.to)); if (!first) await S.wait(650); say(first ? 'La Couronne est ici !' : 'La Couronne déménage !', 1500, true); await S.crownMove(e.to); await S.wait(300); if (back) S.follow(back); },
   async round(e) { $('round').textContent = `Tour ${e.n}/${g.s.rounds}`; await say(`Tour ${e.n} sur ${g.s.rounds}`, 1000); },
@@ -157,7 +171,7 @@ const SHOW = {
   },
   async stuck(e) { S.honey(e.at, false); S.burst(S.world.spot(e.at), 14, { coins: false, colors: ['#ffbf2e', '#f6a40f'], up: .6 }); if (e.blocked) { S.wear(e.id, 'bulle', false); float(e.id, 'Protégé !'); await S.wait(500); } else { count(e.id, 0); await say(e.id === me ? 'Collé dans le miel ! Tu t\'arrêtes ici' : `${who(e.id).name} est collé dans le miel !`, 1400); } },
   async step(e) { await S.hop(e.id, e.to, 330, .75); count(e.id, e.left); const p = who(e.id); if (e.to === shownCrown && p.coins < CFG.crownPrice && e.id === me) await say(`Il te faut ${CFG.crownPrice} pièces pour la Couronne`, 1300); },
-  async land(e) { count(e.id, 0); if (CASES[e.type]) S.ring(S.world.spot(e.at), CASES[e.type].c); },
+  async land(e) { count(e.id, 0); if (e.id === me) wonder(); if (CASES[e.type]) S.ring(S.world.spot(e.at), CASES[e.type].c); },
   async jump(e) { say('Tremplin !', 1200); await S.leap(e.id, e.to); },
   async coins(e) {
     const p = who(e.id); p.coins = e.total; hud(); if (e.why === 'mini') return; float(e.id, (e.n > 0 ? '+' : '') + e.n, e.n < 0); if (e.why === 'couronne' || e.why === 'boutique') return;
@@ -185,6 +199,7 @@ async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e);
 /* ---------- Une partie ---------- */
 // Installe une partie, neuve ou reprise, d'après un état du moteur.
 function stage(old) {
+  useBoard(g.s.board); if (S.world.train) S.world.train.set(g.s.train); if (S.world.volcan) lava(g.s.flow, g.lavaIn);
   shown = {}; shownCrown = old ? g.s.crown : 0; current = turnOf = null; count(null, 0); S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.bot ? RACERS[p.racer].name : p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, items: (p.items || []).slice(), on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); S.wear(p.id, 'bulle', p.shield); S.wear(p.id, 'orage', p.slow); } for (const h of g.s.honey || []) S.honey(h.at, true);
   S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = $('salon').hidden = true; $('game').hidden = false; $('fast').hidden = !!online; $('round').textContent = old ? `Tour ${g.s.round}/${g.s.rounds}` : ''; setMap(true); hud(null); S.speed = TEST; if (old && g.s.wait && g.s.wait.left) count(g.s.wait.id, g.s.wait.left);
 }
@@ -196,7 +211,7 @@ async function intro(w) {
 }
 async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
-  g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  useBoard(old ? old.s.board : BOARDS[sel.boards].id); g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
   me = old ? old.me : RACERS[sel.racers].id; seen = old && Array.isArray(old.seen) ? old.seen : []; online = null; stage(old);
   if (old) await say('On reprend la partie !', 1400, true); else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
   while (!g.over) {
@@ -219,9 +234,9 @@ async function pause() { // l'aide ramène à la pause
 document.addEventListener('visibilitychange', () => { if (document.hidden && !online && $('salon').hidden && $('menu').hidden && $('app').dataset.ready && !document.querySelector('.side:not([hidden]) .big')) pause(); }); // on change d'application : pause
 $('pause').onclick = pause;
 
-S.load(board); S.world.setCrown(board.couronnes[0]);
+useBoard(BOARDS[sel.boards].id);
 Promise.all([Promise.race([CASE_ART.ready, new Promise((r) => setTimeout(r, 5000))]), Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); icons = S.icons(Object.keys(CFG.items)); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
 // Ferme la question posée au joueur quand le serveur a répondu pour lui.
 const unask = () => { const b = !$('roll').hidden ? $('roll') : $('arrows').firstChild || (!$('card').hidden && ($('card-in').querySelector('.big') || $('card-in').querySelector('button'))); if (b) b.click(); };
-window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, set playing(v) { playing = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, board, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, pause, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais
+window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, set playing(v) { playing = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, get board() { return board; }, useBoard, voir: useBoard, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, pause, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais
 }

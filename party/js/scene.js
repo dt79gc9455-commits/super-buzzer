@@ -5,9 +5,9 @@ const Scene = (() => {
   const $ = (id) => document.getElementById(id), app = $('app'), view = $('view'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, { lerp } = THREE.MathUtils;
   const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .5, 500); scene.fog = new THREE.Fog('#bfeef0', 70, 210); scene.background = new THREE.Color('#bfeef0');
-  scene.add(new THREE.HemisphereLight('#e6f8ff', '#e8cf9c', 1.55));
+  const sky = new THREE.HemisphereLight('#e6f8ff', '#e8cf9c', 1.55); scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff2cf', 2.5); sun.position.set(16, 34, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 5, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(sun);
-  let world = null, T = 0, W = 1, H = 1, turned = false, fit = 60;
+  let sharp = 2, world = null, going = false, T = 0, W = 1, H = 1, turned = false, fit = 60;
 
   /* ---------- Animations ---------- */
   const tweens = new Set();
@@ -19,7 +19,7 @@ const Scene = (() => {
   let upright = false; // vrai pendant qu'on écrit au clavier : la page reste droite, et le clavier ne la fait pas pivoter
   function resize() {
     turned = !upright && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
-    W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     const t = Math.tan(cam.fov * Math.PI / 360); fit = Math.max(24.5 / (t * cam.aspect) + 6, 17 / t); if (!now.d) now.d = goal.d = fit;
   }
   addEventListener('resize', resize);
@@ -126,6 +126,19 @@ const Scene = (() => {
     const o = Object.fromEntries(list.map((k) => { const m = model(k); s.add(m); if (k === 'abeille') m.rotation.y = -.7; box.setFromObject(m).getCenter(mid); const d = Math.max(...box.getSize(size).toArray()) * (k === 'miel' ? 1.7 : 1.95), up = k === 'miel' ? 1 : .35; c.position.set(mid.x, mid.y + d * up, mid.z + d); c.lookAt(mid); renderer.setSize(px, px, false); renderer.render(s, c); const u = view.toDataURL(); drop(m); return [k, u]; })); renderer.setClearAlpha(bg); resize(); return o;
   }
 
+  /* ---------- Surprises des plateaux ---------- */
+  async function train(e) { // il roule jusqu'à la gare, prend ceux qui l'attendent et les dépose à la suivante
+    const t = world.train, go = (i, ms) => { const f = t.path(i); return tween(ms, (k) => { f(ease(k)); up.forEach((p, j) => { if (p.aboard) { p.root.position.copy(t.seat(j)); p.root.rotation.y = t.turn; } }); }); }, up = e.riders.map((id) => pilots.get(id)); await go(e.at, 1500); if (!up.length) return t.set(e.to);
+    t.mark(e.to); const jump = (list) => Promise.all(list.map(([p, b, ms]) => { const a = p.root.position.clone(); p.busy = true; return tween(ms, (k) => { p.root.position.lerpVectors(a, b, k); p.root.position.y += Math.sin(k * Math.PI) * 1.2; }); }));
+    await jump(up.map((p, i) => [p, t.seat(i), 420])); for (const p of up) { p.aboard = true; p.hands(...UP); } await go(e.to, 1900); const spot = board().train[e.to]; for (const p of up) { p.aboard = false; p.at = spot; } await jump(up.map((p, i) => [p, world.spot(spot, i, up.length), 420])); for (const p of up) { p.hands(...REST); p.busy = false; turn(p, 0); } t.set(e.to); ring(world.spot(spot), '#4fd8ff');
+  }
+  const board = () => world.board;
+  async function volcano(e) { // le sirop recouvre la coulée annoncée et emporte ceux qui y sont
+    const v = world.volcan, red = ['#ff2436', '#ff6a4a', '#ff9ab0']; v.pour(e.flow); for (let i = 0; i < 3; i++) { burst(v.top, 16, { coins: false, colors: red, up: 1.5, ms: 1300 }); await tween(170); } await tween(900, (k) => v.level(ease(k)));
+    await Promise.all(e.hits.map((id, i) => { const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(e.to, i, e.hits.length), y = p.root.rotation.y; p.busy = true; p.at = e.to; p.hands(...UP); return tween(1300, (k) => { p.root.position.lerpVectors(a, b, ease(k)); p.root.position.y += .25 + Math.sin(k * Math.PI) * .5; p.root.rotation.y = calm ? y : y + k * 12.566; }).then(() => { p.root.position.copy(b); p.hands(...REST); p.busy = false; }); }));
+    await tween(700, (k) => v.level(1 - ease(k))); v.dry();
+  }
+
   /* ---------- Repères à l'écran : place d'un point 3D dans la page ---------- */
   const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(S.stage ? S.stage.cam : cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
 
@@ -138,8 +151,15 @@ const Scene = (() => {
     renderer.setClearColor(0, 0); renderer.setPixelRatio(1); const list = RACERS.map((r) => { const p = makePilot(r), shot = (cam, px) => { renderer.setSize(px, px, false); renderer.render(s, cam); return view.toDataURL(); }; s.add(p.root); const u = shot(c, 144); p.body.children.forEach((m) => { m.visible = m === p.head; }); heads.push(shot(front, 256)); s.remove(p.root); return u; }); renderer.setClearAlpha(bg); resize(); return list;
   }
 
-  let last = 0, flick = 0;
+  /* Téléphone qui peine : après 2 mesures de suite sous 34 images par seconde, on affiche un peu moins fin (jamais l'inverse, pour ne pas clignoter). */
+  let last = 0, flick = 0, count = 0, since = 0, slow = 0;
+  function watch(ms) {
+    if (!count++ || ms - since > 9000) { since = ms; count = 1; return; } if (count < 90) return; const fps = (count - 1) * 1000 / (ms - since); count = 0; if (document.hidden || fps >= 34 || fps < 4) { slow = 0; return; }
+    if (++slow < 2 || sharp <= 1) return; slow = 0; sharp = Math.min(sharp, devicePixelRatio || 1) > 1.5 ? 1.5 : 1; if (sharp === 1 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
+  }
   function frame(ms) {
+    watch(ms);
+    if (world) { const k = Math.max(1, now.d / 60); scene.fog.near = world.air.loin[0] * k; scene.fog.far = world.air.loin[1] * k; } // téléphone debout : caméra plus loin, la brume recule aussi
     const dt = Math.min(.12, ms / 1000 - last); last = ms / 1000; T += dt; advance(dt);
     if (S.stage) { S.stage.frame(dt); if (S.stage) renderer.render(S.stage.scene, S.stage.cam); requestAnimationFrame(frame); return; } // un mini-jeu a pris la place du plateau
     if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; face.map = faces[Math.floor(Math.random() * 10)]; } }
@@ -148,8 +168,11 @@ const Scene = (() => {
   }
 
   const S = {
-    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, dieHide, crownTo, crownMove, gift, show, fly, honey, wear, icons, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
-    load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
+    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, dieHide, crownTo, crownMove, gift, show, fly, honey, wear, icons, train, volcano, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => ({ ...renderer.info.render, ...renderer.info.memory, sharp }),
+    load(board) { // montre un plateau, à la place du précédent
+      if (board && !(world && world.board === board)) { if (world) world.dispose(); world = buildBoard(board); scene.add(world.group); const a = world.air; scene.background.set(a.fond); scene.fog.color.set(a.fond);  sky.color.set(a.ciel[0]); sky.groundColor.set(a.ciel[1]); sky.intensity = a.ciel[2]; sun.color.set(a.soleil[0]); sun.intensity = a.soleil[1]; }
+      resize(); if (!going) { going = true; requestAnimationFrame(frame); }
+    },
     clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); for (const n of [...puddles.keys()]) honey(n, false); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
   };

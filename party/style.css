@@ -23,7 +23,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 #players .n{display:block;font-size:13px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#players .v{display:flex;gap:9px;font-size:17px;line-height:1.1}#players .v span{display:flex;align-items:center;gap:3px}#players div{min-width:0}
 #players .pl{position:absolute;left:-5px;bottom:-7px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
 .ic{width:17px;height:17px;flex:none}
-#round{color:#fff;font-size:19px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.mid{position:relative}#wonder{position:absolute;top:calc(100% + 3px);right:0;padding:2px 9px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}#wonder.hot{background:#c8102e}.opts .wide{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px}.opts .wide h2{margin:0}@media (max-height:480px){#menu.set h1{display:none}#menu.set{padding-top:58px}.opts{row-gap:9px}}#round{color:#fff;font-size:19px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
 #pause{width:48px;height:48px;padding:0;display:flex;gap:5px;align-items:center;justify-content:center;flex:none}#pause i{width:6px;height:18px;border-radius:3px;background:var(--ink)}
 #tools{position:absolute;left:var(--sl);bottom:14px;display:flex;flex-direction:column;gap:8px}#tools [aria-pressed=true]{background:var(--or)}
 #roll{position:absolute;right:var(--sr);bottom:18px;min-width:150px;min-height:78px;font-size:31px;background:#e8262c;color:#fff}
@@ -105,3 +105,6 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 @media (min-width:900px) and (min-height:481px){.pick{grid-template-columns:repeat(4,1fr)}}
 @media (max-height:480px){.pick{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.pick button{min-height:42px;padding:0 4px;font-size:14px;line-height:1.05}}
 @media (max-width:480px){.pick{gap:8px;margin-top:6px}.pick button{min-height:52px;padding:0 6px;font-size:16px;line-height:1.1}}
+@media (max-height:480px){#salon{padding:7px var(--sr) 8px var(--sl);gap:4px}#salon .code b{font-size:32px}#salon .racers img{max-width:15vh}#salon .racers button{padding:2px 2px 3px;font-size:14px}#salon #s-info{padding:1px 12px;font-size:15px}#salon .opts{row-gap:5px}#salon .opts h2{font-size:15px;margin-bottom:2px}#salon .opts .wide h2{margin:0}#salon .go2 .big{padding-top:7px;padding-bottom:7px}}
+@media (max-width:560px) and (orientation:portrait){.racers{grid-template-columns:repeat(4,minmax(0,1fr))}.racers img{max-width:64px}}
+@media (orientation:portrait){.opts .wide{flex-wrap:wrap;gap:4px}.opts .wide h2{flex-basis:100%;text-align:center}}

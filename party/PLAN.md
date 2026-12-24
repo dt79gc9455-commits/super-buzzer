@@ -286,6 +286,7 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 | `party/index.html`, `party/style.css` | page et écrans | 4 |
 | `party/js/boards.js` | plateaux décrits en données : cases, chemins, places de la Couronne | 4 |
 | `party/js/board.js` | plateau en 3D, dé, pions, caméra | 4 |
+| `party/js/decor.js` | décors des trois plateaux, animaux, train et volcan en 3D | 11 |
 | `server/statique.js` | envoi des fichiers d'un jeu, commun au kart et à Zinzin Party | 4 |
 | `party/js/scene.js` | scène 3D : caméra, pilotes, dé, effets ; ne connaît pas les règles | 4 |
 | `party/js/minis.js` | base des mini-jeux : règles, essai libre, compte à rebours, commandes, résultat | 5 |
@@ -340,6 +341,23 @@ Les 10 surprises et le cadeau du dernier (C24) sont dans le moteur.
 
 Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule gagne 49 / 48 / 49 % des parties, l'équipe de gauche des Paniers 53 / 53 / 51 %. Pas encore joués sur de vrais téléphones.
 
+## 13. Les trois plateaux (étape 11)
+
+Chacun a 37 cases, le même nombre de cases de chaque sorte, 2 carrefours et 5 places de Couronne. Le joueur choisit en solo, l'hôte en ligne.
+
+- **Île Mangue** : une île ronde, un manguier géant, une rivière. Pas de surprise de plateau.
+- **Nuit Foraine** : un grand 8 couché, la nuit. Un train s'arrête à 5 gares, une par tour. Ceux qui sont sur la case où il s'arrête vont à la gare suivante. Le prochain arrêt porte toujours la pancarte « Train bientôt ici ».
+- **Volcan Grenadine** : un zigzag à étages au milieu d'une mer de sirop. Tous les 4 tours, une des 3 coulées déborde : 5 cases, entourées de rouge dès l'annonce. Ceux qui y sont glissent plus bas et perdent 3 pièces. Le compteur est sous le numéro du tour.
+
+1 000 parties simulées par durée (8 / 12 / 15 tours) :
+
+| Plateau | Le dernier à mi-partie gagne | Zinzin contre 3 Tranquille | dont plateau seul |
+|---|---|---|---|
+| Nuit Foraine | 15 / 14 / 15 % | 85 / 91 / 95 % | 36 / 36 / 39 % |
+| Volcan Grenadine | 18 / 15 / 16 % | 79 / 91 / 93 % | 38 / 41 / 42 % |
+
+Les robots tiennent compte du train et du sirop. Les mêmes règles servent en solo et en ligne. Si l'image descend sous 34 par seconde, l'affichage devient un peu moins fin. Pas encore mesuré sur un vrai téléphone.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
@@ -353,7 +371,7 @@ Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule ga
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
-- [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
+- [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
 - [ ] 12. Musiques et voix (M1 à M8, C29, C30)
 - [ ] 13. Remise des Couronnes et récompenses (C31, C32)
 - [ ] 14. Bonus au choix (C33 à C38)

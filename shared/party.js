@@ -20,6 +20,7 @@
     rain: 4, treasure: 8, gull: 5, help: 8, share: 5, wind: 2, near: 4, // surprises : pluie pour tous, trésor, mouette, cadeau au dernier, partage du plus riche, cases du vent, distance à la Couronne après le toucan
     gift: 10, // Zinzin finale : pièces du cadeau au dernier
     bag: 3, chili: 3, trio: 3, sting: 6, storm: 3, // objets : place dans le sac, bonus du Piment, dés du Trio, vol de l'Abeille, cases sous l'Orage
+    lava: 4, syrup: 3, // volcan : il déborde tous les 4 tours, pièces perdues dans le sirop
     items: { miel: 3, bulle: 3, piment: 5, balle: 5, orage: 7, abeille: 7, trio: 12 }, // prix, mesurés avec test/party-objets.js
   };
 
@@ -73,6 +74,9 @@
     });
     if (!ok(board.start) || board.cases[board.start].type !== 'depart') bad.push('case Départ incorrecte');
     if (new Set(board.couronnes).size !== board.couronnes.length || board.couronnes.length < 2 || !board.couronnes.every(ok) || board.couronnes.includes(board.start)) bad.push('places de la Couronne incorrectes');
+    const { train, volcan } = board; // surprise propre au plateau, facultative
+    if (train && (train.length < 3 || new Set(train).size !== train.length || !train.every(ok) || train.includes(board.start))) bad.push('gares du train incorrectes');
+    if (volcan && (volcan.length < 2 || !volcan.every((c) => c.cases.length && c.cases.every(ok) && ok(c.vers) && !volcan.some((d) => d.cases.includes(c.vers)) && !c.cases.includes(board.start)))) bad.push('coulées du volcan incorrectes');
     if (bad.length) return bad;
     for (let i = 0; i < N; i++) { const n = distances(board, i).filter((x) => x === Infinity).length; if (n) bad.push(`case ${i} : ${n} case(s) impossibles à atteindre`); }
     return bad;
@@ -124,6 +128,7 @@
       };
       this.s.order = sort(P.map((p) => p.id));
       this.s.crown = this.pick(this.board.couronnes);
+      if (this.board.train) this.s.train = 0; if (this.board.volcan) this.s.flow = this.int(this.board.volcan.length);
       this.opening = [{ t: 'order', order: this.s.order.slice(), rolls }, { t: 'crown', to: this.s.crown }, { t: 'round', n: 1 }];
       this.ask('roll', this.s.order[0]);
     }
@@ -203,7 +208,7 @@
       const g = gains(w, result); ev.push({ t: 'miniEnd', game: w.game, gains: g });
       for (const p of this.s.players) { p.miniCoins += g[p.id]; this.coins(p, g[p.id], 'mini', ev); }
       if (this.s.round >= this.s.rounds) { this.finish(ev); return ev; }
-      this.s.round++; this.s.turn = 0; ev.push({ t: 'round', n: this.s.round });
+      this.s.round++; this.s.turn = 0; ev.push({ t: 'round', n: this.s.round }); this.wonder(ev);
       if (this.s.round === this.s.rounds - CFG.finalRounds + 1) { const id = this.pick(this.lasts()); ev.push({ t: 'final', last: id }); this.ask('gift', id, { options: this.p(id).items.length < CFG.bag && this.s.shop ? ['pieces', 'trio', 'bulle'] : ['pieces'] }); return ev; }
       this.ask('roll', this.s.order[0]); return ev;
     }
@@ -281,6 +286,25 @@
       else { const min = Math.min(...this.s.players.map((p) => p.alone)), one = ids.find((id) => this.p(id).alone === min); this.p(one).alone++; teams = [[one], ids.filter((id) => id !== one)]; }
       this.s.wait = { t: 'mini', duel: false, game: m.id, kind: m.kind, teams }; ev.push({ t: 'mini', game: m.id, kind: m.kind, teams });
     }
+    /* ---------- Surprise du plateau, au début de chaque tour ----------
+       Train  : il avance d'une gare ; ceux qui l'attendent montent et descendent à la gare suivante, où il reste.
+       Volcan : tous les CFG.lava tours, il déborde sur la coulée annoncée ; ceux qui y sont glissent plus bas et perdent des pièces. */
+    get nextStop() { const l = this.board.train; return l ? l[(this.s.train + 1) % l.length] : -1; }
+    get lavaIn() { return this.board.volcan ? CFG.lava - this.s.round % CFG.lava : 0; } // tours avant que ça déborde
+    fate(n) { // où sera au prochain tour un pilote arrêté sur la case n, et ce qu'il perdra
+      if (this.s.round >= this.s.rounds) return [n, 0]; const { train, volcan } = this.board;
+      if (train && n === this.nextStop) return [train[(this.s.train + 2) % train.length], 0];
+      if (volcan && this.lavaIn === 1 && volcan[this.s.flow].cases.includes(n)) return [volcan[this.s.flow].vers, CFG.syrup]; return [n, 0];
+    }
+    wonder(ev) {
+      const { train, volcan } = this.board, s = this.s;
+      if (train) { const at = (s.train + 1) % train.length, up = s.players.filter((p) => p.pos === train[at]), to = up.length ? (at + 1) % train.length : at; s.train = to; for (const p of up) p.pos = train[to]; ev.push({ t: 'train', at, to, riders: up.map((p) => p.id) }); }
+      if (volcan && s.round % CFG.lava === 0) {
+        const f = s.flow, hits = s.players.filter((p) => volcan[f].cases.includes(p.pos)); for (const p of hits) p.pos = volcan[f].vers;
+        ev.push({ t: 'volcan', flow: f, hits: hits.map((p) => p.id), to: volcan[f].vers }); for (const p of hits) this.coins(p, -CFG.syrup, 'sirop', ev); s.flow = this.pick(volcan.map((_, i) => i).filter((i) => i !== f));
+      }
+      if (volcan) ev.push({ t: 'coulee', flow: s.flow, left: this.lavaIn });
+    }
     finish(ev) {
       const bonus = [];
       for (const title of this.shuffle(Object.keys(TITLES))) {
@@ -341,8 +365,8 @@
       const value = (n, r, coins) => {
         let v = 0; if (n === this.s.crown && coins >= CFG.crownPrice) { v += 40; coins -= CFG.crownPrice; }
         if (r > 0) return v + Math.max(...this.board.cases[n].next.map((m) => value(m, r - 1, coins)));
-        const c = this.board.cases[n], at = c.type === 'tremplin' ? c.vers : n, need = Math.min(1, (coins + 6) / CFG.crownPrice);
-        return v + (worth[this.board.cases[at].type] || 0) - distances(this.board, at)[this.s.crown] * .6 * need;
+        const c = this.board.cases[n], at = c.type === 'tremplin' ? c.vers : n, need = Math.min(1, (coins + 6) / CFG.crownPrice), [then, lost] = this.fate(at);
+        return v + (worth[this.board.cases[at].type] || 0) - lost - distances(this.board, then)[this.s.crown] * .6 * need;
       };
       const v = options.map((n) => value(n, left - 1, p.coins)); return options[v.indexOf(Math.max(...v))];
     }

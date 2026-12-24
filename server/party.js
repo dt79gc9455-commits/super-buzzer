@@ -5,7 +5,7 @@
    Joueur absent ou parti : un robot répond pour lui ; il peut revenir jusqu'à la fin de la partie. */
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { Party, CFG, LEVELS, gains, duelGains } = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
+const { Party, CFG, LEVELS, gains, duelGains } = require('../shared/party'), boards = require('../party/js/boards');
 const MINIS = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'party', 'minis')).filter((f) => f.endsWith('.js')).map((f) => { const m = require('../party/minis/' + f); return [m.id, m]; }));
 const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, react: 1900, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
 const MAX = 4, RACERS = 8, rooms = new Map();
@@ -17,11 +17,11 @@ const int = (v, n, d = 0) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
 const cleanName = (s) => String(s || '').replace(/[\p{C}<>&"'`]/gu, '').trim().slice(0, 12) || 'Joueur';
 const newCode = () => { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c)); return c; };
 const freeRacer = (r, want, self) => { const used = new Set(r.players.filter((p) => p !== self).map((p) => p.racer)); for (let i = 0; i < RACERS; i++) if (!used.has((want + i) % RACERS)) return (want + i) % RACERS; return 0; };
-const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.state, rounds: r.rounds, level: r.level, players: r.players.map((p) => ({ pid: p.pid, name: p.name, racer: p.racer, on: !!p.ws, seat: p.seat })) });
+const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.state, board: r.board, rounds: r.rounds, level: r.level, players: r.players.map((p) => ({ pid: p.pid, name: p.name, racer: p.racer, on: !!p.ws, seat: p.seat })) });
 
 /* ---------- Partie ---------- */
 // Temps qu'un téléphone met au plus à montrer un événement : au-delà, on n'attend plus les retardataires.
-const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 4400, gift: 1700, dice: 5200, item: 1600, use: 4200, stuck: 1700, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 5200, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
+const SHOWN = { order: 2800, crown: 3800, round: 1100, final: 4400, gift: 1700, dice: 5200, item: 1600, use: 4200, stuck: 1700, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 5200, train: 7600, volcan: 6800, coulee: 2800, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
 const seated = (r, id) => r.players.find((p) => p.seat === id), present = (r) => r.players.filter((p) => p.ws && p.seat);
 function send(r, ev, mini) {
   if (r.ok) for (const p of present(r)) if (!r.ok.has(p.pid)) p.slow++; // deux retards de suite : on ne l'attend plus, jusqu'à son prochain « ok »
@@ -97,7 +97,7 @@ function start(r) {
   for (const p of r.players.slice()) if (!p.ws) remove(p);
   const seats = here.map((p, i) => { p.seat = p.last = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
   while (seats.length < MAX) seats.push({ id: 'j' + seats.length, name: '', racer: rest.splice(crypto.randomInt(rest.length), 1)[0], bot: r.level });
-  r.g = new Party({ board, players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
+  r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
   publish(r); for (const p of here) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
 }
 
@@ -118,7 +118,7 @@ function onMessage(p, m) {
   if (m.t === 'ping') return out(p, { t: 'pong', c: m.c, s: Date.now() });
   if (m.t === 'create') {
     if (rooms.size >= 500) return out(p, { t: 'err', m: 'Trop de salons ouverts, réessaie dans un moment.' });
-    const n = { code: newCode(), players: [], seq: 0, host: 0, rounds: CFG.rounds.includes(m.rounds) ? m.rounds : CFG.rounds[0], level: LEVELS.includes(m.level) ? m.level : 'sport', state: 'lobby', g: null, timer: null };
+    const n = { code: newCode(), players: [], seq: 0, host: 0, board: boards.get(m.board) ? m.board : boards.BOARDS[0].id, rounds: CFG.rounds.includes(m.rounds) ? m.rounds : CFG.rounds[0], level: LEVELS.includes(m.level) ? m.level : 'sport', state: 'lobby', g: null, timer: null };
     rooms.set(n.code, n); return enter(p, n, m);
   }
   if (m.t === 'join') {
@@ -147,7 +147,7 @@ function onMessage(p, m) {
   if (r.state !== 'lobby') return;
   if (m.t === 'set') {
     if (m.racer !== undefined) { const w = int(m.racer, RACERS, p.racer); if (!r.players.some((q) => q !== p && q.racer === w)) p.racer = w; }
-    if (p.pid === r.host) { if (CFG.rounds.includes(m.rounds)) r.rounds = m.rounds; if (LEVELS.includes(m.level)) r.level = m.level; } return publish(r);
+    if (p.pid === r.host) { if (boards.get(m.board)) r.board = m.board; if (CFG.rounds.includes(m.rounds)) r.rounds = m.rounds; if (LEVELS.includes(m.level)) r.level = m.level; } return publish(r);
   }
   if (m.t === 'start' && p.pid === r.host) start(r);
 }
@@ -162,4 +162,4 @@ setInterval(() => { for (const ws of conns) if (ws.player) ws.player.budget = T.
 setInterval(() => { for (const ws of conns) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 10000).unref();
 const upgrade = (req, socket, head) => wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
 
-module.exports = { http, upgrade, rooms, T };
+module.exports = { http, upgrade, rooms, T, SHOWN };

@@ -23,9 +23,29 @@ for (const b of BOARDS) { // Vrais plateaux
 }
 { // La page sait montrer tout ce que le moteur raconte
   const fs = require('fs'), path = require('path'), main = fs.readFileSync(path.join(__dirname, '../party/js/main.js'), 'utf8'), shown = main.slice(main.indexOf('const SHOW'), main.indexOf('async function play')), seen = new Set(), add = (l) => l.forEach((e) => seen.add(e.t));
-  for (let seed = 1; seed <= 40; seed++) { const g = new E.Party({ board: BOARDS[0], rounds: 12, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
+  for (let seed = 1; seed <= 60; seed++) { const g = new E.Party({ board: BOARDS[seed % BOARDS.length], rounds: 12, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
   const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
+  const { SHOWN } = require('../server/party'); for (const t of ['train', 'volcan', 'coulee']) { assert(seen.has(t)); assert(SHOWN[t] > 0, `durée de « ${t} » inconnue du serveur`); }
   assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
+}
+{ // Le train de Nuit Foraine
+  const b = BOARDS.find((x) => x.train), g = partie({ board: b }), L = b.train; assert.equal(g.s.train, 0); assert.equal(g.nextStop, L[1]);
+  Object.assign(g.s.players[0], { pos: L[1], coins: 10 }); Object.assign(g.s.players[1], { pos: L[1] }); g.s.players[2].pos = L[0]; g.s.players[3].pos = L[2]; assert.deepEqual(g.fate(L[1]), [L[2], 0]); assert.deepEqual(g.fate(L[0]), [L[0], 0]);
+  const ev = []; g.wonder(ev); assert.deepEqual(ev, [{ t: 'train', at: 1, to: 2, riders: ['a', 'b'] }]); assert.deepEqual(g.s.players.map((p) => p.pos), [L[2], L[2], L[0], L[2]]); assert.equal(g.s.players[0].coins, 10); assert.equal(g.nextStop, L[3]);
+  g.s.players.forEach((p) => { p.pos = 0; }); const v = []; g.wonder(v); assert.deepEqual(v[0], { t: 'train', at: 3, to: 3, riders: [] }); ok('train : une gare par tour, arrêt suivant annoncé, il emmène tous ceux qui l\'attendent à la gare d\'après');
+}
+{ // Le sirop de Volcan Grenadine
+  const b = BOARDS.find((x) => x.volcan), g = partie({ board: b }), left = [], P = g.s.players; assert.equal(g.lavaIn, 3); let said = g.s.flow, seen = 0;
+  for (let n = 2; n <= 12; n++) { g.s.round = n; const f = b.volcan[said]; P.forEach((p, i) => { p.pos = i < 2 ? f.cases[i] : 0; p.coins = i ? 10 : 2; }); const ev = []; if (n === 4) { g.s.round = 3; assert.deepEqual(g.fate(f.cases[0]), [f.vers, 3]); g.s.round = 4; } g.wonder(ev); left.push(g.lavaIn);
+    const e = ev.find((x) => x.t === 'volcan'); assert.equal(!!e, n % 4 === 0); if (e) { seen++; assert.equal(e.flow, said); assert.deepEqual(e.hits, ['a', 'b']); assert.deepEqual(P.map((p) => p.pos), [f.vers, f.vers, 0, 0]); assert.deepEqual(P.map((p) => p.coins), [0, 7, 10, 10]); assert.notEqual(g.s.flow, said); } else assert.equal(g.s.flow, said);
+    assert.equal(ev.at(-1).t, 'coulee'); assert.equal(ev.at(-1).flow, g.s.flow); said = g.s.flow; }
+  assert.equal(seen, 3); assert.deepEqual(left, [2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 4]);
+  for (const f of b.volcan) for (const c of f.cases) assert(b.cases[f.vers].y < b.cases[c].y, `le sirop doit descendre de ${c} à ${f.vers}`); ok('volcan : débordement tous les 4 tours, cases annoncées à l\'avance, on glisse plus bas et on perd 3 pièces au plus');
+}
+for (const b of BOARDS) { // Parties entières sur chaque plateau, avec sauvegarde
+  const finir = (sauve) => { let g = partie({ board: b, rounds: 12 }), i = 0; while (!g.over) { const w = g.s.wait; if (w.t === 'mini') g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, k) => [id, (i * 7 + k * 3) % 5])) } : { winner: i % 2 }); else g.act(w.id, g.auto()); if (++i % 5 === 0 && sauve) g = new E.Party({ board: b, state: copie(g.s) }); } return JSON.stringify(g.s); };
+  assert.equal(finir(false), finir(true)); const r = serie({ n: 1000, rounds: 12, on: b, levels: Array(4).fill('sport'), watch(g) { for (const p of g.s.players) assert(p.coins >= 0 && p.pos >= 0 && p.pos < b.cases.length); assert(b.couronnes.includes(g.s.crown)); } });
+  assert(r.seats.every((x) => x > .19 && x < .31), `${b.name} : ${r.seats}`); ok(`${b.name} : 1 000 parties entières, reprise après sauvegarde identique, jouer en premier n'avantage pas`);
 }
 { // Mini-jeux : fichiers, pages, puis chaque règle commune
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../party/minis'), page = (f) => fs.readFileSync(path.join(__dirname, '../party', f), 'utf8');

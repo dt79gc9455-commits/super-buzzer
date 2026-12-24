@@ -18,6 +18,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.
   let r = C[0].last('room'); assert.equal(r.players.length, 4); assert.equal(new Set(r.players.map((p) => p.racer)).size, 4); assert.equal(r.rounds, 8); assert.equal(r.level, 'sport'); assert(!/[<>]/.test(r.players[0].name)); assert.match(C[4].last('err').m, /complet/);
   C[4].send({ t: 'join', code: 'QQQQ' }); await until(() => C[4].count('err') === 2); assert.match(C[4].last('err').m, /Aucun salon/); ok('salon à 4, pilotes tous différents, 5e joueur refusé, code inconnu refusé');
   C[1].send({ t: 'set', rounds: 15, level: 'zinzin', racer: r.players[0].racer }); C[1].send({ t: 'start' }); await wait(60); r = C[0].last('room'); assert.deepEqual([r.rounds, r.level, r.state], [8, 'sport', 'lobby']); assert.equal(new Set(r.players.map((p) => p.racer)).size, 4);
+  assert.equal(r.board, 'ile-mangue'); C[1].send({ t: 'set', board: 'nuit-foraine' }); C[0].send({ t: 'set', board: 'volcan-grenadine' }); await until(() => C[1].last('room').board === 'volcan-grenadine'); C[0].send({ t: 'set', board: '../x' }); await wait(60); assert.equal(C[1].last('room').board, 'volcan-grenadine');
   C[0].send({ t: 'set', rounds: 12, level: 'zinzin' }); await until(() => C[1].last('room').rounds === 12); C[0].send({ t: 'set', rounds: 8 }); ok('seul l\'hôte règle et lance la partie, et on ne prend pas le pilote d\'un autre');
 
   // Partie complète à 4 : tout le monde reçoit la même chose, et l'état suit les événements
