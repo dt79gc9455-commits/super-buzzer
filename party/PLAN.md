@@ -352,7 +352,7 @@ Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule ga
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
 - [x] 9. Objets et surprises (C23, C24)
-- [ ] 10. Dessins (G1 à G5, C25)
+- [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
 - [ ] 12. Musiques et voix (M1 à M8, C29, C30)
 - [ ] 13. Remise des Couronnes et récompenses (C31, C32)

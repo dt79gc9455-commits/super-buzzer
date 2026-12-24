@@ -11,7 +11,10 @@ const CASES = {
   duel: { c: '#7b4fd6', name: 'Duel', txt: 'défier un joueur' },
   tremplin: { c: '#ff8a1f', name: 'Tremplin', txt: 'saute plus loin' },
 };
+// Dessins des cases : une image de 3 × 2, prête avant le menu. Sans elle, on garde les symboles simples dessinés ici.
+const CASE_ART = new Image(), CASE_CELL = ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin']; CASE_ART.ready = new Promise((ok) => { CASE_ART.onload = CASE_ART.onerror = ok; }); CASE_ART.src = new URL('../img/cases.webp', document.currentScript.src).href;
 function drawCase(c, S, type) { // dessin vu de dessus, dans un carré de côté S
+  const cell = CASE_CELL.indexOf(type); if (cell >= 0 && CASE_ART.naturalWidth) return c.drawImage(CASE_ART, cell % 3 * 256, Math.floor(cell / 3) * 256, 256, 256, 0, 0, S, S);
   const u = S / 100, P = (pts, close = true) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x * u, y * u) : c.moveTo(x * u, y * u))); if (close) c.closePath(); }, disc = (x, y, r) => { c.beginPath(); c.arc(x * u, y * u, r * u, 0, 7); };
   const ink = '#2a1a2e'; c.fillStyle = CASES[type].c; c.fillRect(0, 0, S, S); c.lineJoin = c.lineCap = 'round'; c.fillStyle = c.strokeStyle = '#fff'; c.lineWidth = 9 * u;
   if (type === 'bleue') { P([[50, 24], [50, 76]], false); c.lineWidth = 17 * u; c.stroke(); P([[24, 50], [76, 50]], false); c.stroke(); }
@@ -23,10 +26,26 @@ function drawCase(c, S, type) { // dessin vu de dessus, dans un carré de côté
   if (type === 'depart') { c.fillStyle = ink; c.fillRect(29 * u, 22 * u, 6 * u, 58 * u); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#fff' : ink; c.fillRect((35 + i * 10) * u, (24 + j * 10) * u, 10 * u, 10 * u); } c.strokeStyle = ink; c.lineWidth = 2 * u; c.strokeRect(35 * u, 24 * u, 40 * u, 30 * u); }
 }
 
-const CROWN = () => bake([ // ronde et joyeuse, en attendant le dessin (étape 10)
-  [G.cyl(.62, .56, .34, 28), '#ffc21f', [0, 0, 0]], [G.tor(.6, .09, 28), '#ffe27a', [0, -.15, 0], [Math.PI / 2, 0, 0]], [G.tor(.63, .07, 28), '#ffe27a', [0, .17, 0], [Math.PI / 2, 0, 0]], [G.sph(.5, 18, 10), '#d01f4a', [0, .16, 0], [0, 0, 0], [1, .55, 1]],
-  ...[0, 1, 2, 3, 4].flatMap((i) => { const a = i / 5 * 6.2832 + .314, x = Math.sin(a), z = Math.cos(a); return [[G.cone(.2, .62, 10), '#ffc21f', [x * .6, .42, z * .6], [z * .22, 0, -x * .22]], [G.sph(.13, 10, 8), '#fff3b0', [x * .68, .78, z * .68]], [G.sph(.11, 10, 8), ['#e8262c', '#2f7df0', '#2fa84a'][i % 3], [Math.sin(a + .63) * .62, 0, Math.cos(a + .63) * .62]]]; }),
-]);
+/* Objets d'après les dessins : Couronne, pièce à la mangue et boutique */
+const CROWN = () => {
+  const N = 90, top = (a) => { const t = Math.abs(((a / 6.2832 * 5) % 1 + 1) % 1 - .5) * 2; return .06 + .62 * t ** 1.6; }, wall = (r, dr, flip) => { // paroi évasée, découpée en cinq pointes
+    const pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, h = top(a); for (const y of [-.2, h * .5, h]) { const R = r + (y + .2) * dr; pos.push(Math.sin(a) * R, y, Math.cos(a) * R); } }
+    for (let i = 0; i < N; i++) for (const k of [0, 1]) { const p = i * 3 + k, q = p + 3; idx.push(...(flip ? [p, p + 1, q, q, p + 1, q + 1] : [p, q, p + 1, q, q + 1, p + 1])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }, gold = '#ffc62a', light = '#ffdc62', at = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+  return bake([[wall(.6, .2), gold], [wall(.55, .2, true), '#e09a10'], [G.cyl(.6, .57, .2, 36), gold, [0, -.28, 0]], [G.sph(.54, 20, 8), '#c4123c', [0, -.2, 0], [0, 0, 0], [1, .28, 1]],
+    [G.tor(.59, .075, 40), light, [0, -.38, 0], [Math.PI / 2, 0, 0]], [G.tor(.62, .05, 40), light, [0, -.14, 0], [Math.PI / 2, 0, 0]], ...[...Array(10)].map((_, i) => [G.sph(.045, 8, 6), light, at(i / 10 * 6.2832 + .314, .61, -.26)]),
+    ...[0, 1, 2, 3, 4].flatMap((i) => { const a = i / 5 * 6.2832; return [[G.sph(.125, 14, 10), light, at(a, .77, .76)], [G.cyl(.14, .15, .05, 20), light, at(a, .69, .12), [Math.PI / 2, 0, -a], [.9, 1, 1.15]], [G.sph(.115, 7, 6), ['#e3143c', '#1e8f3e', '#1f6fe0', '#e3143c', '#1f6fe0'][i], at(a, .71, .12), [0, a, 0], [.86, 1.15, .55]]]; })]);
+};
+const MANGO_COIN = (r = .26) => bake([[G.cyl(r, r, .07, 24), '#ffc21f', [0, 0, 0]], ...[-1, 1].flatMap((d) => [[G.tor(r * .86, r * .12, 24), '#ffdc62', [0, d * .035, 0], [Math.PI / 2, 0, 0]], [G.sph(r * .42, 12, 8), '#f79a12', [0, d * .036, r * .06], [0, .6, 0], [1.15, .22, .86]], [G.sph(r * .2, 8, 6), '#3fa845', [r * .2, d * .038, -r * .42], [0, .5, 0], [1.2, .25, .55]]])]);
+const SHOP = () => { // auvent rayé à festons, comptoir en planches, caisse de mangues
+  const wood = '#a8683a', dark = '#8a4f28', pale = '#c98a50', stripe = (i) => (i % 2 ? '#ffcf3a' : '#e03038'), W = 4.2, n = 7, w = W / n;
+  return bake([[G.box(3.7, .2, 1.7), dark, [0, .1, 0]], ...[...Array(9)].map((_, i) => [G.round(.41, 1.2, .16, .04), i % 2 ? wood : '#b57445', [-1.64 + i * .41, .68, .74]]), [G.box(.16, 1.2, 1.5), wood, [-1.78, .68, 0]], [G.box(.16, 1.2, 1.5), wood, [1.78, .68, 0]], [G.round(4.1, .22, 2, .07), pale, [0, 1.38, 0]],
+    ...[-1.75, 1.75].flatMap((x) => [[G.box(.24, 2.1, .24), dark, [x, 2.4, .72]], [G.box(.24, 2.4, .24), dark, [x, 2.55, -.72]]]), [G.round(4.4, .3, .5, .08), pale, [0, 4.16, -.35]],
+    ...[...Array(n)].flatMap((_, i) => { const x = -W / 2 + w * (i + .5); return [[G.box(w, .1, 1.75), stripe(i), [x, 3.72, .5], [.5, 0, 0]], [G.box(w, .1, .95), stripe(i), [x, 3.86, -.88], [-.55, 0, 0]], [G.box(w, .34, .1), stripe(i), [x, 3.16, 1.3]], [G.cyl(w / 2, w / 2, .1, 16), stripe(i), [x, 3, 1.3], [Math.PI / 2, 0, 0]]]; }),
+    [G.round(1.15, .75, .8, .05), pale, [-1.05, .4, 1.35]], [G.box(1, .1, .66), dark, [-1.05, .76, 1.35]], ...[[-1.35, 1.2], [-1, 1.45], [-.72, 1.2], [-1.05, 1.15]].map(([x, z], i) => [G.sph(.23, 10, 8), i % 2 ? '#ffb01f' : '#ff8a2a', [x, .88 + i % 2 * .08, z], [0, i, 0], [1.2, .9, .9]]),
+    ...[['#e8262c', .2], ['#2f7df0', .85], ['#2fa84a', 1.45]].map(([c, x], i) => [G.sph(.24, 10, 8), c, [x, 1.72, .15 - i % 2 * .25]])]);
+};
 
 function buildBoard(board) {
   const def = board.def, group = new THREE.Group(), anim = [], N = board.cases.length, { smoothstep, lerp } = THREE.MathUtils;
@@ -89,14 +108,15 @@ function buildBoard(board) {
   many(bake([[G.cyl(R, R + .1, .34, 36), '#fff', [0, -.02, 0]], [G.tor(R - .07, .075, 36), '#fff', [0, .15, 0], [Math.PI / 2, 0, 0]]]), PAINT(), spots);
   for (const type in CASES) {
     const list = spots.filter((_, i) => board.cases[i].type === type); if (!list.length) continue; const g = new THREE.CircleGeometry(R - .1, 36); g.rotateX(-Math.PI / 2);
-    many(g, new THREE.MeshStandardMaterial({ roughness: .5, map: canvasTex(256, 256, (c, S) => drawCase(c, S, type)) }), list.map(([x, y, z]) => [x, y + top, z]), false);
+    const art = canvasTex(256, 256, (c, S) => drawCase(c, S, type)); CASE_ART.ready.then(() => { drawCase(art.image.getContext('2d'), 256, type); art.needsUpdate = true; });
+    many(g, new THREE.MeshStandardMaterial({ roughness: .5, map: art }), list.map(([x, y, z]) => [x, y + top, z]), false);
   }
   board.couronnes.forEach((n) => { const c = board.cases[n], m = shade(new THREE.Mesh(G.tor(R + .2, .1, 40), new THREE.MeshStandardMaterial({ color: '#ffc21f', roughness: .35, metalness: .2 })), false); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y + .02, c.z); }); // anneau doré : places possibles de la Couronne
 
   /* Décor posé au sol, plus un comptoir près de chaque boutique */
   const props = {}; for (const [k, x, z, s, r] of def.decor) (props[k] = props[k] || []).push([x, ground(x, z) - .05, z, r, s]);
   props.stall = def.comptoirs.map(([x, z, r]) => [x, ground(x, z), z, r, .62]);
-  for (const k in props) many(SCENERY[k](), MATTE(), props[k]);
+  for (const k in props) many(k === 'stall' ? SHOP() : SCENERY[k](), MATTE(), props[k]);
 
   /* Couronne */
   const crown = new THREE.Group(), cm = new THREE.Mesh(CROWN(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .25, emissive: '#5a3a00', emissiveIntensity: .5 })); cm.castShadow = true;

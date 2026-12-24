@@ -77,7 +77,7 @@ const Scene = (() => {
   const flat = new THREE.RingGeometry(.86, 1, 40); flat.rotateX(-Math.PI / 2);
   const here = () => (S.stage ? S.stage.scene : scene); // plateau ou mini-jeu en cours
   function ring(pos, color) { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })); m.position.copy(pos); m.position.y += .1; here().add(m); tween(650, (k) => { m.scale.setScalar(1 + k * 2.2); m.material.opacity = 1 - k; }).then(() => { m.removeFromParent(); m.material.dispose(); }); }
-  const coinGeo = G.cyl(.2, .2, .07, 16), bitGeo = G.box(.16, .16, .04), gold = new THREE.MeshStandardMaterial({ color: '#ffc21f', roughness: .35, metalness: .25, emissive: '#6a4300' });
+  const coinGeo = MANGO_COIN(), bitGeo = G.box(.16, .16, .04), gold = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .25, emissive: '#4a2e00' });
   function burst(pos, n, { coins = true, colors = ['#e8262c', '#ffd23f', '#2f7df0', '#2fa84a', '#ff5fa0'], up = 1, ms = 950 } = {}) {
     if (calm) return; const mats = coins ? [gold] : colors.map((c) => new THREE.MeshBasicMaterial({ color: c })), list = [...Array(n)].map((_, i) => { const m = new THREE.Mesh(coins ? coinGeo : bitGeo, mats[i % mats.length]), a = i / n * 6.2832 + Math.random(); m.v = [Math.cos(a) * (1 + Math.random()), up * (3.4 + Math.random() * 2.4), Math.sin(a) * (1 + Math.random())]; here().add(m); return m; });
     tween(ms, (k) => { const t = k * ms / 1000; for (const m of list) { m.position.set(pos.x + m.v[0] * t * 1.5, pos.y + 1.6 + m.v[1] * t - 5.5 * t * t, pos.z + m.v[2] * t * 1.5); m.rotation.set(t * 9 + m.v[0], t * 7, 0); m.scale.setScalar(Math.min(1, (1 - k) * 4)); } }).then(() => { for (const m of list) m.removeFromParent(); if (!coins) mats.forEach((m) => m.dispose()); });
@@ -85,10 +85,10 @@ const Scene = (() => {
 
   /* ---------- Dé de 1 à 10 : les chiffres défilent, puis le bon s'affiche ---------- */
   const die = new THREE.Group(), faces = []; let spinning = false, face; {
-    const ink = '#d01f28', tex = (n) => canvasTex(128, 128, (c, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = ink; c.font = '400 92px "Titan One", Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 6); });
+    const ink = '#d01f28', tex = (n) => canvasTex(128, 128, (c, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = ink; c.font = '400 108px "Titan One", Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 6); });
     die.redraw = () => { faces.forEach((t) => t.dispose()); faces.length = 0; for (let n = 1; n <= 10; n++) faces.push(tex(n)); if (face) face.map = faces[0]; };
-    die.redraw(); face = new THREE.MeshStandardMaterial({ map: faces[0], roughness: .4 }); const body = new THREE.Mesh(G.round(1.3, 1.3, 1.3, .2), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .4 })); body.castShadow = true; die.add(body);
-    for (const [x, y, z, a, b] of [[0, 0, 1, 0, 0], [0, 0, -1, 0, Math.PI], [1, 0, 0, 0, Math.PI / 2], [-1, 0, 0, 0, -Math.PI / 2], [0, 1, 0, -Math.PI / 2, 0], [0, -1, 0, Math.PI / 2, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), face); m.position.set(x * .656, y * .656, z * .656); m.rotation.set(a, b, 0); die.add(m); }
+    die.redraw(); face = new THREE.MeshStandardMaterial({ map: faces[0], roughness: .4 }); const body = new THREE.Mesh(G.round(1.3, 1.3, 1.3, .3), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .4 })); body.castShadow = true; die.add(body);
+    for (const [x, y, z, a, b] of [[0, 0, 1, 0, 0], [0, 0, -1, 0, Math.PI], [1, 0, 0, 0, Math.PI / 2], [-1, 0, 0, 0, -Math.PI / 2], [0, 1, 0, -Math.PI / 2, 0], [0, -1, 0, Math.PI / 2, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7), face); m.position.set(x * .656, y * .656, z * .656); m.rotation.set(a, b, 0); die.add(m); }
     die.visible = false; scene.add(die);
   }
   const overHead = (p, h = 3.5) => { die.position.copy(p.root.position); die.position.y += h; };

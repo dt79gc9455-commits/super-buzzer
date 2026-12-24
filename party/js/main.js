@@ -4,7 +4,7 @@
 {
 const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, board = ZPBoards.BOARDS[0], S = Scene, params = new URLSearchParams(location.search);
 const LEVEL_NAMES = ['Tranquille', 'Sport', 'Zinzin'], TITLE_NAMES = { minijeux: 'Roi des mini-jeux', marcheur: 'Grand marcheur', depensier: 'Dépensier', malchanceux: 'Malchanceux' };
-const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#c98500" stroke-width="2"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16.5 1.6 6l4.9 4L10 3l3.500 7 4.900-4-.9 10.500z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></svg>';
+const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><path d="M6.300 12.200c-.7-3 1.700-5.700 4.600-5.500 2.500.2 3.400 2.600 2 4.700-1.500 2.200-5.900 3.700-6.600.8z" fill="#f28a00"/><path d="M10.800 6.600c.6-1.500 2-1.900 3.200-1.500-.5 1.200-1.800 1.900-3.200 1.500z" fill="#2fa84a"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 1.900 6.500l4.700 3.700L10 3.500l3.400 6.700 4.700-3.700L17 17z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><circle cx="10" cy="13" r="1.900" fill="#e3143c"/><circle cx="5.600" cy="13.400" r="1.200" fill="#1f6fe0"/><circle cx="14.400" cy="13.400" r="1.200" fill="#1e8f3e"/></svg>';
 // Objets : ce qu'ils font, en peu de mots
 const TOOLS = { miel: 'Posé sur ta case, il arrête le prochain qui passe', bulle: 'Te protège du prochain objet', piment: `+${CFG.chili} cases au dé`, balle: 'Échange ta place avec un joueur au hasard', orage: `Les autres avancent de ${CFG.storm} cases au plus`, abeille: `Vole ${CFG.sting} pièces à un joueur`, trio: `Lance ${CFG.trio} dés !` };
 let icons = {}, faces = [], g = null, me = null, shown = {}, fast = false, free = false, online = null; // online : { away, quit } pendant une partie en ligne
@@ -30,13 +30,15 @@ const pic = (type) => { const c = document.createElement('canvas'); c.width = c.
 let pics = null;
 const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur l'île.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li></ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
 $('help').onclick = () => help();
+const home = (v) => { $('home').hidden = !v; $('setup').hidden = v; $('menu').classList.toggle('poster', v); }; // accueil avec l'affiche, puis réglages de la partie
 function menu() {
-  S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
+  S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; home(true); S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
   radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
-  const d = stored(); $('resume').hidden = !d; $('play').classList.toggle('alt', !!d); $('play').textContent = d ? 'Nouvelle' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
+  const d = stored(); $('resume').hidden = !d; $('go').classList.toggle('alt', !!d); $('go').textContent = d ? 'Nouvelle' : 'Jouer'; if (d) $('resume').textContent = `Reprendre (tour ${d.s.round}/${d.s.rounds})`;
 }
 $('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); };
-$('play').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) start(); };
+$('go').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) { home(false); $('play').focus({ preventScroll: true }); } };
+$('play').onclick = () => start(); $('back').onclick = () => home(true);
 $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
   const id = await card(`<h3>Choisis un mini-jeu</h3><div class="pick">${Minis.list.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div><div class="row"><button data-v="">Retour</button></div>`); if (!id) return;
   const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; playing = ZPMinis[id]; S.speed = TEST; let skipRules = false, again;
@@ -218,7 +220,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !on
 $('pause').onclick = pause;
 
 S.load(board); S.world.setCrown(board.couronnes[0]);
-Promise.all([Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); icons = S.icons(Object.keys(CFG.items)); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
+Promise.all([Promise.race([CASE_ART.ready, new Promise((r) => setTimeout(r, 5000))]), Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); icons = S.icons(Object.keys(CFG.items)); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
 // Ferme la question posée au joueur quand le serveur a répondu pour lui.
 const unask = () => { const b = !$('roll').hidden ? $('roll') : $('arrows').firstChild || (!$('card').hidden && ($('card-in').querySelector('.big') || $('card-in').querySelector('button'))); if (b) b.click(); };
 window.ZP = { get g() { return g; }, set g(v) { g = v; }, get shown() { return shown; }, get me() { return me; }, set me(v) { me = v; }, set playing(v) { playing = v; }, get online() { return online; }, set online(v) { online = v; }, get faces() { return faces; }, S, sel, board, card, esc, say, hush, hud, menu, stage, intro, human, unask, play, ending, pace, pause, setMap, COIN, LEVEL_NAMES }; // pour salon.js et les essais

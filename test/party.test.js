@@ -290,6 +290,6 @@ for (const rounds of E.CFG.rounds) {
 (async () => { // Adresses du serveur
   const http = require('http'), kart = require('../server/kart'), party = require('../server/party'), s = http.createServer((q, a) => { const u = q.url.split('?')[0]; if (!kart.http(q, a, u) && !party.http(q, a, u)) { a.writeHead(418); a.end(); } }); await new Promise((r) => s.listen(0, r));
   const get = (p) => new Promise((r) => http.get({ port: s.address().port, path: p }, (x) => { x.resume(); r(x.statusCode); }));
-  assert.deepEqual(await Promise.all(['/party', '/party/', '/party/js/boards.js', '/party/..%2fserver%2fdb.js', '/party/PLAN.md', '/partyx', '/kart', '/kart/', '/kart/js/models.js', '/kart/img/ciel1.jpg', '/kart/..%2fpackage.json', '/kart/%'].map(get)), [302, 200, 200, 404, 404, 418, 302, 200, 200, 200, 404, 404]);
+  assert.deepEqual(await Promise.all(['/party', '/party/', '/party/js/boards.js', '/party/..%2fserver%2fdb.js', '/party/PLAN.md', '/party/party.webmanifest', '/party/img/affiche.webp', '/party/img/apercu.jpg', '/party/img/icone-180.png', '/partyx', '/kart', '/kart/', '/kart/js/models.js', '/kart/img/ciel1.jpg', '/kart/..%2fpackage.json', '/kart/%'].map(get)), [302, 200, 200, 404, 404, 200, 200, 200, 200, 418, 302, 200, 200, 200, 404, 404]);
   ok('serveur : /party/ et /kart/ répondent, rien d\'autre n\'est visible'); console.log('Zinzin Party : tous les tests passent'); process.exit(0);
 })().catch((e) => { console.error('✘', e.message); process.exit(1); });
