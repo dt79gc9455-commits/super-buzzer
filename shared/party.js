@@ -53,6 +53,12 @@
     { id: 'piment', name: 'Piment Brûlant', kind: 'solo' },
     { id: 'paniers', name: 'Tous aux Paniers', kind: 'team' },
     { id: 'boule', name: 'Gare à la Boule', kind: 'giant' },
+    { id: 'puree', name: 'Bataille de Purée', kind: 'solo', duel: true },
+    { id: 'toque', name: 'Rends-moi Ma Toque', kind: 'solo' },
+    { id: 'rubans', name: 'Rubans Fous', kind: 'solo', duel: true },
+    { id: 'pasteques', name: 'Gare aux Pastèques', kind: 'solo' },
+    { id: 'pont', name: 'Le Pont Caché', kind: 'solo' },
+    { id: 'taupes', name: 'Toc la Taupe', kind: 'solo', duel: true },
   ];
 
   /* ---------- Plateau : { id, start, cases: [{ type, next: [n…], vers? }], couronnes: [n…] } ---------- */

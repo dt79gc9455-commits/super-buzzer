@@ -378,6 +378,21 @@ Suno est payant : tout est composé pour le jeu et fabriqué par calcul sur le t
 - Deux réglages séparés, Musique et Bruitages (Coupé, Doux, Fort), à l'accueil et dans la pause.
 - Le son démarre au premier toucher, comme l'iPhone l'exige, et se tait quand on change d'application. Pas encore essayé sur un vrai iPhone.
 
+## 15. Six mini-jeux de bagarre
+
+Idées de genre prises dans les jeux de fête entre amis ; règles, noms, décors et images sont à nous.
+
+| Fichier | Jeu | Règle |
+|---|---|---|
+| `puree` | Bataille de Purée (aussi en duel) | lancer sur les autres, 1 point par touché, marmites pour se cacher, 45 s |
+| `toque` | Rends-moi Ma Toque | porter la toque le plus longtemps, foncer pour la voler, 45 s |
+| `rubans` | Rubans Fous (aussi en duel) | on avance sans arrêt en laissant un ruban ; le toucher, ou le bord, élimine ; un saut toutes les 4 s |
+| `pasteques` | Gare aux Pastèques | quitter les bandes rouges, 3 cœurs, 42 s |
+| `pont` | Le Pont Caché | retenir le chemin vert puis traverser, 3 manches, 3, 2 et 1 points |
+| `taupes` | Toc la Taupe (aussi en duel) | toucher en premier ; dorée 3 points, hérisson -2, 35 s |
+
+Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 % des fois. Rubans Fous dure environ 28 s. Avec un Tranquille, deux Sport et un Zinzin, le Zinzin gagne le plus souvent, surtout aux taupes. Pas encore joués sur de vrais téléphones.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
@@ -389,6 +404,7 @@ Suno est payant : tout est composé pour le jeu et fabriqué par calcul sur le t
 - [x] 7. Jeu en ligne (C12 à C14)
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
+- [x] 8 ter. Six mini-jeux de bagarre, 28 en tout
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
