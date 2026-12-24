@@ -316,6 +316,25 @@ Durées retenues ensuite, sur l'Île Mangue : 3,5 / 6,2 / 8,3 Couronnes achetée
 
 Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier (étape 9).
 
+## 12. Dix mini-jeux de plus
+
+`party/js/commun.js` porte ce qu'ils partagent : `Rounds` (regarder puis choisir 1 réponse sur 4), `Walk` (courir, foncer, se bousculer) et de quoi monter un décor.
+
+| Fichier | Jeu | Qui | Règle |
+|---|---|---|---|
+| `coussins` | Coussins Musicaux | chacun pour soi | la musique s'arrête, un coussin de moins que de joueurs |
+| `coffres` | Chacun Son Coffre | chacun pour soi | choix secret ; seul sur un coffre : ses points, à plusieurs : rien |
+| `cocos` | Passe-Passe Coco | chacun pour soi, duel | suivre la mangue sous 4 noix qui échangent leurs places |
+| `crabes` | Combien de Crabes ? | chacun pour soi, duel | compter les rouges, pas les bleus |
+| `dodo` | Chut, Il Dort ! | chacun pour soi | ramener des mangues, ne plus bouger quand le paresseux ouvre les yeux |
+| `gonfle` | Gonfle, Pas Trop ! | chacun pour soi, duel | 1 point par coup de pompe, zéro si le ballon éclate |
+| `grimpette` | La Grimpette | chacun pour soi, duel | grimper 60 m, changer de côté quand une noix tombe |
+| `piment` | Piment Brûlant | chacun pour soi | passer le piment en touchant quelqu'un, 5 explosions |
+| `paniers` | Tous aux Paniers | 2 contre 2 | 3 fruits au plus dans les bras, foncer pour voler |
+| `boule` | Gare à la Boule | 1 contre 3 | la boule pousse les trois hors de la banquise en 40 s |
+
+Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule gagne 49 / 48 / 49 % des parties, l'équipe de gauche des Paniers 53 / 53 / 51 %. Pas encore joués sur de vrais téléphones.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
@@ -326,6 +345,7 @@ Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier 
 - [ ] 6. Tester avec des amis (C11)
 - [x] 7. Jeu en ligne (C12 à C14)
 - [x] 8. Huit autres mini-jeux (C15 à C22)
+- [x] 8 bis. Dix mini-jeux de plus, 22 en tout
 - [ ] 9. Objets et surprises (C23, C24)
 - [ ] 10. Dessins (G1 à G5, C25)
 - [ ] 11. Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

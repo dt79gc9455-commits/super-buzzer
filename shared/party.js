@@ -37,6 +37,16 @@
     { id: 'corde', name: 'Tir à la Corde', kind: 'team' },
     { id: 'geant', name: 'Le Géant et les Trois', kind: 'giant' },
     { id: 'lampe', name: 'La Lampe et les Ombres', kind: 'giant' },
+    { id: 'coussins', name: 'Coussins Musicaux', kind: 'solo' },
+    { id: 'coffres', name: 'Chacun Son Coffre', kind: 'solo' },
+    { id: 'cocos', name: 'Passe-Passe Coco', kind: 'solo', duel: true },
+    { id: 'crabes', name: 'Combien de Crabes ?', kind: 'solo', duel: true },
+    { id: 'dodo', name: 'Chut, Il Dort !', kind: 'solo' },
+    { id: 'gonfle', name: 'Gonfle, Pas Trop !', kind: 'solo', duel: true },
+    { id: 'grimpette', name: 'La Grimpette', kind: 'solo', duel: true },
+    { id: 'piment', name: 'Piment Brûlant', kind: 'solo' },
+    { id: 'paniers', name: 'Tous aux Paniers', kind: 'team' },
+    { id: 'boule', name: 'Gare à la Boule', kind: 'giant' },
   ];
 
   /* ---------- Plateau : { id, start, cases: [{ type, next: [n…], vers? }], couronnes: [n…] } ---------- */
