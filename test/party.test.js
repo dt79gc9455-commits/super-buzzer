@@ -61,7 +61,7 @@ for (const b of BOARDS) { // Vrais plateaux
   const { Party } = require('../shared/party'), { BOARDS } = require('../party/js/boards'), minis = ['mangues', 'pile-dix', 'dalles', 'barre']; let n = 0;
   for (let seed = 1; seed <= 60; seed++) {
     let g = new Party({ board: BOARDS[0], rounds: 6, seed, minis, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, racer: i, bot: 'sport' }))}), last = null; const seen = [];
-    while (!g.over) { const w = g.s.wait; if (w.t === 'mini') { if (!w.duel) { assert.notEqual(w.game, last); seen.push(w.game); } last = w.game; n++; g.miniResult({ scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) }); } else g.act(w.id, g.botAct()); g = new Party({ board: BOARDS[0], state: JSON.parse(JSON.stringify(g.s)) }); } // sauvegardée et relue à chaque attente
+    while (!g.over) { const w = g.s.wait; if (w.t === 'mini') { assert.notEqual(w.game, last); if (!w.duel) seen.push(w.game); last = w.game; n++; g.miniResult({ scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) }); } else g.act(w.id, g.botAct()); g = new Party({ board: BOARDS[0], state: JSON.parse(JSON.stringify(g.s)) }); } // sauvegardée et relue à chaque attente
     assert.equal(new Set(seen.slice(0, 4)).size, 4, 'graine ' + seed + ' ' + seen); assert.equal(seen.length, 6);
   }
   ok(`tirage des mini-jeux : jamais deux fois de suite, les quatre sortent en 4 tours (${n} tirages)`);

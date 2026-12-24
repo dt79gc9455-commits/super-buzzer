@@ -155,7 +155,7 @@
       } else if (w.t === 'duel') {
         if (!w.targets.includes(a.target) || !w.bets.includes(a.bet)) return null;
         const q = this.p(a.target), bet = Math.min(a.bet, p.coins, q.coins);
-        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), other = games.filter((m) => m.id !== (this.s.lastDuel || this.s.lastMini)), m = this.pick(other.length ? other : games.length ? games : MINIS.filter((x) => x.duel)); this.s.lastDuel = m.id;
+        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), last = this.s.lastDuel || this.s.lastMini, duels = games.filter((m) => m.id !== last), other = duels.length ? duels : MINIS.filter((m) => m.kind === 'solo' && m.id !== last && this.s.minis.includes(m.id)), m = this.pick(other.length ? other : games.length ? games : MINIS.filter((x) => x.duel)); this.s.lastDuel = m.id;
         this.s.wait = { t: 'mini', duel: true, game: m.id, kind: 'solo', teams: [[p.id], [q.id]], bet };
         ev.push({ t: 'duel', id, target: q.id, bet, game: m.id });
       }

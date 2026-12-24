@@ -76,7 +76,8 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Match nul en équipe : 5 pièces chacun.
 - Les équipes sont tirées au hasard. À 1 contre 3, le joueur seul est celui qui l'a été le moins souvent, au hasard en cas d'égalité.
 - Duels : Pile Dix, Suis le Tambour ou Quiz Éclair.
-- Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris (sauf un duel, s'il n'y a qu'un seul jeu de duel).
+- Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris. Si le seul jeu de duel disponible vient de sortir, le duel se joue sur un autre mini-jeu « chacun pour soi », à deux.
+- Mesuré sur 3 parties réelles de 6 tours : environ 8 minutes, dont 55 % de mini-jeux ; les 3 robots prennent 12 s par tour, et l'attente la plus longue est de 15 à 22 s.
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
 
 ### Règles communes
