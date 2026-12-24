@@ -11,7 +11,7 @@
     gong: [5, 10, 20, 30, 50], step: 1.5,        // pièces de chaque gong, du bas vers le haut ; hauteur d'un gong
     shield: 2,                                   // secondes sans danger après avoir été touché
     drop: { x: 11, y: 5, pull: 24, slow: 3, rest: .45, max: 2, size: .3, life: 2 }, // goutte de miel : départ, pesanteur, secondes de ralenti, attente entre deux, nombre à la fois
-    ball: { x: 9.5, y: 4, pull: 40, up: 11.5, drum: 21, r: .28, bounces: 4, rest: .3, max: 2, far: 13 }, // balle rebond : départ, pesanteur, rebond, rebond sur un tambour, rayon, nombre de rebonds, attente, nombre à la fois, distance où elle disparaît
+    ball: { x: 8, y: 4.5, pull: 52, up: 13, drum: 24, r: .28, bounces: 4, rest: .3, max: 2, far: 19 }, // balle rebond : départ, pesanteur, rebond, rebond sur un tambour, rayon, nombre de rebonds, attente, nombre à la fois, distance où elle disparaît
     slide: .9, half: .5,                         // durée d'un toboggan ; moment où l'on change de salle
   };
   const POWERS = { p: 'piment', m: 'miel', b: 'bulle', r: 'balle' };

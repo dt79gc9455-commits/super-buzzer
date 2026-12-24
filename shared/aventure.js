@@ -92,7 +92,7 @@
       if (this.ground) this.aired = false;
       if (this.bubble > 0) { this.fly(W, inp, press, fire, ev); turn(); return ev; }
       if (fire && this.power === 'bulle' && !this.hot && !this.still && (!this.aired || (W.sea !== null && !this.flip && this.y < W.sea + 1.2)) && this.free(W, this.x, this.y, C.height)) { // Bulle : une fois par saut, et toujours au ras de l'eau
-        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.wet = this.dive = this.spun = this.rising = false; this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
+        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.dive = this.spun = this.rising = false; this.wet = W.sea !== null && !this.flip && !inp.up && this.y < W.sea + 1.2 && !this.floor(W, this.y + .1, -1, 0); this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
       }
       if (fire && this.power === 'piment' && !this.rush && !this.hot && !this.still) { // Piment : la ruée, tout droit
         this.rush = C.rushTime; if (Math.abs(inp.x || 0) >= C.tilt) this.dir = sign(inp.x); this.dive = this.rising = false; this.spin = this.lock = 0; ev.push({ t: 'ruee', dir: this.dir });
@@ -186,7 +186,7 @@
       this.cling = 0; this.vx = d * C.walk; this.vy = v > 0 ? 3 : 0; // en haut du mur : on passe dessus
     }
     lid(W, y, up) { if (!up) return y; const cy = Math.floor(y + this.h - E), hit = [this.x - HALF + E, this.x + HALF - E].some((x) => { const t = this.at(W, Math.floor(x), cy); return !!t && (t.solid || !!t.h); }); return hit ? cy - this.h : y; } // monte, sans entrer dans le plafond
-    /* Bulle : monte doucement, se dirige partout, flotte sur l'eau sans limite de temps. Pouvoir ou Saut : l'éclater, avec un petit saut. */
+    /* Bulle : monte doucement, se dirige partout, flotte sur l'eau sans limite de temps (lancée au ras de l'eau, elle s'y pose ; vers le haut, elle repart). Pouvoir ou Saut : l'éclater, avec un petit saut. */
     burst(vy, ev) { this.bubble = 0; this.wet = false; this.hot = CFG.bubbleRest; this.vy = vy; this.vx = clamp(this.vx, -CFG.run, CFG.run); ev.push({ t: 'eclate' }); }
     fly(W, inp, press, fire, ev) {
       const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : clamp(inp.x, -1, 1), sea = this.flip ? null : W.sea; if (X) this.dir = sign(X);

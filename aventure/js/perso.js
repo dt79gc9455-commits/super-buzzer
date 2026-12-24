@@ -3,7 +3,7 @@
 'use strict';
 const PERSO_SCALE = .7; // Rouki mesure alors 1,7 case, oreilles comprises
 /* La tenue montre le pouvoir : couleurs, et un accessoire du kart. */
-const TENUES = { piment: { suit: ['#ff7a1a', '#ffe14d', '#c41224'] }, miel: { suit: ['#ffc21f', '#6b3d14', '#6b3d14'] } };
+const TENUES = { piment: { suit: ['#ff7a1a', '#ffe14d', '#c41224'] }, miel: { suit: ['#ffc21f', '#6b3d14', '#6b3d14'] }, bulle: { suit: ['#8be4ff', '#ffffff', '#ff8fc7'] }, balle: { suit: ['#2f62f0', '#ffd23f', '#ffffff'] } };
 function makePerso(racer, tenue = null) {
   if (tenue) racer = { ...racer, ...TENUES[tenue] };
   const k = makePilot(racer, null, true), root = new THREE.Group(), turn = new THREE.Group(), flip = new THREE.Group(); // turn : regarde à gauche ou à droite ; flip : culbute autour du ventre
@@ -15,6 +15,14 @@ function makePerso(racer, tenue = null) {
   } else if (tenue === 'miel') { // rayures, antennes et un pot de miel dans le dos
     const b = new THREE.Mesh(bake([...[.72, .92].map((y) => [G.tor(.335, .045, 24), '#6b3d14', [0, y, 0], [Math.PI / 2, 0, 0]]), [G.sph(.24, 16, 12), '#ff9f1a', [0, .86, -.42], [0, 0, 0], [1, 1.05, .85]], [G.cyl(.17, .17, .1, 16), '#fff0c2', [0, 1.1, -.42]], [G.sph(.1, 10, 8), '#ffd35c', [.1, .98, -.6], [0, 0, 0], [.8, 1.7, .6]]]), PAINT()); b.castShadow = true; k.body.add(b);
     const a = new THREE.Mesh(bake([-1, 1].flatMap((d) => [[G.tube([[d * .14, .5, 0], [d * .2, .82, .04], [d * .36, .98, .1]], .03, 10), '#6b3d14'], [G.sph(.085, 12, 8), '#ffc21f', [d * .37, 1, .1]]])), PAINT()); a.castShadow = true; k.head.add(a);
+  } else if (tenue === 'bulle') { // un masque de plongée relevé, un tuba et des bulles
+    const add = (to, parts) => { const m = new THREE.Mesh(bake(parts), PAINT()); m.castShadow = true; to.add(m); };
+    add(k.head, [[G.tor(.4, .05, 26), '#ff8fc7', [0, .3, -.04], [1.25, 0, 0]], [G.round(.56, .3, .16, .07), '#ff8fc7', [0, .45, .34], [-.5, 0, 0]], [G.round(.44, .2, .1, .04), '#bff4ff', [0, .47, .41], [-.5, 0, 0]], [G.tube([[.42, .1, .1], [.52, .3, 0], [.52, .85, -.04], [.44, 1, -.04]], .05, 16), '#ffffff'], [G.cyl(.065, .065, .14, 10), '#ff8fc7', [.52, .72, -.03]]]);
+    add(k.body, [[G.sph(.13, 12, 8), '#d9f8ff', [-.18, .82, .3]], [G.sph(.08, 10, 8), '#ffffff', [.04, .96, .3]], [G.sph(.1, 10, 8), '#d9f8ff', [.17, .74, .31]]]);
+  } else if (tenue === 'balle') { // un bandeau de sportif, une ceinture et une balle dans le dos
+    const add = (to, parts) => { const m = new THREE.Mesh(bake(parts), PAINT()); m.castShadow = true; to.add(m); };
+    add(k.head, [[G.tor(.42, .07, 28), '#ffd23f', [0, .28, 0], [1.4, 0, 0]], [G.tor(.425, .03, 28), '#ffffff', [0, .28, 0], [1.4, 0, 0]], [G.cone(.09, .36, 6), '#ffd23f', [-.12, .22, -.5], [-2.2, 0, .3]], [G.cone(.09, .36, 6), '#ffd23f', [.12, .2, -.5], [-2.2, 0, -.3]]]);
+    add(k.body, [[ITEMS.balle.geo(), '#fff', [0, .88, -.46], [0, 2.6, 0], .38], [G.tor(.335, .045, 24), '#ffffff', [0, .7, 0], [Math.PI / 2, 0, 0]]]);
   }
   const now = { yaw: .6, lean: 0, legL: 0, legR: 0, lx: -.5, ly: .8, lz: .1, rx: .5, ry: .8, rz: .1, sink: 0, nod: 0, tail: 0, wag: 0, tilt: 0, wide: 1, tall: 1 }, goal = { ...now };
   let over = 0, t = 0, run = 0, spin = 0, roll = 0, punch = 0, was = 'attente';
@@ -40,6 +48,8 @@ function makePerso(racer, tenue = null) {
     else if (st === 'ruee') { const f = Math.sin(t * 40) * .06; set({ yaw: s.dir * 1.35, lean: .75, legL: .9 + f, legR: .7 - f, lx: -.4, ly: 1.5, lz: .75, rx: .4, ry: 1.5, rz: .75, nod: -.55, wag: -.8, sink: .05 }); }
     else if (st === 'grimpe') { const a = Math.sin(y * 3.4); set({ yaw: s.wall * 2.1, lean: .08, legL: -.75 + a * .4, legR: -.75 - a * .4, lx: -.36, ly: 1.4 + a * .28, lz: .42, rx: .36, ry: 1.4 - a * .28, rz: .42, nod: -.25, wag: .4 }); } // face au mur, presque de dos
     else if (st === 'plafond') { const a = Math.sin(run); set({ yaw: -s.dir * .95, lean: .06, legL: a * .6, legR: -a * .6, lx: -.55, ly: .95 + a * .15, lz: .2, rx: .55, ry: .95 - a * .15, rz: .2, nod: -.2, wag: -.3 }); }
+    else if (st === 'bulle') { const f = Math.sin(t * 3.4); set({ yaw: s.dir * .75, lean: s.vx * .03, legL: -.75 + f * .22, legR: -.45 - f * .22, lx: -.72, ly: 1.2 + f * .1, lz: .3, rx: .72, ry: 1.2 - f * .1, rz: .3, nod: -.12, wag: .3, sink: f * .03 }); } // il flotte, bras écartés
+    else if (st === 'lance') set({ lean: .28, legL: -.5, legR: .5, lx: -.6, ly: .95, lz: -.2, rx: .5, ry: 1.25, rz: .95, nod: -.05, wag: -.3 });
     else if (st === 'mur') set({ yaw: -s.wall * .75, lean: -.1, legL: -.7, legR: -.25, lx: -.62, ly: 1.5, lz: -.25, rx: .62, ry: 1.5, rz: -.25, nod: .12, tilt: -s.wall * .12, wag: .2 }); // dos au mur
     else if (st === 'baisse') set({ yaw: s.dir * .9, lean: v > 3 ? -.25 : .1, legL: -1.5, legR: -1.35, lx: -.42, ly: .62, lz: .42, rx: .42, ry: .62, rz: .42, sink: -.46, nod: v > 3 ? .1 : .25, tilt: s.slope * .7 });
 
