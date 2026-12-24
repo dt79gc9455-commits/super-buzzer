@@ -20,14 +20,14 @@ const Objets = (() => {
   const trou = new THREE.MeshBasicMaterial({ color: '#1d1026' });
 
   /* ---------- Objets nombreux : on ne dessine que ceux qui sont à l'écran ---------- */
-  const many = (g, n) => { const m = new THREE.InstancedMesh(g, paint, n); m.castShadow = true; m.frustumCulled = false; m.count = 0; Vue.scene.add(m); return m; }, coins = many(geo.piece, 160), boxes = many(geo.caisse, 90), planks = many(geo.planche, 48); boxes.receiveShadow = true;
+  const many = (g, n) => { const m = new THREE.InstancedMesh(g, paint, n); m.castShadow = true; m.frustumCulled = false; m.count = 0; Vue.scene.add(m); return m; }, coins = many(geo.piece, 160), boxes = many(geo.caisse, 90), planks = many(geo.planche, 48), drops = many(bake([[G.sph(.24, 14, 10), '#ffb31f'], [G.sph(.13, 10, 8), '#ffcf5a', [-.2, .05, 0]], [G.sph(.07, 8, 6), '#fff3b8', [.08, .1, .19]]]), 6), pools = many(ITEMS.miel.geo(), 8), spots = []; boxes.receiveShadow = true;
   const bits = [], pops = []; // morceaux de caisse ; pièces qui sautent
 
   let group = null, room = '', T = 0, near = null; const L = { bells: [], drums: [], lanterns: [], chests: [], slides: [], gong: null };
   const icon = { piment: () => ITEMS.piment.geo(), miel: () => bake([[G.sph(.5, 16, 12), '#ffb31f'], [G.cone(.4, .7, 16), '#ffb31f', [0, .5, 0]], [G.sph(.16), '#fff3b8', [-.18, .1, .4]]]), bulle: () => ITEMS.bulle.geo(), balle: () => ITEMS.balle.geo() };
 
   function build(game) {
-    room = game.room; group = new THREE.Group(); Vue.level.add(group); bits.length = pops.length = 0; near = null; for (const k of ['bells', 'drums', 'lanterns', 'chests', 'slides']) L[k] = []; L.gong = null; const here = (l) => l.filter((o) => o.room === room), add = (m, x, y, z = 0) => { m.position.set(x, y, z); group.add(m); return m; }, W = game.world;
+    room = game.room; group = new THREE.Group(); Vue.level.add(group); bits.length = pops.length = spots.length = 0; near = null; for (const k of ['bells', 'drums', 'lanterns', 'chests', 'slides']) L[k] = []; L.gong = null; const here = (l) => l.filter((o) => o.room === room), add = (m, x, y, z = 0) => { m.position.set(x, y, z); group.add(m); return m; }, W = game.world;
     for (const b of here(game.map.bells)) { const g = add(new THREE.Group(), b.x, b.y + .55), halo = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), glow('#fff3a0', .85)); halo.position.z = -.35; g.add(mesh(geo.cloche), halo); L.bells.push({ b, g, gone: 0 }); }
     for (let y = 0; y < W.h; y++) { const row = W.rows[W.h - 1 - y]; for (const m of row.matchAll(/T+/g)) { const n = m[0].length, d = add(mesh(SCENERY.drum()), m.index + n / 2, y, -.1); d.scale.set(.43 * n, .445, .43); L.drums.push({ x0: m.index, x1: m.index + n, y, d, hit: 9 }); } }
     for (const l of here(game.map.lanterns)) { const g = add(new THREE.Group(), l.x - .5, l.y, -1.1), lamp = new THREE.Mesh(G.box(.58, .74, .58), new THREE.MeshBasicMaterial({ color: '#77808c' })), halo = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), glow('#ffd95a', 0)); lamp.position.set(1.3, 3.8, 0); halo.position.set(1.3, 3.8, .4); g.add(mesh(SCENERY.lantern()), lamp, halo); g.scale.setScalar(.68); L.lanterns.push({ l, lamp, halo, k: game.lit.has(game.key(l)) ? 1 : 0 }); }
@@ -41,6 +41,7 @@ const Objets = (() => {
 
   function event(e, game) {
     if (e.t === 'caisse') { for (let i = 0; i < 7; i++) bits.push({ x: e.cx + .5, y: e.cy + .5, vx: (i - 3) * 1.5, vy: 5 + (i * 3) % 5, a: i, s: i % 2 ? 9 : -8, z: .2 + (i % 3) * .25, life: 1 }); if (e.n) for (let i = 0; i < e.n; i++) pops.push({ x: e.cx + .5 + (i - 1) * .5, y: e.cy + .7, k: -i * .08 }); Vue.puff(e.cx + .5, e.cy + .4, 5, { color: '#f1cf9a' }); }
+    else if (e.t === 'flaque' || e.t === 'englue') { Vue.puff(e.x, e.y + .2, 8, { color: '#ffb31f', force: 2.4, up: 2, size: .14 }); if (e.t === 'flaque') spots.push({ x: e.x, y: Math.floor(e.y + .35), life: 1 }); }
     else if (e.t === 'piece') Vue.puff(e.x, e.y - .1, 4, { color: '#ffe27a', force: 1.6, up: .8, size: .08 });
     else if (e.t === 'clochette') Vue.puff(e.x, e.y, 12, { color: '#ffd23f', force: 3.4, up: 2.4, size: .13 });
     else if (e.t === 'tambour') { for (const [cx] of e.cells) for (const d of L.drums) if (cx >= d.x0 && cx < d.x1 && Math.abs(game.p.y - d.y - 1) < .6) d.hit = 0; Vue.puff(game.p.x, game.p.y, e.fort ? 12 : 6, { color: e.fort ? '#ffd23f' : '#fff1cf', force: e.fort ? 4 : 2.4 }); }
@@ -51,11 +52,11 @@ const Objets = (() => {
 
   const put = (m, x, y, z, turn, s, roll = 0) => { if (m.count >= m.instanceMatrix.count) return; Q.setFromAxisAngle(UP, turn); if (roll) Q.multiply(new THREE.Quaternion().setFromAxisAngle(V.set(0, 0, 1), roll)); m.setMatrixAt(m.count++, M.compose(V.set(x, y, z), Q, S.setScalar(s))); };
   function frame(dt, game) {
-    if (!group || room !== game.room) return; T += dt; const W = game.world, c = Vue.eye, x0 = Math.max(0, Math.floor(c.x - 13)), x1 = Math.min(W.w - 1, Math.ceil(c.x + 13)); coins.count = boxes.count = planks.count = 0;
+    if (!group || room !== game.room) return; T += dt; const W = game.world, c = Vue.eye, x0 = Math.max(0, Math.floor(c.x - 13)), x1 = Math.min(W.w - 1, Math.ceil(c.x + 13)); coins.count = boxes.count = planks.count = drops.count = pools.count = 0; for (const d of game.drops) put(drops, d.x, d.y, .1, d.vx > 0 ? 0 : Math.PI, 1 + Math.sin(T * 20) * .1); for (let i = spots.length; i--;) { const s = spots[i]; s.life -= dt * 1.2; if (s.life <= 0) spots.splice(i, 1); else if ((game.world.tile(Math.floor(s.x), s.y - 1) || {}).solid) put(pools, s.x, s.y + .03, .3, s.x, .42 * Math.min(1, s.life * 2.5)); }
     for (let y = 0; y < W.h; y++) { const row = W.rows[W.h - 1 - y]; for (let x = x0; x <= x1; x++) { if (row[x] === 'X') put(boxes, x + .5, y, -.02, 0, 1); else if (row[x] === 'o' && !game.taken.has(`${room}:${x},${y}`)) put(coins, x + .5, y + .5 + Math.sin(T * 3 + x * .7) * .06, 0, T * 2.6 + x * .35, 1); } }
     for (let i = pops.length; i--;) { const p = pops[i]; p.k += dt * 2.1; if (p.k > 1) { pops.splice(i, 1); continue; } if (p.k > 0) put(coins, p.x, p.y + Math.sin(p.k * 2.2) * 1.7, .5, T * 14, 1 - p.k * p.k * .6); }
     for (let i = bits.length; i--;) { const b = bits[i]; b.life -= dt * 1.1; if (b.life <= 0) { bits.splice(i, 1); continue; } b.vy -= 26 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.s * dt; put(planks, b.x, b.y, b.z, 0, Math.min(1, b.life * 3), b.a); }
-    for (const m of [coins, boxes, planks]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [coins, boxes, planks, drops, pools]) m.instanceMatrix.needsUpdate = true;
 
     for (const o of L.bells) { const have = game.bag.has(o.b.n) || game.kept.has(o.b.n); o.gone = Math.max(0, Math.min(1, o.gone + (have ? dt * 3 : -dt * 3))); o.g.visible = o.gone < 1; o.g.position.y = o.b.y + .55 + Math.sin(T * 2.2 + o.b.n) * .08 + o.gone * 1.4; o.g.children[0].rotation.set(0, T * 1.6, Math.sin(T * 5) * .12); o.g.scale.setScalar((1 - o.gone * .8) * 1.05); o.g.children[1].scale.setScalar(1 + Math.sin(T * 4) * .1); }
     for (const o of L.drums) { o.hit += dt; const k = o.hit < .45 ? Math.sin(o.hit * 28) * Math.exp(-o.hit * 7) : 0; o.d.scale.y = .445 * (1 - k * .35); }

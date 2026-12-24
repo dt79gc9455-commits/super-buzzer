@@ -33,10 +33,11 @@ const Ennemis = (() => {
 
   /* ---------- Suivi de la partie ---------- */
   const text = (t, fill, w = 128) => new THREE.SpriteMaterial({ depthTest: false, fog: false, map: canvasTex(w, 128, (c, w2, h) => { c.font = '400 88px "Titan One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 18; c.strokeStyle = DARK; c.strokeText(t, w2 / 2, h / 2 + 4); c.fillStyle = fill; c.fillText(t, w2 / 2, h / 2 + 4); }) });
+  const COULE = bake([[new THREE.SphereGeometry(.92, 20, 8, 0, 7, 0, 1.25), '#ffb31f'], ...[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * .9; return [G.sph(.17, 10, 8), '#ffb31f', [Math.cos(a) * .86, .18 - (i % 3) * .14, Math.sin(a) * .86], [0, 0, 0], [1, 2 + i % 3 * .5, .8]]; }), [G.sph(.14, 8, 6), '#fff3b8', [-.4, .72, .42]]]); // miel qui coule sur la tête
   let group = null, room = '', T = 0, live = [], marks = null; const flying = [], notes = [];
   function build(game) { // après Vue.build : l'ancien décor est déjà enlevé
     marks = marks || { oh: text('!', '#ff3f58'), n: Object.fromEntries(ZEnnemis.GAINS.map((n) => [n, text('+' + n, '#ffd23f', 200)])) }; room = game.room; group = new THREE.Group(); Vue.level.add(group); flying.length = notes.length = 0;
-    live = game.foes.list.map((e) => { const m = FAIRE[e.kind](), oh = new THREE.Sprite(marks.oh); oh.scale.setScalar(.95); oh.visible = false; oh.renderOrder = 5; group.add(m.root, oh); m.face = e.dir; m.root.visible = !e.dead; return { m, oh, id: e.n, oh1: 0, px: e.x, py: e.y }; });
+    live = game.foes.list.map((e) => { const m = FAIRE[e.kind](), oh = new THREE.Sprite(marks.oh); oh.scale.setScalar(.95); oh.visible = false; oh.renderOrder = 5; const miel = new THREE.Mesh(COULE, paint); miel.visible = false; miel.scale.setScalar(ZEnnemis.ESPECES[e.kind].w * 1.12); m.root.add(miel); group.add(m.root, oh); m.face = e.dir; m.root.visible = !e.dead; return { m, oh, miel, id: e.n, oh1: 0, px: e.x, py: e.y }; });
   }
   function event(e) {
     if (e.t === 'battu') { const o = live.find((l) => l.id === e.id); if (o) { o.m.root.visible = true; flying.push({ o, x: e.x, y: e.y, vx: -e.dir * 1.6, vy: 0, t: 0 }); } const s = new THREE.Sprite(marks.n[e.n]); s.scale.set(1.5, .96, 1); s.renderOrder = 6; group.add(s); notes.push({ s, x: e.x, y: e.y + 1.2, t: 0 }); Vue.puff(e.x, e.y + .4, 9, { color: '#ffffff', force: 3.6, up: 1.6, size: .17 }); }
@@ -50,7 +51,7 @@ const Ennemis = (() => {
     for (const o of live) {
       const e = game.foes.list[o.id]; if (e.dead) { o.oh.visible = false; if (!flying.some((f) => f.o === o)) o.m.root.visible = false; continue; }
       const x = o.px + (e.x - o.px) * k, y = o.py + (e.y - o.py) * k, r = o.m.root, near = Math.abs(x - Vue.eye.x) < half + 3; r.visible = near; o.m.face += (e.dir - o.m.face) * Math.min(1, dt * 12);
-      if (near) { r.position.set(x, y, .05); r.rotation.set(0, o.m.face * o.m.yaw, 0); r.scale.setScalar(1); o.m.anim(e, T, dt); }
+      if (near) { r.position.set(x, y, .05); r.rotation.set(0, o.m.face * o.m.yaw, 0); r.scale.setScalar(1); o.m.anim(e, T * (e.slow > 0 ? .35 : 1), dt); o.miel.visible = e.slow > 0; o.miel.position.y = ZEnnemis.ESPECES[e.kind].h * .52; }
       o.oh1 = e.seen > 0 ? o.oh1 + dt : 0; o.oh.visible = e.seen > 0 && o.oh1 < .6; o.oh.position.set(x, y + ZEnnemis.ESPECES[e.kind].h + .75 + Math.sin(Math.min(1, o.oh1 * 5) * 3.1416) * .25, .6);
       const off = x - Vue.eye.x, side = off < 0 ? 'g' : 'd'; if (e.awake && Math.abs(off) > half - .2 && Math.abs(off) < half + 4 && Math.abs(y - Vue.eye.y) < Vue.tall / 2 && (off < 0 ? e.dir > 0 : e.dir < 0)) warn[side] = y; // il arrive et on ne le voit pas encore
     }

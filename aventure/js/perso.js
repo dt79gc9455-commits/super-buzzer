@@ -2,15 +2,26 @@
    Ne connaît pas les règles : on lui dit où il est et ce qu'il fait. */
 'use strict';
 const PERSO_SCALE = .7; // Rouki mesure alors 1,7 case, oreilles comprises
-function makePerso(racer) {
+/* La tenue montre le pouvoir : couleurs, et un accessoire du kart. */
+const TENUES = { piment: { suit: ['#ff7a1a', '#ffe14d', '#c41224'] }, miel: { suit: ['#ffc21f', '#6b3d14', '#6b3d14'] } };
+function makePerso(racer, tenue = null) {
+  if (tenue) racer = { ...racer, ...TENUES[tenue] };
   const k = makePilot(racer, null, true), root = new THREE.Group(), turn = new THREE.Group(), flip = new THREE.Group(); // turn : regarde à gauche ou à droite ; flip : culbute autour du ventre
   flip.position.y = .75; k.root.position.y = -.75; k.root.scale.setScalar(PERSO_SCALE); flip.add(k.root); turn.add(flip); root.add(turn);
+  if (tenue === 'piment') { // une crête de flammes, un piment au col et du feu aux talons
+    const add = (to, parts) => { const m = new THREE.Mesh(bake(parts), PAINT()); m.castShadow = true; to.add(m); }, flamme = (x, y, z, h, tip, c) => [[G.sph(h * .3, 12, 8), c, [x, y, z]], [G.cone(h * .285, h, 12), c, [x - Math.sin(tip) * h * .5, y + Math.cos(tip) * h * .5 + h * .08, z], [0, 0, tip]]];
+    add(k.head, [...flamme(0, .5, -.08, .62, 0, '#ff3b1f'), ...flamme(-.2, .46, -.1, .44, .45, '#ff3b1f'), ...flamme(.2, .46, -.1, .44, -.45, '#ff3b1f'), ...flamme(0, .47, .06, .38, 0, '#ffb52e'), ...flamme(-.13, .45, .03, .25, .4, '#ffd23f'), ...flamme(.13, .45, .03, .25, -.4, '#ffd23f')]);
+    add(k.body, [[ITEMS.piment.geo(), '#fff', [.02, .84, .32], [0, 0, .1], .24]]); for (const l of k.legs) add(l, [-1, 0, 1].map((i) => [G.cone(.06, .26, 7), i ? '#ff3b1f' : '#ffd23f', [i * .07, -.36 + (i ? 0 : .07), -.2], [-1.15, 0, -i * .3]]));
+  } else if (tenue === 'miel') { // rayures, antennes et un pot de miel dans le dos
+    const b = new THREE.Mesh(bake([...[.72, .92].map((y) => [G.tor(.335, .045, 24), '#6b3d14', [0, y, 0], [Math.PI / 2, 0, 0]]), [G.sph(.24, 16, 12), '#ff9f1a', [0, .86, -.42], [0, 0, 0], [1, 1.05, .85]], [G.cyl(.17, .17, .1, 16), '#fff0c2', [0, 1.1, -.42]], [G.sph(.1, 10, 8), '#ffd35c', [.1, .98, -.6], [0, 0, 0], [.8, 1.7, .6]]]), PAINT()); b.castShadow = true; k.body.add(b);
+    const a = new THREE.Mesh(bake([-1, 1].flatMap((d) => [[G.tube([[d * .14, .5, 0], [d * .2, .82, .04], [d * .36, .98, .1]], .03, 10), '#6b3d14'], [G.sph(.085, 12, 8), '#ffc21f', [d * .37, 1, .1]]])), PAINT()); a.castShadow = true; k.head.add(a);
+  }
   const now = { yaw: .6, lean: 0, legL: 0, legR: 0, lx: -.5, ly: .8, lz: .1, rx: .5, ry: .8, rz: .1, sink: 0, nod: 0, tail: 0, wag: 0, tilt: 0, wide: 1, tall: 1 }, goal = { ...now };
-  let t = 0, run = 0, spin = 0, roll = 0, punch = 0, was = 'attente';
+  let over = 0, t = 0, run = 0, spin = 0, roll = 0, punch = 0, was = 'attente';
   const set = (o) => Object.assign(goal, o), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 
   /* s : { state, vx, vy, dir, wall, slope } ; x : place, pour que les pas suivent le sol. */
-  function update(dt, s, x) {
+  function update(dt, s, x, y = 0) {
     t += dt; const v = Math.abs(s.vx), speed = Math.min(1, v / 8), st = s.state; run = x * Math.PI * 2 / 2.5;
     if (st !== was) { if (st === 'saut') punch = -.16; if (st === 'plongeon') roll = 0; was = st; }
     set({ yaw: s.dir * 1.02, lean: 0, legL: 0, legR: 0, lx: -.5, ly: .8, lz: .1, rx: .5, ry: .8, rz: .1, sink: 0, nod: 0, tail: Math.sin(t * 2.6) * .16, wag: 0, tilt: 0 });
@@ -26,6 +37,9 @@ function makePerso(racer) {
     else if (st === 'plouf') set({ yaw: s.dir * .5, legL: -1.45, legR: -1.45, lx: -.75, ly: .55, lz: .2, rx: .75, ry: .55, rz: .2, sink: -.42, nod: .2 });
     else if (st === 'touche') { const f = Math.sin(t * 26) * .25; set({ yaw: s.dir * .35, lean: -.35, legL: -.7 + f, legR: -.5 - f, lx: -.85, ly: 1.55 + f, lz: .2, rx: .85, ry: 1.55 - f, rz: .2, nod: -.25, wag: .6 }); }
     else if (st === 'bravo') { const j = Math.abs(Math.sin(t * 7)); set({ yaw: s.dir * .35, legL: -.3 * j, legR: .3 * j, lx: -.62, ly: 1.95, lz: .2, rx: .62, ry: 1.95, rz: .2, sink: j * .35, nod: -.1, tail: Math.sin(t * 14) * .4 }); }
+    else if (st === 'ruee') { const f = Math.sin(t * 40) * .06; set({ yaw: s.dir * 1.35, lean: .75, legL: .9 + f, legR: .7 - f, lx: -.4, ly: 1.5, lz: .75, rx: .4, ry: 1.5, rz: .75, nod: -.55, wag: -.8, sink: .05 }); }
+    else if (st === 'grimpe') { const a = Math.sin(y * 3.4); set({ yaw: s.wall * 2.1, lean: .08, legL: -.75 + a * .4, legR: -.75 - a * .4, lx: -.36, ly: 1.4 + a * .28, lz: .42, rx: .36, ry: 1.4 - a * .28, rz: .42, nod: -.25, wag: .4 }); } // face au mur, presque de dos
+    else if (st === 'plafond') { const a = Math.sin(run); set({ yaw: -s.dir * .95, lean: .06, legL: a * .6, legR: -a * .6, lx: -.55, ly: .95 + a * .15, lz: .2, rx: .55, ry: .95 - a * .15, rz: .2, nod: -.2, wag: -.3 }); }
     else if (st === 'mur') set({ yaw: -s.wall * .75, lean: -.1, legL: -.7, legR: -.25, lx: -.62, ly: 1.5, lz: -.25, rx: .62, ry: 1.5, rz: -.25, nod: .12, tilt: -s.wall * .12, wag: .2 }); // dos au mur
     else if (st === 'baisse') set({ yaw: s.dir * .9, lean: v > 3 ? -.25 : .1, legL: -1.5, legR: -1.35, lx: -.42, ly: .62, lz: .42, rx: .42, ry: .62, rz: .42, sink: -.46, nod: v > 3 ? .1 : .25, tilt: s.slope * .7 });
 
@@ -34,7 +48,8 @@ function makePerso(racer) {
     roll = st === 'plongeon' ? Math.min(1, roll + dt * 7) : 0;
     punch = damp(punch, 0, 11, dt); const pull = st === 'saut' || st === 'chute' || st === 'plongeon' ? Math.min(.13, Math.abs(s.vy) * .0065) : 0, low = st === 'baisse' ? .8 : 1;
     now.tall = damp(now.tall, (1 + pull) * low, 20, dt); const tall = now.tall * (1 - punch), wide = 1 / Math.sqrt(Math.max(.4, tall));
-    root.scale.set(wide, tall, wide); root.rotation.z = now.tilt; turn.rotation.y = now.yaw + spin; flip.rotation.x = st === 'plongeon' && roll < 1 ? roll * 6.2832 : now.lean;
+    over = damp(over, st === 'plafond' ? 1 : 0, 16, dt); root.scale.set(wide, tall, wide); root.rotation.z = now.tilt; turn.rotation.z = over * Math.PI; turn.position.y = over * 1.5; // au plafond : les pieds en haut
+    turn.rotation.y = now.yaw + spin; flip.rotation.x = st === 'plongeon' && roll < 1 ? roll * 6.2832 : now.lean;
     k.body.position.y = now.sink; k.head.rotation.set(now.nod, 0, 0); k.legs[0].rotation.x = now.legL; k.legs[1].rotation.x = now.legR; k.legs[0].position.y = k.legs[1].position.y = .5; k.hands([now.lx, now.ly, now.lz], [now.rx, now.ry, now.rz]);
     if (k.tail) k.tail.rotation.set(now.wag, 0, now.tail);
   }

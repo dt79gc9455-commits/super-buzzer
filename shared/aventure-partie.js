@@ -10,6 +10,7 @@
     crate: 3, chest: 10,                         // pièces d'une caisse, d'un coffre
     gong: [5, 10, 20, 30, 50], step: 1.5,        // pièces de chaque gong, du bas vers le haut ; hauteur d'un gong
     shield: 2,                                   // secondes sans danger après avoir été touché
+    drop: { x: 11, y: 5, pull: 24, slow: 3, rest: .45, max: 2, size: .3, life: 2 }, // goutte de miel : départ, pesanteur, secondes de ralenti, attente entre deux, nombre à la fois
     slide: .9, half: .5,                         // durée d'un toboggan ; moment où l'on change de salle
   };
   const POWERS = { p: 'piment', m: 'miel', b: 'bulle', r: 'balle' };
@@ -52,13 +53,13 @@
       this.level = level; this.map = lire(level); this.rooms = {}; for (const [id, def] of Object.entries({ principale: level, ...(level.salles || {}) })) this.rooms[id] = { id, def, world: new World(def) };
       this.taken = new Set(); this.emptied = new Set(); this.lit = new Set(); this.opened = new Set(); // pièces prises, caisses déjà payées, lanternes allumées, coffres ouverts
       this.bag = new Set(); this.kept = new Set();                                                       // Clochettes prises depuis la dernière lanterne ; Clochettes gardées
-      this.hearts = REGLES.hearts; this.coins = 0; this.power = null; this.time = 0; this.falls = 0; this.done = null; this.slide = null; this.down = true; this.shield = 0; this.wake();
+      this.hearts = REGLES.hearts; this.coins = 0; this.power = null; this.time = 0; this.falls = 0; this.done = null; this.slide = null; this.down = true; this.shield = 0; this.drops = []; this.wait = 0; this.shot = false; this.wake();
       this.check = { room: this.map.start.room, x: this.map.start.x, y: this.map.start.y }; this.enter(this.check);
     }
     wake() { this.troupes = {}; for (const id of Object.keys(this.rooms)) this.troupes[id] = new Troupe(this.map.foes.filter((f) => f.room === id)); }
     get foes() { return this.troupes[this.room]; }
     get world() { return this.rooms[this.room].world; }
-    enter({ room, x, y }, held = {}) { this.room = room; this.p = new Player({ x, y }); Object.assign(this.p, { ground: true, on: {} }, held); this.foes.unseen(); }
+    enter({ room, x, y }, held = {}) { this.room = room; this.drops = []; this.p = new Player({ x, y }); Object.assign(this.p, { ground: true, on: {} }, held); this.foes.unseen(); }
     bells() { return [1, 2, 3].map((n) => this.kept.has(n) ? 'gardée' : this.bag.has(n) ? 'prise' : null); }
     key(o) { return `${o.room}:${o.cx},${o.cy}`; }
     touch(o, w, h) { return o.room === this.room && Math.abs(this.p.x - o.x) < w && this.p.y < o.y + h && this.p.y + this.p.h > o.y; }
@@ -79,16 +80,18 @@
       const same = this.room === this.check.room; this.enter(this.check, { held: true, ducked: true, still: .5 }); ev.push({ t: 'perdu', change: !same }); return true;
     }
 
-    /* Un pas de 1/60 s. Renvoie les événements du mouvement, plus : piece, clochette, coeur, caisse, lanterne, coffre, toboggan, salle, sortie, aie, battu, touche, perdu, fin. */
+    /* Un pas de 1/60 s. Renvoie les événements du mouvement, plus : piece, clochette, coeur, caisse, lanterne, coffre, toboggan, salle, sortie, aie, battu, touche, perdu, fin, goutte, englue, flaque. */
     step(inp = {}) {
       const ev = []; for (const r of Object.values(this.rooms)) r.world.step(); if (!this.done) this.time += DT; const duck = !!inp.down && !this.down; this.down = !!inp.down;
       if (this.slide) return this.sliding(ev, inp); if (this.done) inp = {};
-      this.shield = Math.max(0, this.shield - DT); const p = this.p; if (!this.done) this.foes.step(this.world, p); const moves = p.step(this.world, inp); ev.push(...moves); if (this.done) return ev;
+      this.shield = Math.max(0, this.shield - DT); const p = this.p; p.power = this.power; if (!this.done) this.foes.step(this.world, p); const rushed = p.rush > 0, moves = p.step(this.world, inp); ev.push(...moves); if (this.done) return ev;
       for (const e of moves) {
         if (e.t === 'tete') { const hit = e.cells.filter(([x, y]) => (this.world.tile(x, y) || {}).crate); if (hit.length) this.smash([hit.sort((a, b) => Math.abs(a[0] + .5 - p.x) - Math.abs(b[0] + .5 - p.x))[0]], ev); } // une seule caisse : la plus proche du milieu de la tête
-        else if (e.t === 'plouf') this.smash(e.cells, ev); else if (e.t === 'trou') { this.hurt(ev); return ev; }
+        else if (e.t === 'plouf' || e.t === 'brise') this.smash(e.cells, ev); else if (e.t === 'trou') { this.hurt(ev); return ev; }
       }
 
+      if (rushed || p.rush > 0) for (const e of this.foes.list) { const s = ESPECES[e.kind]; if (!e.dead && e.awake && Math.abs(p.x - e.x) < .5 + s.w && p.y < e.y + s.h && p.y + p.h > e.y) this.battre(e, ev); } // la ruée bat tout, même les piquants
+      this.honey(inp, p, ev);
       const { battus, touche } = this.foes.meet(p); for (const e of battus) this.battre(e, ev); if (touche) { this.touche(touche, ev); if (p !== this.p) return ev; }
 
       const W = this.world; for (let cy = Math.floor(p.y - .4); cy <= Math.floor(p.y + p.h + .4); cy++) for (let cx = Math.floor(p.x - .9); cx <= Math.floor(p.x + .9); cx++) { // pièces : on compare des cases, pas toute la liste
@@ -107,6 +110,15 @@
       }
       return ev;
     }
+    honey(inp, p, ev) { // les gouttes de miel
+      const D = REGLES.drop, W = this.world, fire = !!inp.power && !this.shot; this.shot = !!inp.power; this.wait = Math.max(0, this.wait - DT);
+      if (fire && this.power === 'miel' && !this.wait && this.drops.length < D.max) { const d = Math.abs(p.cling) === 1 ? -p.cling : p.dir; this.wait = D.rest; this.drops.push({ x: p.x + d * .3, y: p.y + .9, vx: d * D.x + p.vx * .3, vy: p.cling === 2 ? 0 : D.y, t: 0 }); ev.push({ t: 'goutte', x: p.x + d * .5, y: p.y + .9, dir: d }); }
+      this.drops = this.drops.filter((o) => {
+        o.t += DT; o.vy -= D.pull * DT; o.x += o.vx * DT; o.y += o.vy * DT; const t = W.tile(Math.floor(o.x), Math.floor(o.y)), foe = this.foes.list.find((e) => !e.dead && Math.abs(e.x - o.x) < ESPECES[e.kind].w + D.size && o.y > e.y - D.size && o.y < e.y + ESPECES[e.kind].h + D.size);
+        if (foe) { foe.slow = D.slow; ev.push({ t: 'englue', id: foe.n, x: foe.x, y: foe.y }); return false; } if (t && (t.solid || t.h)) { ev.push({ t: 'flaque', x: o.x, y: o.y }); return false; } return o.t < D.life && o.y > -2;
+      });
+    }
+    get recharge() { return this.power === 'piment' ? this.p.rush > 0 ? 0 : 1 - this.p.hot / moteur.CFG.rushRest : this.power === 'miel' ? 1 - this.wait / REGLES.drop.rest : 1; } // 1 : le bouton Pouvoir est prêt
     sliding(ev, inp) {
       const s = this.slide, was = s.t; s.t += DT;
       if (was < REGLES.half && s.t >= REGLES.half) { const change = s.to.room !== this.room; this.enter(s.to, { held: !!inp.jump, ducked: true }); ev.push({ t: 'salle', change }); }

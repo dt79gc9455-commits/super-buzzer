@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), en attente de leurs avis ; ne rien régler avant de les avoir.**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits et testés, à essayer par l'utilisateur. Prochaine étape : Bulle et Balle rebond (C12).**
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -128,6 +128,15 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 | Miel | marche sur les murs et les plafonds ; une goutte ralentit les ennemis 3 s |
 | Bulle | monte doucement 2 s, se dirige et s'éclate ; flotte sur l'eau |
 | Balle rebond | 4 rebonds, 2 balles à l'écran au maximum ; active les boutons éloignés |
+
+### Ce que C11 a mis en place
+
+- Règles : `Player.power` (donné par la partie), `rush`, `hot`, `cling` (-1 ou 1 : mur, 2 : plafond), réglages dans `CFG` ; gouttes dans `Partie.drops`, réglages dans `REGLES.drop` ; un ennemi englué a `slow` (secondes restantes) et vit 3 fois moins vite. Commandes en plus : `power` et `up`.
+- Piment : la ruée traverse et casse les caisses, s'arrête aux murs et bat tous les ennemis, même à piquants. Bouton tenu : une seule ruée.
+- Miel : sauter contre un mur en poussant vers lui. Vers le mur ou vers le haut : monter ; vers le bas : descendre ; sans rien toucher : tenir. Saut : quitter le mur. Plafond : garder Saut appuyé en le touchant ; bas ou Saut : lâcher. Il s'arrête au bout d'un plafond. Une caisse frappée se casse toujours.
+- Image : `TENUES` (`perso.js`), un héros par tenue ; recharge dessinée sur le bouton Pouvoir ; caméra qui suit quand on grimpe.
+- Terrains `piment` et `miel` : finissables sans pouvoir ; leurs Clochettes demandent le pouvoir. Pas encore de coffre de pouvoir dans le 1-1 : c'est C12. Bulle et Balle s'obtiennent déjà dans un coffre d'essai, mais ne font rien avant C12.
+- Tests : `test/aventure-pouvoirs.test.js` ; étapes `fais`, `attends`, `pose` du robot pour les gestes de pouvoir.
 
 ## 7. Les dangers
 

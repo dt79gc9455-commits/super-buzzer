@@ -24,6 +24,8 @@
     hop: 12.5, hopHigh: 18.5,                    // petit rebond sur un ennemi ; plus haut si Saut est tenu
     hitX: 5, hitY: 8, hitLock: .22,              // recul quand un ennemi touche
     crawl: 3, sled: 11, sledAccel: 26,           // baissé : sous un plafond bas ; en glissant sur une pente
+    rush: 21.5, rushTime: 14 / 60, rushRest: 1,  // Piment : ruée de 5 cases, puis recharge
+    climb: 4.5, ceil: 5, grab: 5, unstick: .14,  // Miel : vitesse sur un mur, au plafond ; on s'accroche quand on ne monte plus trop vite ; temps à tirer du côté opposé pour lâcher
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
 
@@ -58,12 +60,14 @@
     step() { this.tick++; this.place(); }
   }
 
-  /* Un personnage. commandes : { x: -1 à 1, down, jump }, où jump et down disent si le bouton est tenu.
-     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou', ... } */
+  /* Un personnage. commandes : { x: -1 à 1, up, down, jump, power }, où jump, down et power disent si le bouton est tenu ; up ne sert qu'à grimper.
+     power (le champ) : le pouvoir porté, donné par la partie. Piment et Miel changent le mouvement.
+     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache', ... } */
   class Player {
     constructor({ x, y, g = 1 }) {
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
-        coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g } });
+        coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
+        power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0 }); // rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
@@ -74,13 +78,18 @@
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
-      return this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
+      return this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
     }
 
     step(W, inp = {}) {
-      const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; this.held = jump; this.ducked = down;
+      const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
-      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing']) this[k] = Math.max(0, this[k] - DT);
+      for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot']) this[k] = Math.max(0, this[k] - DT);
+      if (this.cling) { if (this.power !== 'miel') this.cling = 0; else { this.stick(W, inp, press, duck, ev); turn(); return ev; } }
+      if (fire && this.power === 'piment' && !this.rush && !this.hot && !this.still) { // Piment : la ruée, tout droit
+        this.rush = C.rushTime; if (Math.abs(inp.x || 0) >= C.tilt) this.dir = sign(inp.x); this.dive = this.rising = false; this.spin = this.lock = 0; ev.push({ t: 'ruee', dir: this.dir });
+      }
+      const rushing = this.rush > 0; if (rushing) press = false;
       let want = clamp(inp.x || 0, -1, 1); want = Math.abs(want) < C.tilt ? 0 : sign(want) * (Math.abs(want) < C.push ? C.walk : C.run);
       if (this.lock > 0) want = this.vx; if (this.still > 0) want = 0;
 
@@ -103,13 +112,13 @@
         const rate = this.ground ? (slow ? C.brake : C.accel) * (this.low && slow ? .25 : 1) * (s.grip || 1) : slow && !want ? C.airBrake : C.airAccel;
         if (!this.dive) this.vx = toward(this.vx, want, rate * DT);
       }
-      if (inp.x && Math.abs(inp.x) >= C.tilt && !this.lock) this.dir = sign(inp.x);
+      if (rushing) { this.vx = this.dir * C.rush; this.vy = 0; } else if (inp.x && Math.abs(inp.x) >= C.tilt && !this.lock) this.dir = sign(inp.x);
 
       // Saut, saut de mur, vrille, plongeon
       if (press && this.boing > 0) { press = false; this.boing = 0; this.vy = Math.sqrt(Math.max(0, C.drumHigh ** 2 - 2 * C.up * (this.y - this.boingY))); ev.push({ t: 'tambour', fort: true, cells: [] }); } // appui juste après le tambour
       if (press) this.buffer = C.buffer + E;
       const near = this.touch(W);
-      if (this.buffer > 0 && !this.dive && !this.still) {
+      if (this.buffer > 0 && !this.dive && !this.still && !rushing) {
         if (this.ground || this.coyote > 0) {
           if (!this.low || this.free(W, this.x, this.y, C.height)) {
             if (this.low) this.setLow(false); const m = this.ride; if (m) { this.vx += m.dx / DT; } if (s.belt) this.vx += s.belt;
@@ -119,27 +128,59 @@
           this.vx = -near * C.wallX; this.vy = C.wallY; this.dir = -near; this.last = near; this.lock = C.wallLock; this.buffer = 0; this.rising = true; this.spun = false; this.spin = 0; ev.push({ t: 'mur' });
         } else if (press && !this.spun && !this.soon(W)) { this.spun = true; this.spin = C.spin; this.buffer = 0; ev.push({ t: 'vrille' }); }
       }
-      if (duck && !this.ground && !this.dive) { this.dive = true; this.vx = 0; this.spin = 0; this.rising = false; this.vy = -C.dive; ev.push({ t: 'plongeon' }); }
+      if (duck && !this.ground && !this.dive && !rushing) { this.dive = true; this.vx = 0; this.spin = 0; this.rising = false; this.vy = -C.dive; ev.push({ t: 'plongeon' }); }
       if (this.rising && !jump) { this.vy = Math.min(this.vy, C.cut); this.rising = false; } if (this.vy <= 0) this.rising = false;
+
+      if (this.power === 'miel' && near && !this.ground && !this.dive && !this.lock && !this.low && this.vy < C.grab && sign(want) === near) { // Miel : collé au mur
+        this.grip(near, ev); turn(); return ev;
+      }
 
       // Pesanteur
       const G = Math.abs(this.g); this.wall = 0;
-      if (!this.ground && !this.dive) {
+      if (!this.ground && !this.dive && !rushing) {
         this.vy -= (this.vy > 0 ? C.up : C.down) * G * DT; let max = C.fall;
         if (this.spin > 0 && this.vy <= 0) { this.spin = Math.max(0, this.spin - DT); max = C.spinFall; }
         else if (near && this.vy < 0 && sign(want) === near && !this.lock) { this.wall = near; max = C.slide; }
         this.vy = Math.max(this.vy, -max);
       }
 
-      const x0 = this.x; if (this.moveX(W, (this.vx + (this.ground && s.belt || 0)) * DT)) this.vx = 0; this.moveY(W, x0, ev); this.wallEnd(W);
+      const x0 = this.x; if (this.moveX(W, (this.vx + (this.ground && s.belt || 0)) * DT)) { this.vx = 0; if (rushing) this.rush = DT; }
+      if (rushing) { // casse ce qu'il traverse, puis reprend sa course
+        const cells = this.crates(W); if (cells.length) ev.push({ t: 'brise', cells }); this.rush = Math.max(0, this.rush - DT); if (this.rush < E) { this.rush = 0; this.hot = C.rushRest; this.vx = clamp(this.vx, -C.run, C.run); }
+      }
+      this.moveY(W, x0, ev); this.wallEnd(W);
       if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
       turn();
       if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back }); ev.push({ t: 'trou' }); }
       return ev;
     }
 
-    hop() { this.leave(); this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
-    recoil(d) { if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
+    /* Miel : sur un mur, vers le mur ou vers le haut on monte, vers le bas on descend ; au plafond, à gauche et à droite. Saut : quitte le mur, ou lâche le plafond. */
+    grip(to, ev) { this.leave(); this.cling = to; this.vx = this.vy = this.last = this.spin = this.buffer = this.loose = this.wall = 0; this.rising = this.dive = this.spun = false; if (Math.abs(to) === 1) this.dir = to; ev.push({ t: 'colle', cling: to }); }
+    drop(vy, ev) { this.cling = 0; this.vy = vy; this.rising = false; if (ev) ev.push({ t: 'lache' }); }
+    side(W, d, y) { return this.solid(W, Math.floor(this.x + d * (HALF + .06)), Math.floor(y)); }
+    above(W, x) { const cy = Math.floor(this.y + this.h + .02); return this.solid(W, Math.floor(x), cy); }
+    stick(W, inp, press, duck, ev) {
+      const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), d = this.cling;
+      if (d === 2) {
+        if (X) this.dir = X; const near = this.solid(W, Math.floor(this.x - HALF - .06), Math.floor(this.y + .3)) ? -1 : this.solid(W, Math.floor(this.x + HALF + .06), Math.floor(this.y + .3)) ? 1 : 0;
+        if (press) { this.drop(0, ev); return; } if (duck) { if (near) this.grip(near, ev); else this.drop(0, ev); return; } // vers le bas, dans un coin : on passe sur le mur
+        const x0 = this.x; this.vx = toward(this.vx, X * C.ceil, C.accel * DT); if (this.moveX(W, this.vx * DT)) this.vx = 0; this.wallEnd(W);
+        if (!this.above(W, this.x)) { if (this.above(W, x0)) { this.x = x0; this.vx = 0; } else this.drop(0, ev); } return; // au bout du plafond, on s'arrête
+      }
+      if (press) { this.cling = 0; this.vx = -d * C.wallX; this.vy = C.wallY; this.dir = -d; this.last = 0; this.lock = C.wallLock; this.rising = true; ev.push({ t: 'mur' }); return; }
+      const up = X === d || !!inp.up, lid = this.above(W, this.x - HALF + E) || this.above(W, this.x + HALF - E); let v = up ? C.climb : inp.down ? -C.climb : 0;
+      if (X === -d) { const cy = Math.floor(this.y + this.h + .4); if (this.solid(W, Math.floor(this.x), cy) && this.free(W, this.x, cy - this.h, this.h)) { this.y = cy - this.h; this.grip(2, ev); this.vx = X * C.ceil / 2; this.dir = X; return; } this.loose += DT; if (this.loose > C.unstick) { this.vx = X * C.walk; this.drop(0, ev); return; } } else this.loose = 0;
+      if (v > 0 && lid) v = 0; if (v < 0 && !this.side(W, d, this.y + .3 + v * DT)) v = 0; // plafond ; bas du mur
+      if (v < 0) { const f = this.floor(W, this.y, this.y + v * DT, 0); if (f) { this.drop(v); return; } }
+      const y1 = this.y + v * DT; if (v > 0) { const cy = Math.floor(y1 + this.h - E), hit = [this.x - HALF + E, this.x + HALF - E].some((x) => { const t = this.at(W, Math.floor(x), cy); return !!t && (t.solid || !!t.h); }); this.y = hit ? cy - this.h : y1; } else this.y = y1;
+      this.vy = v; if (this.side(W, d, this.y + E) || this.side(W, d, this.y + .7) || this.side(W, d, this.y + 1.1)) return;
+      this.cling = 0; this.vx = d * C.walk; this.vy = v > 0 ? 3 : 0; // en haut du mur : on passe dessus
+    }
+    crates(W) { const l = []; for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) for (let cx = Math.floor(this.x - HALF + E); cx <= Math.floor(this.x + HALF - E); cx++) if ((this.at(W, cx, cy) || {}).crate) l.push([cx, this.flip ? W.h - 1 - cy : cy]); return l; } // les caisses que le corps traverse
+
+    hop() { this.leave(); this.cling = 0; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    recoil(d) { this.cling = this.rush = 0; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }
@@ -156,7 +197,7 @@
     moveX(W, dx) { // vrai si un mur arrête
       if (!dx) return false; const d = sign(dx), from = this.x + d * HALF, nx = this.x + dx, cx = Math.floor(nx + d * HALF - d * E), enter = Math.floor(from - d * E) !== cx;
       for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) {
-        const t = this.at(W, cx, cy), side = !t ? 0 : t.solid ? 1 : t.h && enter ? t.h[d > 0 ? 0 : 1] : 0;
+        const t = this.at(W, cx, cy), side = !t || (t.crate && this.rush > 0) ? 0 : t.solid ? 1 : t.h && enter ? t.h[d > 0 ? 0 : 1] : 0;
         if (side && this.y < cy + side - E && !(this.slope > 0 && cy + side <= this.slopeY + SLACK)) { // au bord d'une pente, on ne bute pas sur le palier
           if (this.vy <= 0 && cy + side - this.y <= .12 && this.free(W, nx, cy + side, this.h)) { this.y = cy + side; continue; } // petit rebord : on monte dessus
           const stop = d > 0 ? cx - HALF : cx + 1 + HALF; if (d > 0 ? stop < nx : stop > nx) { this.x = d > 0 ? Math.max(this.x, stop) : Math.min(this.x, stop); return true; } }
@@ -187,7 +228,8 @@
         if (cy >= a && (full(L) || full(R))) {
           const gap = full(L) && !full(R) ? L + 1 - (this.x - HALF) : full(R) && !full(L) ? R - (this.x + HALF) : 0; // juste le coin : on se décale
           if (gap && Math.abs(gap) <= CFG.corner && this.free(W, this.x + gap, ny, this.h)) { this.x += gap; this.y = ny; }
-          else { this.y = cy - this.h; this.vy = 0; const y = this.flip ? W.h - 1 - cy : cy; ev.push({ t: 'tete', cells: [...new Set([L, R])].filter(full).map((x) => [x, y]) }); }
+          else { this.y = cy - this.h; this.vy = 0; const y = this.flip ? W.h - 1 - cy : cy; ev.push({ t: 'tete', cells: [...new Set([L, R])].filter(full).map((x) => [x, y]) });
+            if (this.power === 'miel' && this.held && !this.low && this.solid(W, Math.floor(this.x), cy) && ![L, R].some((x) => (this.at(W, x, cy) || {}).crate)) this.grip(2, ev); } // Miel : Saut tenu, il reste collé au plafond
         } else this.y = ny;
         const mid = Math.floor(this.x), r = Math.floor(this.y), t = this.at(W, mid, r); if (t && t.h && this.y < r + t.h[0] + (t.h[1] - t.h[0]) * (this.x - mid)) { this.x = x0; this.vx = 0; } // saut arrêté par un plafond bas, dans une pente : on ne s'y enfonce pas
         return;

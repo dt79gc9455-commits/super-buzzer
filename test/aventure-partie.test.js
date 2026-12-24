@@ -1,11 +1,14 @@
 'use strict';
 /* Les objets de Zinzin Aventure (étape C5) et la solidité de chaque niveau. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), { CFG, World, Player } = require('../shared/aventure'), { Partie, REGLES, verifier, lire, LEGENDE } = require('../shared/aventure-partie'), robot = require('./aventure-robot'); const ok = (t) => console.log('✔ ' + t);
+const D = (fais, jusqua) => ({ fais, jusqua });
 /* Pour chaque niveau : les étapes du chemin direct, et celles d'un parcours complet (voir parcours, dans aventure-robot.js). */
 const PLANS = {
   '1-1': { direct: [25, 41, 60, 80, 100, 115, 130, 144, 161, 178, 192, 212], haut: [222, 9], tout: [25, 41, [46, 9], 60, 80, { toboggan: 'A' }, [20, 5], { saut: 12 }, [20, 5], [34, 8], { toboggan: 'B' }, 130, 144, 161, 176, 185, [187, 11], 192, 212] },
   ennemis: { direct: [25, 46, 60, 70, 88, 100, 112], tout: [25, [39, 7], 46, [56, 7], 70, 88, 100, [106, 7], 112] },
   objets: { direct: [27, 50, 74, 86], tout: [27, 31.5, { plonge: 33 }, [33, 2], 36, [42, 9], 50, { toboggan: 'A' }, [21, 7], { toboggan: 'A' }, 74, 86] },
+  piment: { direct: [22, 40, 55, 68, 75, 96, 113], tout: [[9, 2], { pose: true }, 16, { pose: true }, D({ x: 1, power: true }, (g) => g.p.x > 21), 24, { pose: true }, { attends: 60 }, D({ x: 1, power: true }, (g) => g.bag.has(1)), D({ x: -1 }, (g) => g.p.x < 25), { pose: true }, 40, D({ x: 1 }, (g) => g.foes.list[0].x - g.p.x < 3.5), D({ x: 1, power: true }, (g) => g.foes.list[0].dead), { pose: true }, 68, 74, { pose: true }, D({ x: 1 }, (g) => g.p.x > 77.6), D({ x: 1, jump: true }, (g) => g.p.vy < -6), D({ x: 1, power: true }, (g) => g.bag.has(2)), { pose: true }, [95, 2], { pose: true }, D({ x: 1, power: true }, (g) => !g.p.rush && g.p.hot), { attends: 62 }, D({ x: 1, power: true }, (g) => g.bag.has(3)), D({ x: -1 }, (g) => g.p.x < 96), { pose: true }, 113] },
+  miel: { direct: [14, 21, 29, 42, 55, 70, 80, 95, 104], tout: [[8, 2], { pose: true }, 17, D({ x: 1 }, (g) => g.p.x > 19.5), D({ x: 1, jump: true }, (g) => g.p.cling === 1), D({ x: 1 }, (g) => g.p.ground), { pose: true }, 31, { pose: true }, D({ x: 1 }, (g) => g.p.x > 33.5), D({ x: 1, jump: true }, (g) => g.p.cling === 2), D({ x: 1 }, (g) => g.p.x > 50), D({ down: true }, (g) => g.p.ground), 57, { pose: true }, D({ x: 1, jump: true }, (g) => g.p.cling === 1), D({ x: 1 }, (g) => g.bag.has(2)), D({ x: 1 }, (g) => g.p.x > 63), { pose: true }, D({ x: 1 }, (g) => g.foes.list[0].x - g.p.x < 5.5), D({ power: true }, (g) => g.foes.list[0].slow > 0), 95, { pose: true }, D({ x: 1 }, (g) => g.p.x > 96), D({ x: 1, jump: true }, (g) => g.p.cling === 1), D({ x: 1 }, (g) => g.p.y > 12.4), D({ x: -1 }, (g) => g.bag.has(3)), D({ down: true }, (g) => g.p.ground), 104] },
   essai: { direct: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150], tout: [60, 86, [89, 5], [93, 8], [89, 11], [92, 14], 103, 113, [120, 6], 129, 139, 144, 150, [174, 13]] },
 };
 /* Petit niveau : dessin en lignes, complété par un sol. */
@@ -43,11 +46,12 @@ const run = (g, n, inp = {}) => { const ev = []; for (let i = 0; i < n; i++) for
 { // Le vérificateur de niveau voit les erreurs
   const bad = verifier(niveau(['@..A..?..1..2'])); for (const w of ['gong', 'Clochette 3', 'toboggan A', 'inconnu']) assert(bad.some((b) => b.includes(w)), w); ok('le vérificateur signale un niveau mal écrit');
 }
-{ // Tous les niveaux : le chemin direct, puis un vrai parcours avec les trois Clochettes, sans pouvoir et sans jamais être touché
+{ // Tous les niveaux : le chemin direct, sans pouvoir, puis un vrai parcours avec les trois Clochettes, sans jamais être touché
   const dir = path.join(__dirname, '../aventure/niveaux'), page = fs.readFileSync(path.join(__dirname, '../aventure/index.html'), 'utf8'), files = fs.readdirSync(dir); assert.deepStrictEqual(files.map((f) => f.slice(0, -3)).sort(), Object.keys(PLANS).sort(), 'un niveau sans plan de robot');
   for (const f of files) {
     const level = require(path.join(dir, f)), plan = PLANS[level.id]; assert.equal(f, level.id + '.js'); assert.deepStrictEqual(verifier(level), [], f); assert(page.includes(`niveaux/${f}`), `${f} n'est pas dans index.html`);
-    const r = robot({ ...level, end: undefined }, { goals: plan.direct }); assert(r.ok, `${level.id} : bloqué vers ${r.far}`); const g = new Partie(level); for (const c of r.path) for (let i = 0; i < r.PAS; i++) assert(!has(g.step(c), 'aie')); run(g, 30, { x: 1 }); assert(g.done, level.id + ' : le gong'); assert.equal(g.hearts, 3);
+    const r = robot({ ...level, end: undefined }, { goals: plan.direct }); assert(r.ok, `${level.id} : bloqué vers ${r.far}`); const g = new Partie(level); for (const c of r.path) for (let i = 0; i < r.PAS; i++) { g.power = null; assert(!has(g.step(c), 'aie')); } run(g, 30, { x: 1 }); // sans pouvoir, même en passant devant un coffre
+    assert(g.done, level.id + ' : le gong'); assert.equal(g.hearts, 3);
     const q = robot.parcours(level, plan.tout); assert(q.game.done, level.id); assert.deepStrictEqual(q.game.bells(), ['gardée', 'gardée', 'gardée'], `${level.id} : les Clochettes`); for (const t of ['aie', 'touche', 'trou']) assert(!has(q.events, t), `${level.id} : ${t}`);
     const again = new Partie(level); for (const [c, n] of q.moves) for (let i = 0; i < n; i++) again.step(c); assert.deepStrictEqual([again.p.x, again.p.y, again.coins, again.done], [q.game.p.x, q.game.p.y, q.game.coins, q.game.done]);
     ok(`niveau « ${level.name} » : ${r.seconds.toFixed(0)} s par le chemin direct, ${q.seconds.toFixed(0)} s avec les 3 Clochettes, 3 cœurs intacts`);

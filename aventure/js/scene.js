@@ -86,7 +86,7 @@ const Vue = (() => {
   /* ---------- Caméra : un peu en avant, et stable pendant les petits sauts ---------- */
   const eye = { x: 0, y: 4, ahead: 2 }; let floor = 2, snap = true;
   function follow(dt, x, y, s, wide) {
-    if (s.ground || s.wall) floor = y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
+    if (s.ground || s.wall || s.cling) floor = s.cling === 2 ? y - 2 : y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
     const k = (r) => snap ? 1 : 1 - Math.exp(-r * dt), want = Math.abs(s.vx) > 2 ? Math.sign(s.vx) * 2.6 : s.dir * 1.2; eye.ahead += (want - eye.ahead) * k(2.2); const half = tall * cam.aspect / 2;
     const edge = cave ? .5 : 2, lo = half - edge, hi = wide - half + edge; eye.x += ((lo > hi ? wide / 2 : Math.max(lo, Math.min(hi, x + eye.ahead))) - eye.x) * k(9); eye.y += (Math.max(tall / 2 - .7, floor + tall * .27) - eye.y) * k(s.ground ? 5 : 7); snap = false;
     eye.y = Math.max(Math.min(eye.y, Math.max(tall / 2 - .7, y + tall / 2 - 1)), y + 2.1 - tall / 2); // montée ou chute rapide : jamais hors de l'image
