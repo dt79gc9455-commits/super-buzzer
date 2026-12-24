@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Avis des amis (C11) pas encore reçus.**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Cinquième mini-jeu, en solo et en ligne : Peinture Fraîche (C15). Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -125,7 +125,8 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 **5. Peinture Fraîche** (45 s)
 - But : avoir le plus de carreaux à sa couleur.
 - Commandes : joystick pour courir, bouton pour foncer (recharge 3 s).
-- Détail : on peint où l'on passe, même sur les autres. Un pot apparaît toutes les 10 s et peint un carré de 3 sur 3. Chaque joueur a une couleur et un motif.
+- Détail : on peint où l'on passe, même sur les autres. Un pot apparaît toutes les 10 s et peint un carré de 3 sur 3. Chaque joueur a une couleur et un motif. Sol de 15 sur 9 carreaux. Scores cachés à partir de 35 s, puis décompte de 5 s après la fin : tout le monde monte ensemble, le dernier qui monte encore gagne.
+- Mesuré sur 200 parties : un robot Zinzin gagne 64 % du temps contre deux Sport et un Tranquille ; quatre robots Sport gagnent chacun environ une fois sur quatre.
 - Gagner : le plus de carreaux à la fin. Même nombre : ex aequo.
 - Robots : au hasard (T), vers les zones libres (S), vers les zones du premier et les pots (Z).
 
@@ -318,7 +319,7 @@ Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier 
 - [x] 4. Premier plateau, Île Mangue (C4, C5)
 - [x] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
 - [ ] 6. Tester avec des amis (C11)
-- [ ] 7. Jeu en ligne (C12 à C14)
+- [x] 7. Jeu en ligne (C12 à C14)
 - [ ] 8. Huit autres mini-jeux (C15 à C22)
 - [ ] 9. Objets et surprises (C23, C24)
 - [ ] 10. Dessins (G1 à G5, C25)
