@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : moteur (étape 3) et premier plateau en 3D, l'Île Mangue (C4), faits et testés. Prochaine étape : le tour de jeu en solo (C5).**
+**État : on peut jouer une partie en solo contre 3 robots sur l'Île Mangue (C5). Les mini-jeux et les duels sont tirés au sort en attendant. Prochaine étape : les quatre premiers mini-jeux (C6).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -245,7 +245,9 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - Le quiz et le kart doivent continuer à marcher : `npm test` avant chaque fusion.
 - Pas de lien vers Zinzin Party dans les autres jeux avant le lancement (étape 15).
 - `kart/js/models.js` cherche ses images à côté de lui-même : une autre page peut donc charger les modèles du kart sans rien copier.
-- Voir le plateau : `npm start`, puis `/party/`. `?cases=2,20` place les pilotes sur les cases voulues.
+- Voir le plateau : `npm start`, puis `/party/`. `?vitesse=20&graine=5` accélère la partie et fixe le hasard, pour les essais.
+- `main.js` montre les événements du moteur un par un (`SHOW`). Un nouvel événement du moteur doit y être ajouté : un test le vérifie.
+- Mesuré : 6 tours prennent environ 3 minutes d'animations, sans compter la réflexion ni les mini-jeux.
 
 | Fichier prévu | Rôle | Étape |
 |---|---|---|
@@ -256,6 +258,7 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 | `party/js/boards.js` | plateaux décrits en données : cases, chemins, places de la Couronne | 4 |
 | `party/js/board.js` | plateau en 3D, dé, pions, caméra | 4 |
 | `server/statique.js` | envoi des fichiers d'un jeu, commun au kart et à Zinzin Party | 4 |
+| `party/js/scene.js` | scène 3D : caméra, pilotes, dé, effets ; ne connaît pas les règles | 4 |
 | `party/js/main.js` | menus, déroulement de la partie, sauvegarde | 4 |
 | `party/js/mini.js` | base commune des mini-jeux | 5 |
 | `party/js/mini/*.js` | un fichier par mini-jeu | 5 et 8 |
@@ -287,7 +290,7 @@ Pas encore dans le moteur : boutique et objets, 10 surprises, cadeau du dernier 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
 - [x] 2. Fixer les règles (C1, C2)
 - [x] 3. Moteur des règles (C3)
-- [ ] 4. Premier plateau, Île Mangue (C4, C5)
+- [x] 4. Premier plateau, Île Mangue (C4, C5)
 - [ ] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
 - [ ] 6. Tester avec des amis (C11)
 - [ ] 7. Jeu en ligne (C12 à C14)

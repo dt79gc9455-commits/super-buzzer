@@ -18,7 +18,14 @@ for (const b of BOARDS) { // Vrais plateaux
   assert.deepEqual(n, { depart: 1, bleue: 15, rouge: 6, surprise: 6, boutique: 3, duel: 3, tremplin: 3 }); assert.equal(b.cases.filter((c) => c.next.length > 1).length, 2); assert.equal(b.couronnes.length, 5);
   b.cases.forEach((c, i) => { for (const k of ['x', 'y', 'z']) assert(Number.isFinite(c[k])); b.cases.forEach((d, j) => { if (j > i) assert(Math.hypot(c.x - d.x, c.z - d.z) > 2.6, `cases ${i} et ${j} trop proches`); }); const d = E.distances(b, i); for (const k of b.couronnes) assert(Number.isFinite(d[k])); });
   for (const k of b.couronnes) assert(b.couronnes.some((m) => E.distances(b, k)[m] >= E.CFG.crownMinDistance)); for (const c of b.cases) if (c.type === 'tremplin') assert.notEqual(b.cases[c.vers].type, 'depart');
+  for (const c of b.cases) if (c.next.length > 1) for (const n of c.next) assert(b.def.routes[n], `chemin ${n} sans nom`);
   ok(`${b.name || b.def.name} : ${b.cases.length} cases reliées et bien espacées, Couronne toujours atteignable`);
+}
+{ // La page sait montrer tout ce que le moteur raconte
+  const fs = require('fs'), path = require('path'), main = fs.readFileSync(path.join(__dirname, '../party/js/main.js'), 'utf8'), shown = main.slice(main.indexOf('const SHOW'), main.indexOf('async function play')), seen = new Set(), add = (l) => l.forEach((e) => seen.add(e.t));
+  for (let seed = 1; seed <= 40; seed++) { const g = new E.Party({ board: BOARDS[0], rounds: 10, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
+  const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
+  assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
 }
 { // Cases
   let r = avance(partie(), 0, 1); assert.deepEqual([r.p.pos, r.p.coins], [1, 13]);

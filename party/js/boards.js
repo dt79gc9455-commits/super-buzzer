@@ -2,6 +2,7 @@
    Un plateau est fait de chemins. Le premier est une boucle ; les autres partent d'une case et en rejoignent une autre.
    - cases : une lettre par case (voir LETTRES), numérotées à la suite d'un chemin à l'autre
    - pts   : points par où passe le chemin [x, z, hauteur], x vers la droite, z vers la caméra ; les cases s'y répartissent seules
+   - routes : nom de chaque chemin proposé aux carrefours
    - sauts : arrivée de chaque tremplin ; couronnes : les places possibles de la Couronne
    - comptoirs : le magasin de chaque case boutique
    - decor : [modèle, x, z, taille, rotation], modèles dans SCENERY (kart/js/models.js) ; tout est posé au sol
@@ -22,6 +23,7 @@
       { de: 5, vers: 13, cases: 'rbrtd', pts: [[11.6, 7, 1.7], [10.4, 0.8, 2], [10.8, -5.4, 2]] },  // entre la plage et la cascade
       { de: 17, vers: 24, cases: 'rsbo', pts: [[-10, -6, 2.2], [-9.6, 0.4, 1.9], [-12, 4.6, 1.5]] }, // sous les manguiers
     ],
+    routes: { 6: 'La plage', 28: 'Le raccourci', 18: 'La côte', 33: 'Les manguiers' }, // nom affiché aux carrefours, par première case
     sauts: { 15: 20, 22: 27, 31: 16 }, couronnes: [10, 20, 26, 30, 34],
     ile: [26, 18.5], plage: 14,                            // demi-largeur, demi-profondeur, x où commence la plage
     riviere: [[-0.9, -2.7], [0.9, -2.5], [0.2, 0], [1.2, 5], [2.6, 10], [2.8, 15], [3.6, 24]], // du pied de la cascade à la mer

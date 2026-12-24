@@ -1,0 +1,124 @@
+/* La scène 3D de Zinzin Party : lumière, caméra, pilotes, dé, effets. Ne connaît pas les règles.
+   Toutes les animations passent par tween() et suivent Scene.speed. */
+'use strict';
+const Scene = (() => {
+  const $ = (id) => document.getElementById(id), app = $('app'), view = $('view'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, { lerp } = THREE.MathUtils;
+  const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .5, 500); scene.fog = new THREE.Fog('#bfeef0', 70, 210); scene.background = new THREE.Color('#bfeef0');
+  scene.add(new THREE.HemisphereLight('#e6f8ff', '#e8cf9c', 1.55));
+  const sun = new THREE.DirectionalLight('#fff2cf', 2.5); sun.position.set(16, 34, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 5, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(sun);
+  let world = null, T = 0, W = 1, H = 1, turned = false, fit = 60;
+
+  /* ---------- Animations ---------- */
+  const tweens = new Set();
+  const tween = (ms, f = () => {}) => new Promise((ok) => tweens.add({ t: 0, ms, f, ok })), ease = (k) => k * k * (3 - 2 * k);
+  function advance(dt) { for (const w of [...tweens]) { w.t += dt * 1000 * S.speed; const k = Math.min(1, w.t / w.ms); w.f(k); if (k === 1) { tweens.delete(w); w.ok(); } } }
+
+  /* ---------- Caméra : suit un point, ou montre toute l'île ---------- */
+  const WIDE = { x: 0, z: 1.1 }, goal = { x: 0, z: 1.1, d: 0 }, now = { x: 0, z: 1.1, d: 0 }; let wide = true;
+  function resize() {
+    turned = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
+    W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    const t = Math.tan(cam.fov * Math.PI / 360); fit = Math.max(24.5 / (t * cam.aspect) + 6, 17 / t); if (!now.d) now.d = goal.d = fit;
+  }
+  addEventListener('resize', resize);
+  const fingers = new Map(), at = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]), spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  const zoom = (k) => { if (wide) { goal.d = goal.d || fit; Object.assign(goal, { x: now.x, z: now.z, d: Math.max(12, Math.min(fit, now.d * k)) }); free = true; } }; let free = false; // en vue d'ensemble : glisser et zoomer librement
+  view.addEventListener('pointerdown', (e) => { view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); });
+  view.addEventListener('pointermove', (e) => {
+    const p = fingers.get(e.pointerId); if (!p || !wide) return; const q = at(e);
+    if (fingers.size === 2) { const a = spread(); fingers.set(e.pointerId, q); zoom(a / Math.max(20, spread())); return; }
+    if (!free) Object.assign(goal, WIDE, { d: fit }); free = true; const k = goal.d / H * .62; goal.x = Math.max(-24, Math.min(24, goal.x - (q[0] - p[0]) * k)); goal.z = Math.max(-16, Math.min(16, goal.z - (q[1] - p[1]) * k * 1.25)); fingers.set(e.pointerId, q);
+  });
+  for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => fingers.delete(e.pointerId));
+  view.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+  const target = new THREE.Vector3(); let subject = null; // point ou pilote suivi
+  function moveCamera(dt) {
+    if (wide && !free) Object.assign(goal, WIDE, { d: fit }); else if (!wide && subject) { target.copy(subject.isVector3 ? subject : subject.root.position); goal.x = target.x; goal.z = target.z - 1.7; goal.d = 16.5; }
+    const k = calm ? 1 : 1 - Math.exp(-4.5 * dt * Math.max(1, S.speed * .7)); for (const a in now) now[a] += (goal[a] - now[a]) * k;
+    const tilt = .98 - .42 * (1 - Math.min(1, now.d / fit)); const y = 1.5 + 2.2 * (1 - Math.min(1, now.d / fit)); /* de près, on vise plus haut : le dé tient sous le bandeau */ cam.position.set(now.x, y + Math.sin(tilt) * now.d, now.z + Math.cos(tilt) * now.d); cam.lookAt(now.x, y, now.z);
+  }
+
+  /* ---------- Pilotes ---------- */
+  const pilots = new Map(), REST = [[-.5, .62, .32], [.5, .62, .32]], UP = [[-.62, 1.95, .2], [.62, 1.95, .2]];
+  function pilot(id, racer, n) { const p = makePilot(RACERS[racer]); p.id = id; p.at = n; p.phase = pilots.size * 1.7; p.busy = false; p.root.scale.setScalar(1.2); p.hands(...REST); scene.add(p.root); pilots.set(id, p); return p; }
+  const turn = (p, a, ms = 160) => { const from = p.root.rotation.y, d = Math.atan2(Math.sin(a - from), Math.cos(a - from)); return tween(ms, (k) => { p.root.rotation.y = from + d * k; }); };
+  // Range les pilotes d'une même case en cercle ; la Couronne monte s'il y a quelqu'un dessous.
+  function settle(ms = 260) {
+    const by = {}; for (const p of pilots.values()) (by[p.at] = by[p.at] || []).push(p); const all = [];
+    for (const n in by) by[n].forEach((p, i) => { const a = p.root.position.clone(), b = world.spot(+n, i, by[n].length); if (a.distanceTo(b) > .02) all.push(tween(ms, (k) => p.root.position.lerpVectors(a, b, ease(k)))); });
+    world.setCrown(world.crown, !!by[world.crown]); return Promise.all(all);
+  }
+  async function hop(id, n, ms = 330, high = .75) {
+    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; p.at = n; turn(p, Math.atan2(b.x - a.x, b.z - a.z), ms * .5);
+    await tween(ms, (k) => { p.root.position.lerpVectors(a, b, k); p.root.position.y += Math.sin(k * Math.PI) * high; const s = Math.sin(k * Math.PI * 2) * .35; p.hands([-.5, .75 + s, .35], [.5, .75 - s, .35]); }); p.hands(...REST); p.busy = false;
+  }
+  async function leap(id, n) { // tremplin
+    const p = pilots.get(id), a = p.root.position.clone(), b = world.spot(n); p.busy = true; turn(p, Math.atan2(b.x - a.x, b.z - a.z)); await tween(260, (k) => { p.root.scale.y = 1.2 - .35 * Math.sin(k * Math.PI); }); p.at = n; p.hands(...UP); ring(a, CASES.tremplin.c);
+    await tween(1050, (k) => { p.root.position.lerpVectors(a, b, ease(k)); p.root.position.y += Math.sin(k * Math.PI) * 6; p.root.rotation.x = calm ? 0 : k * Math.PI * 2; }); p.root.rotation.x = 0; p.hands(...REST); ring(b, CASES.tremplin.c); p.busy = false;
+  }
+  async function mood(id, happy) { // content : saute les bras en l'air ; déçu : se tasse et secoue la tête
+    const p = pilots.get(id), y = p.root.position.y; p.busy = true; turn(p, 0); if (happy) p.hands(...UP);
+    await tween(happy ? 760 : 700, (k) => { if (happy) p.root.position.y = y + Math.abs(Math.sin(k * Math.PI * 2)) * .7; else { p.root.scale.y = 1.2 - .2 * Math.sin(k * Math.PI); p.head.rotation.y = Math.sin(k * Math.PI * 5) * .4 * (1 - k); } });
+    p.root.position.y = y; p.root.scale.y = 1.2; p.head.rotation.y = 0; p.hands(...REST); p.busy = false;
+  }
+
+  /* ---------- Effets : anneau de couleur, pièces, confettis ---------- */
+  const flat = new THREE.RingGeometry(.86, 1, 40); flat.rotateX(-Math.PI / 2);
+  function ring(pos, color) { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false })); m.position.copy(pos); m.position.y += .1; scene.add(m); tween(650, (k) => { m.scale.setScalar(1 + k * 2.2); m.material.opacity = 1 - k; }).then(() => { scene.remove(m); m.material.dispose(); }); }
+  const coinGeo = G.cyl(.2, .2, .07, 16), bitGeo = G.box(.16, .16, .04), gold = new THREE.MeshStandardMaterial({ color: '#ffc21f', roughness: .35, metalness: .25, emissive: '#6a4300' });
+  function burst(pos, n, { coins = true, colors = ['#e8262c', '#ffd23f', '#2f7df0', '#2fa84a', '#ff5fa0'], up = 1, ms = 950 } = {}) {
+    if (calm) return; const mats = coins ? [gold] : colors.map((c) => new THREE.MeshBasicMaterial({ color: c })), list = [...Array(n)].map((_, i) => { const m = new THREE.Mesh(coins ? coinGeo : bitGeo, mats[i % mats.length]), a = i / n * 6.2832 + Math.random(); m.v = [Math.cos(a) * (1 + Math.random()), up * (3.4 + Math.random() * 2.4), Math.sin(a) * (1 + Math.random())]; scene.add(m); return m; });
+    tween(ms, (k) => { const t = k * ms / 1000; for (const m of list) { m.position.set(pos.x + m.v[0] * t * 1.5, pos.y + 1.6 + m.v[1] * t - 5.5 * t * t, pos.z + m.v[2] * t * 1.5); m.rotation.set(t * 9 + m.v[0], t * 7, 0); m.scale.setScalar(Math.min(1, (1 - k) * 4)); } }).then(() => { for (const m of list) scene.remove(m); if (!coins) mats.forEach((m) => m.dispose()); });
+  }
+
+  /* ---------- Dé de 1 à 10 : les chiffres défilent, puis le bon s'affiche ---------- */
+  const die = new THREE.Group(), faces = []; let spinning = false, face; {
+    const ink = '#d01f28', tex = (n) => canvasTex(128, 128, (c, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = ink; c.font = '400 92px "Titan One", Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 6); });
+    die.redraw = () => { faces.forEach((t) => t.dispose()); faces.length = 0; for (let n = 1; n <= 10; n++) faces.push(tex(n)); if (face) face.map = faces[0]; };
+    die.redraw(); face = new THREE.MeshStandardMaterial({ map: faces[0], roughness: .4 }); const body = new THREE.Mesh(G.round(1.3, 1.3, 1.3, .2), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .4 })); body.castShadow = true; die.add(body);
+    for (const [x, y, z, a, b] of [[0, 0, 1, 0, 0], [0, 0, -1, 0, Math.PI], [1, 0, 0, 0, Math.PI / 2], [-1, 0, 0, 0, -Math.PI / 2], [0, 1, 0, -Math.PI / 2, 0], [0, -1, 0, Math.PI / 2, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), face); m.position.set(x * .656, y * .656, z * .656); m.rotation.set(a, b, 0); die.add(m); }
+    die.visible = false; scene.add(die);
+  }
+  const overHead = (p, h = 3.5) => { die.position.copy(p.root.position); die.position.y += h; };
+  function dieSpin(id) { const p = pilots.get(id); overHead(p); die.scale.setScalar(1); die.visible = spinning = true; turn(p, 0); }
+  async function dieStop(id, n) {
+    const p = pilots.get(id); p.busy = true; const y = p.root.position.y, a = p.root.position; await tween(150, (k) => { a.y = y + k * .9; p.hands(...UP); }); spinning = false; face.map = faces[n - 1]; const r = die.rotation.clone();
+    await tween(170, (k) => { a.y = y + (1 - k) * .9; die.rotation.set(lerp(r.x % 6.2832, .32, k), lerp(r.y % 6.2832, 0, k), 0); die.scale.setScalar(1 + .45 * Math.sin(k * Math.PI)); }); p.hands(...REST); ring(p.root.position, '#ffffff'); await tween(620); await tween(180, (k) => die.scale.setScalar(1 - k * .98)); die.visible = false; p.busy = false;
+  }
+
+  /* ---------- Couronne et cadeau ---------- */
+  async function crownTo(id) { // la Couronne se pose sur la tête
+    const p = pilots.get(id), m = new THREE.Mesh(CROWN(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .25, emissive: '#5a3a00', emissiveIntensity: .5 })); scene.add(m); world.showCrown(false); p.busy = true; turn(p, 0); p.hands(...UP); const y = p.root.position.y;
+    await tween(900, (k) => { m.position.set(p.root.position.x, y + lerp(6.5, 3.35, ease(k)), p.root.position.z); m.rotation.y = k * 9; }); burst(p.root.position, 40, { coins: false, ms: 1700, up: 1.3 }); ring(p.root.position, '#ffd23f');
+    await tween(1400, (k) => { const h = Math.abs(Math.sin(k * Math.PI * 3)) * .6; p.root.position.y = y + h; m.position.y = y + 3.35 + h; m.rotation.y += .05; }); await tween(220, (k) => m.scale.setScalar(1 - k * .98)); scene.remove(m); m.geometry.dispose(); m.material.dispose(); p.root.position.y = y; p.hands(...REST); p.busy = false;
+  }
+  async function crownMove(n) { world.setCrown(n, [...pilots.values()].some((p) => p.at === n)); world.showCrown(true); ring(world.spot(n), '#ffd23f'); burst(world.spot(n), 10); await tween(1100); }
+  const giftGeo = bake([[G.round(1.1, .8, 1.1, .1), '#2fa84a', [0, .4, 0]], [G.round(1.25, .3, 1.25, .08), '#48c763', [0, .92, 0]], [G.box(.24, .84, 1.14), '#fff', [0, .42, 0]], [G.box(.26, .33, 1.28), '#fff', [0, .92, 0]], ...[-1, 1].map((d) => [G.tor(.2, .07, 14), '#fff', [d * .2, 1.22, 0], [0, 0, d * .5]])]);
+  async function gift(id) { const p = pilots.get(id), m = new THREE.Mesh(giftGeo, PAINT()); m.castShadow = true; scene.add(m); await tween(520, (k) => { m.position.copy(p.root.position); m.position.y += lerp(7, 2.9, ease(k)); m.rotation.y = k * 4; }); await tween(420, (k) => { m.rotation.z = Math.sin(k * 30) * .15; m.scale.setScalar(1 + k * .3); }); burst(p.root.position, 22, { coins: false }); scene.remove(m); m.material.dispose(); }
+
+  /* ---------- Repères à l'écran : place d'un point 3D dans la page ---------- */
+  const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
+
+  /* ---------- Portraits photographiés depuis les vrais modèles ---------- */
+  function portraits() {
+    const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4), bg = renderer.getClearAlpha(); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2)); c.position.set(.5, 1.9, 4.2); c.lookAt(0, 1.62, 0);
+    renderer.setClearColor(0, 0); renderer.setPixelRatio(1); renderer.setSize(144, 144, false); const list = RACERS.map((r) => { const p = makePilot(r); s.add(p.root); renderer.render(s, c); const u = view.toDataURL(); s.remove(p.root); return u; }); renderer.setClearAlpha(bg); resize(); return list;
+  }
+
+  let last = 0, flick = 0;
+  function frame(ms) {
+    const dt = Math.min(.12, ms / 1000 - last); last = ms / 1000; T += dt; advance(dt);
+    if (spinning) { die.rotation.x += dt * 9; die.rotation.y += dt * 7; if ((flick += dt) > .07) { flick = 0; face.map = faces[Math.floor(Math.random() * 10)]; } }
+    if (world) { world.update(dt, calm ? 0 : T); if (!calm) for (const p of pilots.values()) if (!p.busy) { p.head.rotation.z = Math.sin(T * 1.6 + p.phase) * .06; p.body.position.y = Math.abs(Math.sin(T * 2.2 + p.phase)) * .05; } }
+    moveCamera(dt); renderer.render(scene, cam); if (S.onframe) S.onframe(dt); requestAnimationFrame(frame);
+  }
+
+  const S = {
+    speed: 1, onframe: null, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    load(board) { world = buildBoard(board); scene.add(world.group); resize(); requestAnimationFrame(frame); },
+    clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
+    follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
+  };
+  return S;
+})();

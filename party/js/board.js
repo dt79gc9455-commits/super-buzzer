@@ -110,6 +110,7 @@ function buildBoard(board) {
     spot(n, i = 0, total = 1) { const c = board.cases[n], a = i / total * 6.2832 + Math.PI / 4 * (total > 2 ? 1 : 0), r = total > 1 ? Math.min(.95, .42 + total * .09) : 0; return new THREE.Vector3(c.x + Math.cos(a) * r, c.y + top, c.z + Math.sin(a) * r); },
     get crown() { return at; },
     setCrown(n, occupied) { at = n; const c = board.cases[n]; crown.position.set(c.x, c.y + top, c.z); crown.userData.high = occupied ? 3.5 : 1.35; }, // plus haut si quelqu'un est dessous
+    showCrown(v) { crown.visible = v; },
     update(dt, T) { for (const f of anim) f(dt, T); },
   };
   return api;

@@ -1,57 +1,149 @@
-/* Zinzin Party : affiche le plateau. Pour l'instant une visite de l'île avec les 8 pilotes ; le tour de jeu arrive ensuite (C5). */
+/* Zinzin Party : menu, tableau de bord et déroulement d'une partie en solo.
+   Les règles sont dans shared/party.js : ici, on répond à ce que le moteur attend, puis on montre ses événements. */
 'use strict';
 {
-const $ = (id) => document.getElementById(id), app = $('app'), board = ZPBoards.BOARDS[0];
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .5, 500); scene.fog = new THREE.Fog('#bfeef0', 70, 210); scene.background = new THREE.Color('#bfeef0');
-scene.add(new THREE.HemisphereLight('#e6f8ff', '#e8cf9c', 1.55));
-const sun = new THREE.DirectionalLight('#fff2cf', 2.5); sun.position.set(16, 34, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 5, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(sun);
+const $ = (id) => document.getElementById(id), { Party, CFG, MINIS, LEVELS, distances } = ZPEngine, board = ZPBoards.BOARDS[0], S = Scene, params = new URLSearchParams(location.search);
+const LEVEL_NAMES = ['Tranquille', 'Sport', 'Zinzin'], TITLE_NAMES = { minijeux: 'Roi des mini-jeux', marcheur: 'Grand marcheur', depensier: 'Dépensier', malchanceux: 'Malchanceux' };
+const COIN = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><circle cx="10" cy="10" r="4.6" fill="none" stroke="#c98500" stroke-width="2"/></svg>', CROWN_ICON = '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16.5 1.6 6l4.9 4L10 3l3.500 7 4.900-4-.9 10.500z" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></svg>';
+let faces = [], g = null, me = null, shown = {}, fast = false;
 
-const world = buildBoard(board); scene.add(world.group);
-$('name').textContent = board.def.name; $('note').textContent = board.def.note;
-
-/* Pilotes : ?cases=0,5,12… les place où l'on veut ; sinon les 8 sont répartis sur le tour de l'île. */
-const want = (new URLSearchParams(location.search).get('cases') || '').split(',').filter((x) => x !== '').map(Number).filter((n) => board.cases[n]);
-const where = RACERS.map((_, i) => (want.length ? want[i % want.length] : [0, 3, 7, 11, 15, 20, 25, 30][i])), pilots = RACERS.map((r, i) => {
-  const k = makePilot(r), same = where.map((n, j) => (n === where[i] ? j : -1)).filter((j) => j >= 0); k.root.position.copy(world.spot(where[i], same.indexOf(i), same.length)); k.root.scale.setScalar(same.length > 4 ? .8 : 1.25); k.y = k.root.position.y; scene.add(k.root); return k;
-});
-world.setCrown(board.couronnes[0], where.includes(board.couronnes[0]));
-
-/* Caméra : toute l'île, ou un pilote de près. Glisser pour se déplacer, pincer ou molette pour zoomer. */
-const WIDE = { x: 0, z: 1.1, d: 0 }, goal = { ...WIDE }, now = { ...WIDE }; let near = -1, W = 1, H = 1, turned = false, fit = 60;
-function resize() {
-  turned = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
-  W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
-  const t = Math.tan(cam.fov * Math.PI / 360); fit = Math.max(24.5 / (t * cam.aspect) + 6, 15.4 / t); // l'île entière tient en largeur et en hauteur
-  if (near < 0) goal.d = fit; if (!now.d) now.d = fit;
+/* ---------- Réglages mémorisés et menu ---------- */
+const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-party')) || {}; } catch (e) { return {}; } })(), pickN = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
+const sel = { racers: pickN(save.racers, RACERS.length, 0), rounds: pickN(save.rounds, 3, 0), level: pickN(save.level, 3, 1) };
+function radio(id, list) {
+  const host = $(id); host.innerHTML = list.map((h, i) => `<button role="radio" aria-checked="${sel[id] === i}" tabindex="${sel[id] === i ? 0 : -1}">${h}</button>`).join('');
+  const choose = (i) => { sel[id] = i; [...host.children].forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); host.children[i].focus(); try { localStorage.setItem('zinzin-party', JSON.stringify(sel)); } catch (e) { /* stockage indisponible */ } };
+  [...host.children].forEach((b, i) => { b.onclick = () => choose(i); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); choose((i + d + list.length) % list.length); } }; });
 }
-addEventListener('resize', resize); resize();
-function look(i) { near = i; if (i < 0) Object.assign(goal, WIDE, { d: fit }); else { const c = board.cases[where[i]]; Object.assign(goal, { x: c.x, z: c.z, d: 14 }); } $('b-near').textContent = i < 0 ? 'Voir de près' : i < pilots.length - 1 ? 'Pilote suivant' : 'Toute l\'île'; }
-$('b-near').onclick = () => look(near + 1 < pilots.length ? near + 1 : -1);
-const fingers = new Map(), at = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]), spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-const zoom = (k) => { goal.d = Math.max(12, Math.min(fit * 1.1, goal.d * k)); };
-$('view').addEventListener('pointerdown', (e) => { $('view').setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); });
-$('view').addEventListener('pointermove', (e) => {
-  const p = fingers.get(e.pointerId); if (!p) return; const q = at(e);
-  if (fingers.size === 2) { const a = spread(); fingers.set(e.pointerId, q); zoom(a / Math.max(20, spread())); return; }
-  const k = goal.d / H * .62; goal.x = Math.max(-24, Math.min(24, goal.x - (q[0] - p[0]) * k)); goal.z = Math.max(-16, Math.min(16, goal.z - (q[1] - p[1]) * k * 1.25)); fingers.set(e.pointerId, q);
-});
-for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, (e) => fingers.delete(e.pointerId));
-$('view').addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
-
-/* Légende */
-for (const k in CASES) { const li = document.createElement('li'), c = document.createElement('canvas'), t = document.createElement('span'), b = document.createElement('b'); c.width = c.height = 64; drawCase(c.getContext('2d'), 64, k); b.textContent = CASES[k].name; t.append(b, ' : ' + CASES[k].txt); li.append(c, t); $('legend').append(li); }
-$('b-legend').onclick = () => { const h = $('legend').hidden = !$('legend').hidden; $('b-legend').setAttribute('aria-expanded', String(!h)); };
-
-let last = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function frame(ms) {
-  const T = ms / 1000, dt = Math.min(.05, T - last); last = T; const k = calm ? 1 : 1 - Math.exp(-4 * dt); for (const a in now) now[a] += (goal[a] - now[a]) * k;
-  const tilt = .98 - .5 * (1 - Math.min(1, now.d / fit)); cam.position.set(now.x, 1.5 + Math.sin(tilt) * now.d, now.z + Math.cos(tilt) * now.d); cam.lookAt(now.x, 1.5, now.z);
-  world.update(dt, calm ? 0 : T); if (!calm) pilots.forEach((p, i) => { p.root.position.y = p.y + Math.abs(Math.sin(T * 2.2 + i)) * .1; p.head.rotation.z = Math.sin(T * 1.6 + i) * .06; });
-  renderer.render(scene, cam); requestAnimationFrame(frame);
+function menu() {
+  S.clear(); S.setWide(true); $('game').hidden = true; $('menu').hidden = false; S.world.setCrown(board.couronnes[0]); S.world.showCrown(true);
+  radio('racers', RACERS.map((r, i) => `<img src="${faces[i]}" alt="">${r.name}`)); radio('rounds', CFG.rounds.map((n) => n + ' tours')); radio('level', LEVEL_NAMES);
 }
-requestAnimationFrame(frame);
-Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]).then(() => { $('load').classList.add('off'); app.dataset.ready = '1'; });
-window.ZP = { world, look, info: () => renderer.info.render, heads: () => headsIn };
+$('play').onclick = () => start();
+
+/* ---------- Tableau de bord : il suit les événements, pas l'état du moteur, qui a déjà tout calculé ---------- */
+const who = (id) => shown[id], name = (id) => (id === me ? 'Toi' : who(id).name);
+const order = () => Object.values(shown).sort((a, b) => b.crowns - a.crowns || b.coins - a.coins), place = (p) => 1 + order().filter((q) => q.crowns > p.crowns || (q.crowns === p.crowns && q.coins > p.coins)).length;
+function hud(active) {
+  if (active !== undefined) for (const id in shown) shown[id].on = id === active;
+  $('players').innerHTML = g.s.order.map((id) => { const p = who(id), n = place(p); return `<li class="${p.on ? 'on' : ''}"><img src="${faces[p.racer]}" alt=""><div><span class="n">${p.name}${id === me ? ' (toi)' : ''}</span><span class="v"><span>${CROWN_ICON}${p.crowns}</span><span>${COIN}${p.coins}</span></span></div><span class="pl" aria-label="Place">${n}${n === 1 ? 'er' : 'e'}</span></li>`; }).join('');
+}
+let bannerNo = 0; // ms : temps d'affichage ; sans ms, reste jusqu'au suivant
+async function say(text, ms = 1100, gold = false) { const n = ++bannerNo, b = $('banner'); b.textContent = text; b.classList.toggle('gold', gold); b.classList.add('on'); if (ms) { await S.wait(ms); if (n === bannerNo) b.classList.remove('on'); } }
+const hush = () => { bannerNo++; $('banner').classList.remove('on'); };
+function float(id, text, bad) { const b = document.createElement('b'), p = S.pilots.get(id); b.textContent = text; b.className = bad ? 'bad' : ''; $('float').append(b); S.tween(1000, (k) => { const [x, y] = S.project(p.root.position, 3 + k * 1.1); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${Math.min(1, .5 + k * 4)})`; b.style.opacity = String(Math.min(1, (1 - k) * 3)); }).then(() => b.remove()); }
+let steps = null; // { id, n } : pas restants affichés au-dessus du pilote
+S.onframe = () => {
+  if (steps) { const [x, y] = S.project(S.pilots.get(steps.id).root.position, 3.3); $('left').style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
+  if (arrows.length) layArrows();
+};
+const count = (id, n) => { steps = n ? { id, n } : null; $('left').hidden = !n; $('left').textContent = n || ''; };
+
+/* Vitesse : les robots vont plus vite que toi, et le bouton accélère tout ce qui n'est pas ton tour. */
+const TEST = Number(params.get('vitesse')) || 1; // pour les essais automatiques
+const pace = (id) => { S.speed = TEST * (id === me ? 1 : fast ? 4 : 1.5); };
+$('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', String(fast)); if (g && g.s.wait && !waiting) pace(current); };
+const setMap = (v) => { S.setWide(v); $('map').setAttribute('aria-pressed', String(v)); $('map').textContent = v ? 'Revenir' : 'Voir l\'île'; };
+$('map').onclick = () => setMap(!S.wide);
+
+/* ---------- Cartes et choix du joueur ---------- */
+let current = null, waiting = false;
+function card(html, onPick) { // renvoie la valeur data-v du bouton touché
+  return new Promise((ok) => {
+    const back = document.activeElement; $('card-in').innerHTML = html; $('card').hidden = false; const first = $('card-in').querySelector('.big') || $('card-in').querySelector('button'); first.focus({ preventScroll: true });
+    $('card-in').onclick = (e) => { const b = e.target.closest('button'); if (!b || (onPick && onPick(b) === false)) return; $('card').hidden = true; $('card-in').onclick = null; if (back && back.isConnected) back.focus({ preventScroll: true }); ok(b.dataset.v); };
+  });
+}
+$('card').addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const l = [...$('card-in').querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); });
+const pressed = (el) => new Promise((ok) => { el.hidden = false; el.focus({ preventScroll: true }); const key = (e) => { if ((e.key === ' ' || e.key === 'Enter') && $('card').hidden && (document.activeElement === el || document.activeElement === document.body)) { e.preventDefault(); done(); } }, done = () => { el.onclick = null; removeEventListener('keydown', key); el.hidden = true; ok(); }; el.onclick = done; addEventListener('keydown', key); });
+
+let arrows = []; // [{ el, to }] : une flèche par chemin, posée sur la case où il mène
+function layArrows() {
+  const [W, H] = S.size, from = S.project(S.pilots.get(me).root.position, .5), L = arrows.map((a) => { const [x, y] = S.project(S.world.spot(a.to), .4), dx = x - from[0], dy = y - from[1], l = Math.hypot(dx, dy) || 1, r = Math.max(l, 130); return { a, x: from[0] + dx / l * r, y: from[1] + dy / l * r, turn: Math.atan2(dy, dx) * 180 / Math.PI, w: a.el.offsetWidth, h: a.el.offsetHeight }; });
+  const head = S.project(S.pilots.get(me).root.position, 3.2)[1], [l0, r0] = L.slice().sort((p, q) => p.x - q.x); // jamais sur le pilote : on écarte de côté
+  for (const o of L) if (Math.abs(o.x - from[0]) < o.w / 2 + 48 && o.y + o.h / 2 > head && o.y - o.h / 2 < from[1] + 10) o.x = from[0] + (o === (r0 || l0) && r0 ? 1 : -1) * (o.w / 2 + 48);
+  if (L.length === 2) { const [p, q] = L[0].x < L[1].x ? L : [L[1], L[0]], gapX = (p.w + q.w) / 2 + 14 - (q.x - p.x), gapY = (p.h + q.h) / 2 + 12 - Math.abs(q.y - p.y); if (gapX > 0 && gapY > 0) { p.x -= gapX / 2; q.x += gapX / 2; } }
+  for (const o of L) { const x = Math.max(o.w / 2 + 12, Math.min(W - o.w / 2 - 12, o.x)), y = Math.max(74 + o.h / 2, Math.min(H - o.h / 2 - 72, o.y)); o.a.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; o.a.svg.style.transform = `rotate(${o.turn}deg)`; }
+}
+function choosePath(w) {
+  return new Promise((ok) => {
+    arrows = w.options.map((to) => { const el = document.createElement('button'), d = distances(board, to)[shownCrown] + 1; el.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14h15V5l17 15-17 15v-9H4z" fill="#e8262c" stroke="#2a1a2e" stroke-width="3" stroke-linejoin="round"/></svg>${board.def.routes[to] || 'Par ici'}<small>Couronne à ${d} case${d > 1 ? 's' : ''}</small>`; el.onclick = () => { $('arrows').innerHTML = ''; arrows = []; hush(); ok({ to }); }; $('arrows').append(el); return { el, to, svg: el.firstChild }; });
+    say(`Choisis ton chemin : encore ${w.left} case${w.left > 1 ? 's' : ''}`, 0); arrows[0].el.focus({ preventScroll: true });
+  });
+}
+async function human(w) {
+  waiting = true; S.speed = TEST; let a;
+  if (w.t === 'roll') { S.dieSpin(me); say('À toi ! Arrête le dé', 0, true); await pressed($('roll')); hush(); a = {}; }
+  else if (w.t === 'path') { $('left').hidden = true; a = await choosePath(w); $('left').hidden = false; }
+  else if (w.t === 'buy') a = { yes: (await card(`<h3>Une Couronne à vendre !</h3><p>Elle coûte ${w.price} pièces. Tu en as ${who(me).coins}.</p><div class="row"><button class="big" data-v="1">Acheter</button><button data-v="">Non merci</button></div>`)) === '1' };
+  else {
+    let target = w.targets.reduce((x, y) => (who(y).coins > who(x).coins ? y : x));
+    const bet = await card(`<h3>Duel !</h3><p>Choisis un adversaire, puis ta mise. Le gagnant prend la mise de l'autre.</p><div class="row" role="group" aria-label="Adversaire">${w.targets.map((id) => `<button class="who" data-t="${id}" aria-checked="${id === target}" role="radio"><img src="${faces[who(id).racer]}" alt="">${who(id).name}<span>${COIN}${who(id).coins}</span></button>`).join('')}</div><div class="row">${w.bets.map((b, i) => `<button class="${i ? '' : 'big'}" data-v="${b}">Miser ${b}</button>`).join('')}</div>`, (b) => { if (!b.dataset.t) return true; target = b.dataset.t; for (const x of $('card-in').querySelectorAll('.who')) x.setAttribute('aria-checked', String(x === b)); return false; });
+    a = { target, bet: Number(bet) };
+  }
+  if (S.wide) setMap(false); waiting = false; return a;
+}
+
+/* Mini-jeux : pas encore construits, le résultat est tiré au hasard (étape 5). */
+async function mini(w) {
+  const m = MINIS.find((x) => x.id === w.game), ids = w.teams.flat(), result = w.kind === 'solo' ? { scores: Object.fromEntries(ids.map((id) => [id, Math.random()])) } : { winner: Math.random() < .5 ? 0 : 1 }, gain = ZPEngine.gains(w, result); waiting = true;
+  if (w.duel) await say(`${m.name} : le duel est tiré au sort pour l'instant`, 1500);
+  else { setMap(true); hud(null); await card(`<h3>${m.name}</h3><p>Ce mini-jeu arrive bientôt. En attendant, les pièces sont tirées au sort.</p><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === me ? 'me' : ''}"><td><img src="${faces[who(id).racer]}" alt=""></td><td>${who(id).name}</td><td>+${gain[id]} ${COIN}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`); setMap(false); }
+  waiting = false; return g.miniResult(result);
+}
+
+/* ---------- Montrer les événements du moteur, un par un ---------- */
+let shownCrown = 0;
+const SHOW = {
+  async order(e) { hud(); await say(`${name(e.order[0])} commence${e.order[0] === me ? 's' : ''} ! Ensuite : ${e.order.slice(1).map((id) => (id === me ? 'toi' : who(id).name)).join(', ')}`, 2600, true); },
+  async crown(e) { const first = !shownCrown; shownCrown = e.to; if (first) { S.follow(S.world.spot(e.to)); setMap(false); await S.wait(500); } const back = S.pilots.get(current); S.follow(S.world.spot(e.to)); if (!first) await S.wait(650); say(first ? 'La Couronne est ici !' : 'La Couronne déménage !', 1500, true); await S.crownMove(e.to); await S.wait(300); if (back) S.follow(back); },
+  async round(e) { $('round').textContent = `Tour ${e.n}/${g.s.rounds}`; await say(`Tour ${e.n} sur ${g.s.rounds}`, 1000); },
+  async final() { await say('Zinzin finale ! Les cases bleues et rouges comptent double', 2600, true); },
+  async dice(e) { await S.dieStop(e.id, e.n); count(e.id, e.n); },
+  async step(e) { await S.hop(e.id, e.to, 330, .75); count(e.id, e.left); const p = who(e.id); if (e.to === shownCrown && p.coins < CFG.crownPrice && e.id === me) await say(`Il te faut ${CFG.crownPrice} pièces pour la Couronne`, 1300); },
+  async land(e) { count(e.id, 0); if (CASES[e.type]) S.ring(S.world.spot(e.at), CASES[e.type].c); if (e.type === 'boutique') await say('La boutique est encore fermée', 1100); },
+  async jump(e) { say('Tremplin !', 1200); await S.leap(e.id, e.to); },
+  async coins(e) {
+    const p = who(e.id); p.coins = e.total; hud(); if (e.why === 'mini') return; float(e.id, (e.n > 0 ? '+' : '') + e.n, e.n < 0); if (e.why === 'couronne') return;
+    S.burst(S.pilots.get(e.id).root.position, Math.min(10, Math.abs(e.n)), { up: e.n > 0 ? 1 : .3 }); await S.mood(e.id, e.n > 0);
+  },
+  async surprise(e) { say('Surprise…', 900); await S.gift(e.id); await say({ gain: 'Un trésor : 5 pièces !', perte: 'Une mouette vole 5 pièces !', couronne: 'Coup de vent : la Couronne s\'envole !' }[e.what], 1200, e.what === 'gain'); },
+  async buy(e) { who(e.id).crowns = e.crowns; say(e.id === me ? 'Tu gagnes une Couronne !' : `${who(e.id).name} gagne une Couronne !`, 2400, true); await S.crownTo(e.id); hud(); },
+  async duel(e) { S.follow(S.pilots.get(e.target)); await say(`Duel : ${name(e.id)} contre ${e.target === me ? 'toi' : who(e.target).name} ! ${e.bet ? `Mise : ${e.bet} pièces` : 'Sans mise'}`, 1700, true); S.follow(S.pilots.get(e.id)); },
+  async duelEnd(e) { if (e.winner) S.follow(S.pilots.get(e.winner)); await say(!e.winner ? 'Égalité !' : e.winner === me ? 'Tu gagnes le duel !' : `${who(e.winner).name} gagne le duel !`, 1300, true); },
+};
+async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e); }
+
+/* ---------- Une partie ---------- */
+async function start() {
+  const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
+  g = new Party({ board, rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  me = RACERS[sel.racers].id; shown = {}; shownCrown = 0; current = null; S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, on: false }; const k = S.pilot(p.id, p.racer, p.pos); k.root.position.copy(S.world.spot(p.pos)); }
+  S.world.showCrown(false); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = true; $('game').hidden = false; $('round').textContent = ''; setMap(true); hud(null); S.speed = TEST;
+  await play(g.opening); let turn = null;
+  while (!g.over) {
+    const w = g.s.wait; let ev;
+    if (w.t === 'mini') ev = await mini(w);
+    else {
+      const bot = !!g.p(w.id).bot;
+      if (turn !== w.id || w.t === 'roll') { turn = current = w.id; await S.settle(); hud(w.id); S.follow(S.pilots.get(w.id)); if (S.wide) setMap(false); pace(w.id); await S.wait(420); if (bot) { S.dieSpin(w.id); await S.wait(480); } }
+      if (w.t === 'path' || w.t === 'buy') await S.wait(150);
+      ev = g.act(w.id, bot ? g.botAct() : await human(w)); pace(w.id);
+    }
+    if (!ev) throw new Error('réponse refusée par le moteur'); await play(ev); await S.settle(180);
+  }
+  await ending();
+}
+async function ending() {
+  const R = g.s.result; S.speed = TEST; hud(null); setMap(true); await say('La partie est finie ! Place aux Couronnes bonus…', 2000, true);
+  for (const b of R.bonus) { await say(`${TITLE_NAMES[b.title]}…`, 1300); for (const id of b.ids) who(id).crowns++; hud(); setMap(false); S.follow(S.pilots.get(b.ids[0])); say(`${b.ids.map(name).join(' et ')} : une Couronne de plus !`, 2200, true); await S.crownTo(b.ids[0]); S.world.showCrown(true); }
+  S.follow(S.pilots.get(R.winners[0])); S.burst(S.pilots.get(R.winners[0]).root.position, 60, { coins: false, ms: 2200, up: 1.4 }); await S.mood(R.winners[0], true);
+  const v = await card(`<h3>${R.winners.length > 1 ? `Victoire partagée : ${R.winners.map(name).join(' et ')}` : R.winners[0] === me ? 'Tu as gagné !' : `${who(R.winners[0]).name} gagne la partie !`}</h3><table>${R.ranking.map((r) => `<tr class="${r.id === me ? 'me' : ''}"><td>${r.place}${r.place === 1 ? 'er' : 'e'}</td><td><img src="${faces[who(r.id).racer]}" alt=""></td><td>${who(r.id).name}</td><td>${CROWN_ICON} ${r.crowns}</td><td>${COIN} ${r.coins}</td></tr>`).join('')}</table><div class="row"><button class="big" data-v="1">Rejouer</button><button data-v="">Menu</button></div>`);
+  if (v) start(); else menu();
+}
+$('pause').onclick = async () => { if (!$('card').hidden) return; const s = S.speed; S.speed = 0; const v = await card('<h3>Pause</h3><p>Si tu quittes, la partie est perdue.</p><div class="row"><button class="big" data-v="1">Reprendre</button><button data-v="">Quitter</button></div>'); if (v) S.speed = s; else location.reload(); };
+
+S.load(board); S.world.setCrown(board.couronnes[0]);
+Promise.all([Promise.race([headsReady, new Promise((r) => setTimeout(r, 8000))]), Promise.race([document.fonts ? document.fonts.load('40px "Titan One"').catch(() => {}) : 0, new Promise((r) => setTimeout(r, 3000))])]).then(() => { faces = S.portraits(); S.redrawDie(); menu(); $('load').classList.add('off'); $('app').dataset.ready = '1'; });
+window.ZP = { get g() { return g; }, get shown() { return shown; }, get me() { return me; }, S }; // pour les essais
 }

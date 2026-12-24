@@ -12,12 +12,28 @@
 <body>
 <div id="app">
   <canvas id="view" aria-label="Plateau de jeu en 3D"></canvas>
-  <header><h1 id="name"></h1><p id="note"></p></header>
-  <ul id="legend" aria-label="Les cases" hidden></ul>
-  <nav>
-    <button id="b-legend" aria-expanded="false" aria-controls="legend">Les cases</button>
-    <button id="b-near">Voir de près</button>
-  </nav>
+
+  <section id="menu" aria-label="Menu" hidden>
+    <h1>Zinzin <span>Party</span></h1>
+    <div id="racers" role="radiogroup" aria-label="Pilote"></div>
+    <div class="opts">
+      <div><h2 id="h-rounds">Durée</h2><div class="seg" id="rounds" role="radiogroup" aria-labelledby="h-rounds"></div></div>
+      <div><h2 id="h-level">Robots</h2><div class="seg" id="level" role="radiogroup" aria-labelledby="h-level"></div></div>
+      <button id="play" class="big">Jouer</button>
+    </div>
+  </section>
+
+  <section id="game" aria-label="Partie" hidden>
+    <div id="top"><ol id="players" aria-label="Joueurs"></ol><div id="round"></div><button id="pause" aria-label="Pause"><i></i><i></i></button></div>
+    <div id="float" aria-hidden="true"></div>
+    <div id="left" hidden></div>
+    <div id="banner" role="status"></div>
+    <div id="arrows"></div>
+    <div id="tools"><button id="map" aria-pressed="false">Voir l'île</button><button id="fast" aria-pressed="false">Accélérer</button></div>
+    <button id="roll" class="big" hidden>Stop !</button>
+  </section>
+
+  <section id="card" role="dialog" aria-modal="true" aria-labelledby="card-t" hidden><div id="card-in"></div></section>
   <p id="load">Chargement de l'île…</p>
 </div>
 <script src="../kart/js/three.min.js"></script>
@@ -27,6 +43,7 @@
 <script src="../shared/party.js"></script>
 <script src="js/boards.js"></script>
 <script src="js/board.js"></script>
+<script src="js/scene.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
