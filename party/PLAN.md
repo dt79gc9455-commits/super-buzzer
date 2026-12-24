@@ -343,6 +343,21 @@ Les 10 surprises et le cadeau du dernier (C24) sont dans le moteur.
 
 Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule gagne 49 / 48 / 49 % des parties, l'équipe de gauche des Paniers 53 / 53 / 51 %. Pas encore joués sur de vrais téléphones.
 
+## 12 bis. Six mini-jeux d'action de plus
+
+Dans l'esprit des jeux de fête à 4 où l'on se bouscule ; noms, règles et décors sont à nous.
+
+| Fichier | Jeu | Qui | Règle |
+|---|---|---|---|
+| `radeau` | Tous à l'Eau ! | chacun pour soi | pousser les autres d'un radeau qui perd ses planches |
+| `cocodor` | Le Coco d'Or | chacun pour soi | garder la noix d'or ; foncer la vole ; les 10 dernières secondes comptent double |
+| `rubans` | Rubans Fous | chacun pour soi | courir sans toucher un ruban, saut pour passer ; 4 manches |
+| `tresor` | Cherche, Creuse ! | chacun pour soi | le rond chauffe près d'un trésor ; pièce 1 point, coffre 3 |
+| `neige` | Bataille de Neige | 2 contre 2 | 1 point par adversaire touché, visée aidée, murs de neige |
+| `canon` | Feu sur le Pont ! | 1 contre 3 | un canonnier vise le pont ; 2 cœurs chacun, tenir 45 s |
+
+Mesuré entre robots (Tranquille / Sport / Zinzin) : le Canonnier gagne 45 / 54 / 48 % des parties, l'équipe de gauche de la Bataille 45 / 39 / 45 % (le reste comprend des nuls). Testés en ligne à 4 téléphones simulés. Pas encore en ligne sur le site, ni joués par de vrais joueurs.
+
 ## 13. Les trois plateaux (étape 11)
 
 Chacun a 37 cases, le même nombre de cases de chaque sorte, 2 carrefours et 5 places de Couronne. Le joueur choisit en solo, l'hôte en ligne.
@@ -389,6 +404,7 @@ Suno est payant : tout est composé pour le jeu et fabriqué par calcul sur le t
 - [x] 7. Jeu en ligne (C12 à C14)
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
+- [ ] 8 ter. Six mini-jeux d'action de plus, 28 en tout : faits et testés, à essayer par l'utilisateur
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

@@ -5,7 +5,7 @@
 'use strict';
 const Minis = (() => {
   const S = Scene, app = document.getElementById('app'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STEP = 1 / 60, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
-  const MUTE = ['tambour', 'corde'], CALM = ['pile-dix', 'quiz', 'lampe', 'coffres', 'cocos', 'crabes', 'dodo', 'gonfle'];
+  const MUTE = ['tambour', 'corde'], CALM = ['pile-dix', 'quiz', 'lampe', 'coffres', 'cocos', 'crabes', 'dodo', 'gonfle', 'tresor'];
   const DEMO = ['sport', 'sport', 'zinzin', 'tranquille'];
 
   let part = 0; const rulesOf = (game) => (typeof game.rules === 'function' ? game.rules(part) : game.rules);
