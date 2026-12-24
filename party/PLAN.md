@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13). Avis des amis (C11) pas encore reçus.**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -248,6 +248,7 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - Chaque téléphone calcule son pilote et date ses gestes : une connexion lente ne retarde rien pour lui. Les pilotes des autres sont prolongés jusqu'à l'instant présent.
 - Un nouveau mini-jeu fournit `legal` (événement possible ou non) et, s'il y a élimination, `cheat` et `grav`. L'ordre des pilotes est celui du serveur : il décide des places de départ.
 - Attentes : règles 20 s au plus, téléphone muet 3 s puis un robot joue, résultat en retard 10 s au plus, tableau 6 s.
+- Fait en C14 (`party/js/reactions.js`) : 6 visages du pilote (content, fâché, mort de rire, bravo, surpris, pleure), repeints sur sa vraie tête ; repères des yeux et de la bouche dans `HEAD`, à remplir pour tout nouveau pilote. Message `react` (k de 0 à 5), une toutes les 2 secondes, refusée au-delà par le serveur. Visible sur le plateau, au tableau de fin d'un mini-jeu et en fin de partie. « Ne plus les voir » est gardé sur le téléphone.
 - Un duel se regarde sur les autres téléphones ; un duel entre robots se calcule sans l'afficher.
 
 ## 10. Technique

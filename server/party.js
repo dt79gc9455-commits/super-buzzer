@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { Party, CFG, LEVELS, gains, duelGains } = require('../shared/party'), board = require('../party/js/boards').BOARDS[0];
 const MINIS = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'party', 'minis')).filter((f) => f.endsWith('.js')).map((f) => { const m = require('../party/minis/' + f); return [m.id, m]; }));
-const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
+const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, react: 1900, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
 const MAX = 4, RACERS = 8, rooms = new Map();
 const http = require('./statique')('/party', path.join(__dirname, '..', 'party'));
 
@@ -93,7 +93,7 @@ const MINI = {
 function start(r) {
   const here = r.players.filter((p) => p.ws), used = new Set(here.map((p) => p.racer)), rest = [...Array(RACERS).keys()].filter((i) => !used.has(i)); if (!here.length) return;
   for (const p of r.players.slice()) if (!p.ws) remove(p);
-  const seats = here.map((p, i) => { p.seat = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
+  const seats = here.map((p, i) => { p.seat = p.last = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
   while (seats.length < MAX) seats.push({ id: 'j' + seats.length, name: '', racer: rest.splice(crypto.randomInt(rest.length), 1)[0], bot: r.level });
   r.g = new Party({ board, players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
   publish(r); for (const p of here) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
@@ -108,7 +108,7 @@ function remove(p) {
 }
 function enter(p, r, m) {
   if (p.room) remove(p);
-  p.name = cleanName(m.name); p.room = r; p.seat = null; p.missed = 0; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; p.racer = freeRacer(r, int(m.racer, RACERS), p); r.players.push(p);
+  p.name = cleanName(m.name); p.room = r; p.seat = p.last = null; p.missed = 0; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; p.racer = freeRacer(r, int(m.racer, RACERS), p); r.players.push(p);
   if (!r.host) r.host = p.pid; out(p, { t: 'you', pid: p.pid, token: p.token, code: r.code }); publish(r);
 }
 function onMessage(p, m) {
@@ -134,6 +134,9 @@ function onMessage(p, m) {
   }
   if (!r) return;
   if (m.t === 'leave') return remove(p);
+  if (m.t === 'react') { // visage montré aux autres : une toutes les 2 secondes (marge pour le réseau) ; p.last sert encore après la fin de la partie
+    const id = p.seat || p.last, now = Date.now(); if (!id || !Number.isInteger(m.k) || m.k < 0 || m.k > 5 || now - (p.reacted || 0) < T.react) return; p.reacted = now; for (const q of r.players) if (q !== p) out(q, { t: 'react', id, k: m.k }); return;
+  }
   if (m.t === 'ok') { if (r.g && p.seat && m.n === r.n && !r.ok.has(p.pid)) { r.ok.add(p.pid); p.slow = 0; plan(r); } return; }
   if (m.t === 'act') { // le moteur refuse tout choix interdit
     const w = r.g && r.g.s.wait; if (!w || !p.seat || m.n !== r.n || w.t === 'mini' || w.id !== p.seat) return; const ev = r.g.act(p.seat, m.a && typeof m.a === 'object' ? m.a : {}); if (ev) { p.missed = 0; send(r, ev); } return;

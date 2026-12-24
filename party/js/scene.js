@@ -112,9 +112,12 @@ const Scene = (() => {
   const v = new THREE.Vector3(); function project(pos, up = 0) { v.copy(pos); v.y += up; v.project(S.stage ? S.stage.cam : cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }
 
   /* ---------- Portraits photographiés depuis les vrais modèles ---------- */
+  const heads = [];
   function portraits() {
+    heads.length = 0;
     const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 50), l = new THREE.DirectionalLight('#fff', 2.4), bg = renderer.getClearAlpha(); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d9b9a0', 2)); c.position.set(.5, 1.9, 4.2); c.lookAt(0, 1.62, 0);
-    renderer.setClearColor(0, 0); renderer.setPixelRatio(1); renderer.setSize(144, 144, false); const list = RACERS.map((r) => { const p = makePilot(r); s.add(p.root); renderer.render(s, c); const u = view.toDataURL(); s.remove(p.root); return u; }); renderer.setClearAlpha(bg); resize(); return list;
+    const front = c.clone(); front.position.set(0, 1.95, 4.6); front.lookAt(0, 1.95, 0); // têtes de face, base des réactions
+    renderer.setClearColor(0, 0); renderer.setPixelRatio(1); const list = RACERS.map((r) => { const p = makePilot(r), shot = (cam, px) => { renderer.setSize(px, px, false); renderer.render(s, cam); return view.toDataURL(); }; s.add(p.root); const u = shot(c, 144); p.body.children.forEach((m) => { m.visible = m === p.head; }); heads.push(shot(front, 256)); s.remove(p.root); return u; }); renderer.setClearAlpha(bg); resize(); return list;
   }
 
   let last = 0, flick = 0;
@@ -127,7 +130,7 @@ const Scene = (() => {
   }
 
   const S = {
-    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
+    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, crownTo, crownMove, gift, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => renderer.info.render,
     load(board) { if (board) { world = buildBoard(board); scene.add(world.group); } resize(); requestAnimationFrame(frame); },
     clear() { for (const p of pilots.values()) scene.remove(p.root); pilots.clear(); die.visible = spinning = false; },
     follow(x) { subject = x; }, setWide(w) { wide = w; free = false; },
