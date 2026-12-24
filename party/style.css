@@ -1,7 +1,8 @@
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 :root{--ink:#2a1a2e;--or:#ffd23f;--rouge:#d01f28;--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right))}
 html,body{height:100%;overflow:hidden;background:#19b4ca;color:var(--ink);font:600 16px/1.3 Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#app{position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden}
+#app{position:fixed;left:0;top:0;width:100vw;height:100cqh;width:100dvw;height:100dvh;overflow:hidden}
+#app{container:jeu/size}/* les tailles suivent le jeu, pas la page : il est tourné quand le téléphone est droit */
 #app.turn{width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%);--sl:max(12px,env(safe-area-inset-top));--sr:max(12px,env(safe-area-inset-bottom))}/* téléphone tenu droit : toujours en paysage */
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 h1,h2,.logo,.big,#round,#banner,#left,#float,#card h3{font-family:"Titan One",Fredoka,sans-serif;font-weight:400}
@@ -10,9 +11,9 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .big{min-height:60px;padding:0 30px;background:var(--or);font-size:25px;box-shadow:0 5px 0 var(--ink);border-radius:20px}.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 
 #menu,#salon{position:absolute;inset:0;padding:14px var(--sr) 16px var(--sl);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}
-#menu h1,.logo{font-size:clamp(38px,13vh,64px);line-height:1;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}#menu h1 span,.logo span{color:var(--or)}
+#menu h1,.logo{font-size:clamp(38px,13cqh,64px);line-height:1;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}#menu h1 span,.logo span{color:var(--or)}
 .racers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:800px}
-.racers button{padding:4px 2px 6px;display:grid;justify-items:center;font-size:15px;background:rgba(255,255,255,.9);min-width:0}.racers img{width:100%;max-width:min(84px,22vh);aspect-ratio:1;display:block}
+.racers button{padding:4px 2px 6px;display:grid;justify-items:center;font-size:15px;background:rgba(255,255,255,.9);min-width:0}.racers img{width:100%;max-width:min(84px,22cqh);aspect-ratio:1;display:block}
 [aria-checked=true]{background:var(--or)!important;box-shadow:0 0 0 3px #fff}
 .opts{display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap}.opts h2{font-size:17px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin:0 0 4px 4px}.seg{display:flex;gap:6px}
 
@@ -23,7 +24,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 #players .n{display:block;font-size:13px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#players .v{display:flex;gap:9px;font-size:17px;line-height:1.1}#players .v span{display:flex;align-items:center;gap:3px}#players div{min-width:0}
 #players .pl{position:absolute;left:-5px;bottom:-7px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
 .ic{width:17px;height:17px;flex:none}
-.mid{position:relative}#wonder{position:absolute;top:calc(100% + 3px);right:0;padding:2px 9px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}#wonder.hot{background:#c8102e}.opts .wide{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px}.opts .wide h2{margin:0}@media (max-height:480px){#menu.set h1{display:none}#menu.set{padding-top:58px}.opts{row-gap:9px}}#round{color:#fff;font-size:19px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.mid{position:relative}#wonder{position:absolute;top:calc(50% + 29px);right:0;padding:2px 9px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}#wonder.hot{background:#c8102e}.opts .wide{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px}.opts .wide h2{margin:0}@container jeu (max-height:480px){#menu.set h1{display:none}#menu.set{padding-top:58px}.opts{row-gap:9px}}#round{color:#fff;font-size:19px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
 #pause{width:48px;height:48px;padding:0;display:flex;gap:5px;align-items:center;justify-content:center;flex:none}#pause i{width:6px;height:18px;border-radius:3px;background:var(--ink)}
 #tools{position:absolute;left:var(--sl);bottom:14px;display:flex;flex-direction:column;gap:8px}#tools [aria-pressed=true]{background:var(--or)}
 #roll{position:absolute;right:var(--sr);bottom:18px;min-width:150px;min-height:78px;font-size:31px;background:#e8262c;color:#fff}
@@ -43,7 +44,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 #card table{border-collapse:collapse;margin:8px auto 0;font-size:18px}#card td{padding:1px 9px;text-align:left}#card td img{width:42px;height:42px;display:block}#card td .ic{display:inline-block;vertical-align:-3px}#card tr.me{background:#fff0b8}
 #menu.poster,#load{background:#19b4ca url(img/affiche.webp) center 62%/cover}#setup{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:8px}
 #load{position:absolute;inset:0;padding:14px 16px 24px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#fff;font-size:22px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;transition:opacity .4s}#load.off{opacity:0;pointer-events:none}
-@media (max-width:760px),(max-height:350px){#players li{height:48px;padding-right:6px}#players img{width:30px;height:30px}#players .v{font-size:15px;gap:5px}#players .v span{gap:2px}.ic{width:14px;height:14px}#round{font-size:16px}}
+@container jeu ((max-width:760px) or (max-height:350px)){#players li{height:48px;padding-right:6px}#players img{width:30px;height:30px}#players .v{font-size:15px;gap:5px}#players .v span{gap:2px}.ic{width:14px;height:14px}#round{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Mini-jeux */
@@ -55,7 +56,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .pad{position:absolute;left:0;top:64px;bottom:0;width:62%;touch-action:none}.stick{position:absolute;left:calc(var(--sl) + 74px);bottom:14px;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:rgba(255,255,255,.32);border:3px solid rgba(255,255,255,.8);pointer-events:none}.stick.on{margin-top:calc(-64px - 58px)}.stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
 .act{position:absolute;right:calc(var(--sr) + 6px);bottom:18px;width:112px;height:112px;padding:0;border-radius:50%;background:conic-gradient(#e8262c calc(var(--k,1)*360deg),#7d5560 0);color:#fff;touch-action:none}.act span{display:grid;place-items:center;position:absolute;inset:9px;border-radius:50%;background:#e8262c;font-size:16px}
 .mini .go{position:absolute;left:50%;bottom:16px;translate:-50% 0;min-height:52px;font-size:21px}
-.big-word{position:absolute;left:0;right:0;top:32%;text-align:center;font:400 clamp(48px,19vh,92px)/1 "Titan One",Fredoka,sans-serif;color:var(--or);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;opacity:0;scale:.6;transition:opacity .12s,scale .18s;pointer-events:none}.big-word.on{opacity:1;scale:1}
+.big-word{position:absolute;left:0;right:0;top:32%;text-align:center;font:400 clamp(48px,19cqh,92px)/1 "Titan One",Fredoka,sans-serif;color:var(--or);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;opacity:0;scale:.6;transition:opacity .12s,scale .18s;pointer-events:none}.big-word.on{opacity:1;scale:1}
 .floats b{position:absolute;left:0;top:0;font:400 30px "Titan One",Fredoka,sans-serif;color:#1f8f3a;-webkit-text-stroke:7px #fff;paint-order:stroke fill;pointer-events:none;white-space:nowrap}.floats .bad{color:#d01f28}
 .side{position:absolute;left:var(--sl);top:10px;bottom:10px;width:46%;display:grid;align-items:center}.side.mid{left:0;right:0;width:auto;justify-items:center}.side[hidden]{display:none}
 .paper{background:#fff;border:4px solid var(--ink);border-radius:24px;padding:14px 20px 18px;max-height:100%;overflow:auto;touch-action:pan-y}.paper h3{font:400 27px/1.1 "Titan One",Fredoka,sans-serif;margin-bottom:8px}.paper ul{margin:0;padding-left:20px;font-size:18px;font-weight:600}.paper li{margin:5px 0}.paper .keys{font-weight:500;font-size:15px;margin-top:8px}.paper .row{display:flex;gap:10px;margin-top:12px;align-items:center}.side.mid .row{justify-content:center}.side.mid h3{text-align:center}
@@ -69,8 +70,8 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .mini.lost .pad,.mini.lost .act{display:none}
 .go2{display:flex;gap:10px}.big.alt{background:#fff}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pick button{min-height:60px;padding:0 16px;font-size:19px;background:var(--or)}
 #tips{position:absolute;right:var(--sr);top:14px;display:flex;gap:8px}.son{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 0}.son b{font-size:19px}.how{margin:4px 0 0;padding-left:22px;text-align:left;font-size:17px;line-height:1.35}.how .ic{display:inline-block;vertical-align:-2px}.cases{display:flex;gap:10px;justify-content:center;margin-top:10px}.cases div{display:grid;justify-items:center;flex:1;font-size:14px;line-height:1.15}.cases img{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink)}.cases span{font-weight:500}.go2 .big{padding:0 22px;font-size:23px}
-.go2 .big{white-space:nowrap}@media (max-width:760px){.go2 .big{padding:0 15px;font-size:19px}}
-#salon{justify-content:space-between}.code{display:flex;align-items:center;gap:12px;color:#fff;font:400 24px/1 "Titan One",Fredoka,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}.code b{font-size:clamp(36px,12vh,58px);font-weight:400;letter-spacing:.12em;color:var(--or);-webkit-text-stroke:8px var(--ink)}.code button{color:var(--ink);-webkit-text-stroke:0;font:600 17px Fredoka,sans-serif}
+.go2 .big{white-space:nowrap}@container jeu (max-width:760px){.go2 .big{padding:0 15px;font-size:19px}}
+#salon{justify-content:space-between}.code{display:flex;align-items:center;gap:12px;color:#fff;font:400 24px/1 "Titan One",Fredoka,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}.code b{font-size:clamp(36px,12cqh,58px);font-weight:400;letter-spacing:.12em;color:var(--or);-webkit-text-stroke:8px var(--ink)}.code button{color:var(--ink);-webkit-text-stroke:0;font:600 17px Fredoka,sans-serif}
 .racers button:disabled{opacity:1;cursor:default}.racers .taken{background:#cfe6ff}.racers .free img{opacity:.6}.racers .off{opacity:.5}.racers button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #s-info{padding:3px 14px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}#salon .seg button:disabled{color:inherit;opacity:.75;cursor:default}
 #timer{position:absolute;right:calc(var(--sr) + 2px);top:72px;min-width:54px;height:46px;padding:0 10px;border-radius:14px;background:var(--ink);color:#fff;font:400 24px/46px "Titan One",Fredoka,sans-serif;text-align:center}#timer.hot{background:#e8262c}
@@ -95,16 +96,21 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .quiz .nombres{grid-template-columns:repeat(4,1fr)}.quiz .nombres span{font-size:1.5em;text-align:center}
 .quiz .mine{background:#ffd0f3;border-color:#ff12c4;box-shadow:0 0 0 2px var(--ink)}.quiz .off{opacity:.6}.quiz .ok{background:#8df09b}.quiz .no{background:#d9dde2}.quiz .no i{filter:grayscale(1)}
 .mini[data-phase=demo] .quiz{inset:14px 14px 14px 51%}.mini[data-phase=demo] .quiz .q{font-size:15px}.mini[data-phase=demo] .quiz [data-pick]{font-size:13px;min-height:34px;pointer-events:none}.mini[data-phase=demo] .quiz i{width:24px;height:24px;font-size:13px}.mini[data-phase=demo] .quiz [data-pick] img{width:20px;height:20px}.mini[data-phase=fin] .play{display:none}
-@media (min-height:500px){.quiz .q{font-size:28px;max-width:900px}.quiz [data-pick]{min-height:76px;font-size:25px}}
+@container jeu (min-height:500px){.quiz .q{font-size:28px;max-width:900px}.quiz [data-pick]{min-height:76px;font-size:25px}}
 /* Équipes */
 .mini .chips .t0:not(.me){border-color:#ff8a1f}.mini .chips .t1:not(.me){border-color:#2f7df0}.mini .versus{align-self:center;padding:3px 10px;background:var(--ink);color:#fff;border-radius:12px;font:400 20px/1.2 "Titan One",Fredoka,sans-serif;white-space:nowrap}
 .paper .camp{display:inline-block;margin-bottom:5px;padding:2px 12px;border:3px solid var(--ink);border-radius:12px;background:color-mix(in srgb,var(--c) 45%,#fff);font-weight:600;font-size:17px}.paper .dot{display:block;width:20px;height:20px;border:3px solid var(--ink);border-radius:50%}
 /* Tir à la Corde : le cercle qui se ferme */
 .tempo{position:absolute;left:50%;top:24%;width:84px;height:84px;margin:-22px 0 0 -42px;display:grid;place-items:center}.tempo i,.tempo b{position:absolute;inset:0;border-radius:50%;box-sizing:border-box}.tempo i{background:rgba(255,255,255,.75);border:7px solid var(--ink)}.tempo i.now{background:#7dea8a}.tempo b{border:7px solid #ff12c4;box-shadow:0 0 0 2px #fff}.tempo span{position:relative;font:400 27px "Titan One",Fredoka,sans-serif;white-space:nowrap;color:#1f8f3a;-webkit-text-stroke:7px #fff;paint-order:stroke fill}.tempo[data-q="0"] span{color:#d01f28}.tempo[hidden]{display:none}.mini[data-phase=demo] .tempo{left:73%}
-@media (max-height:430px){.side:not(.mid) .paper{padding:9px 16px 12px}.side:not(.mid) .paper h3{font-size:23px;margin-bottom:4px}.side:not(.mid) .paper ul{font-size:16px}.side:not(.mid) .paper li{margin:3px 0}.side:not(.mid) .paper .keys{font-size:13.5px;margin-top:4px}.side:not(.mid) .paper .camp{font-size:15px;padding:1px 10px}.side:not(.mid) .paper .row{margin-top:8px}}
-@media (min-width:900px) and (min-height:481px){.pick{grid-template-columns:repeat(4,1fr)}}
-@media (max-height:480px){.pick{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.pick button{min-height:42px;padding:0 4px;font-size:14px;line-height:1.05}}
-@media (max-width:480px){.pick{gap:8px;margin-top:6px}.pick button{min-height:52px;padding:0 6px;font-size:16px;line-height:1.1}}
-@media (max-height:480px){#salon{padding:7px var(--sr) 8px var(--sl);gap:4px}#salon .code b{font-size:32px}#salon .racers img{max-width:15vh}#salon .racers button{padding:2px 2px 3px;font-size:14px}#salon #s-info{padding:1px 12px;font-size:15px}#salon .opts{row-gap:5px}#salon .opts h2{font-size:15px;margin-bottom:2px}#salon .opts .wide h2{margin:0}#salon .go2 .big{padding-top:7px;padding-bottom:7px}}
-@media (max-width:560px) and (orientation:portrait){.racers{grid-template-columns:repeat(4,minmax(0,1fr))}.racers img{max-width:64px}}
-@media (orientation:portrait){.opts .wide{flex-wrap:wrap;gap:4px}.opts .wide h2{flex-basis:100%;text-align:center}}
+@container jeu (max-height:430px){.side:not(.mid) .paper{padding:9px 16px 12px}.side:not(.mid) .paper h3{font-size:23px;margin-bottom:4px}.side:not(.mid) .paper ul{font-size:16px}.side:not(.mid) .paper li{margin:3px 0}.side:not(.mid) .paper .keys{font-size:13.5px;margin-top:4px}.side:not(.mid) .paper .camp{font-size:15px;padding:1px 10px}.side:not(.mid) .paper .row{margin-top:8px}}
+@container jeu (min-width:900px) and (min-height:481px){.pick{grid-template-columns:repeat(4,1fr)}}
+@container jeu (max-height:480px){.pick{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}.pick button{min-height:42px;padding:0 4px;font-size:14px;line-height:1.05}}
+@container jeu (max-width:480px){.pick{gap:8px;margin-top:6px}.pick button{min-height:52px;padding:0 6px;font-size:16px;line-height:1.1}}
+@container jeu (max-height:480px){#salon{padding:7px var(--sr) 8px var(--sl);gap:4px}#salon .code b{font-size:32px}#salon .racers img{max-width:15cqh}#salon .racers button{padding:2px 2px 3px;font-size:14px}#salon #s-info{padding:1px 12px;font-size:15px}#salon .opts{row-gap:5px}#salon .opts h2{font-size:15px;margin-bottom:2px}#salon .opts .wide h2{margin:0}#salon .go2 .big{padding-top:7px;padding-bottom:7px}}
+@container jeu (max-width:560px) and (orientation:portrait){.racers{grid-template-columns:repeat(4,minmax(0,1fr))}.racers img{max-width:64px}}
+@container jeu (orientation:portrait){.opts .wide{flex-wrap:wrap;gap:4px}.opts .wide h2{flex-basis:100%;text-align:center}}
+/* Téléphone couché dans un navigateur : la barre d'adresse prend de la hauteur, tout doit tenir quand même */
+@container jeu (max-height:480px) and (min-width:640px){.pick{grid-template-columns:repeat(6,1fr)}}
+@container jeu (max-height:480px){#menu.set{padding:9px var(--sr) 9px var(--sl)}#menu.set #tips{top:auto;bottom:12px}#setup .go2 .big{padding-top:7px;padding-bottom:7px}}
+@container jeu (max-height:480px) and (max-width:640px){.opts{column-gap:10px}.opts .seg{gap:4px}.opts .seg button{padding:0 8px;font-size:15px}.opts h2{font-size:15px}#setup .go2{margin-right:150px}}
+@container jeu (max-height:372px){#salon{padding-top:4px;padding-bottom:5px;gap:2px}#salon .code b{font-size:25px}#salon .code{font-size:19px}#salon .code button{min-height:36px}#salon .racers img{max-width:11cqh}#salon .racers button{font-size:13px;line-height:1.1}#salon #s-info{font-size:14px}#salon .opts{row-gap:4px;align-items:center}#salon .opts h2{display:none}#salon .opts .seg button{min-height:38px;height:38px}#setup .racers img{max-width:18cqh}#card h3{margin:0}.pick button{min-height:40px}}
