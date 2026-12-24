@@ -52,7 +52,7 @@ const MATTE = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 
 /* Images du dossier img/. Le jeu démarre avec un motif dessiné par le code, remplacé dès que l'image arrive ;
    sans réseau ou en ouvrant le fichier directement, ce motif reste en place. */
-const loadImage = (() => { const cache = {}; return n => cache[n] = cache[n] || fetch(`img/${n}.jpg`).then(r => { if (!r.ok) throw new Error(n); return r.blob(); }).then(b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(b); })); })();
+const loadImage = (() => { const cache = {}; return n => cache[n] = cache[n] || fetch(`img/${n.includes('.') ? n : n + '.jpg'}`).then(r => { if (!r.ok) throw new Error(n); return r.blob(); }).then(b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(b); })); })();
 
 /* vmax / acc / turn : multiplicateurs ; w : poids dans les chocs. */
 const RACERS = [

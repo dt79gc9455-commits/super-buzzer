@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const { WebSocketServer } = require('ws');
 
 const ROOT = path.join(__dirname, '..', 'kart');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 

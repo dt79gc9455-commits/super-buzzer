@@ -460,7 +460,7 @@ function stepFete(dt) {
 }
 function camFete() { // vue large, on s'approche du champion, puis contre-plongée quand la coupe monte
   const f = fete, t = f.t, s = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, a = s(t / 2.2), b = s((t - 2.4) / 1), c = s((t - 4.2) / 2.2), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, far = Math.max(1, 1.45 / cam.aspect);
-  let ang = calm ? .2 : lerp(lerp(-1.05, .3, a), -.12, b), d = lerp(lerp(13, 5.6, a), 6, b), y = lerp(lerp(6, 2.7, a), 1.5, b), ly = lerp(lerp(1.6, 2.4, a), 2.95, b); ang = lerp(ang, calm ? .2 : Math.sin((t - 4.2) * .32) * .5, c); d = lerp(d, 9.4, c) * far; y = lerp(y, 2.6, c); ly = lerp(ly, 2.35, c);
+  let ang = calm ? .2 : lerp(lerp(-1.05, .3, a), -.12, b), d = lerp(lerp(13, 5.6, a), 6.5, b), y = lerp(lerp(6, 2.7, a), 1.5, b), ly = lerp(lerp(1.6, 2.4, a), 3.1, b); ang = lerp(ang, calm ? .2 : Math.sin((t - 4.2) * .32) * .5, c); d = lerp(d, 9.4, c) * far; y = lerp(y, 2.6, c); ly = lerp(ly, 2.35, c);
   const h = f.p.h + ang; cam.clearViewOffset(); cam.position.set(f.p.x + Math.sin(h) * d, f.p.y + y, f.p.z + Math.cos(h) * d); cam.lookAt(f.p.x, f.p.y + ly, f.p.z); cam.fov = 48; cam.updateProjectionMatrix();
 }
 function camera(dt) {

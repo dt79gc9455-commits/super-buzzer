@@ -167,10 +167,24 @@ function buildWorld(def) {
     for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(bal[i % 3], MATTE()), a = i * 2.4, r = 60 + i * 28; b.position.set(Math.cos(a) * r, 48 + (i % 3) * 12, Math.sin(a) * r); group.add(b); const y = b.position.y; anim.push((dt, T) => { b.position.y = y + Math.sin(T * .4 + i) * 2.5; }); }
   }
 
-  /* Tribune et public au départ */
-  { const F = [], cols = ['#ff4b3e', '#ffc21f', '#1fb5ff', '#58b947', '#ff5fa0', '#8f7bd6']; for (let i = 2; i < 34; i++) for (const d of [-1, 1]) for (let row = 0; row < 3; row++) { const p = P[i], l = d * (WALL + 2.4 + row * 1.5); F.push({ x: p.x + p.rx * l + rnd() * .4, y: p.y - .15 + row * .9, z: p.z + p.rz * l + rnd() * .4, r: rnd() * 6, c: cols[Math.floor(rnd() * 6)], s: .95 }); }
-    const m = scatter(SCENERY.fan(), F, { shadow: false, whole: true }); anim.push((dt, T) => { for (let i = (anim.q = ((anim.q || 0) + 1) % 3); i < F.length; i += 3) { const f = F[i]; o.position.set(f.x, f.y + Math.abs(Math.sin(T * 5 + f.r)) * .45, f.z); o.rotation.set(0, f.r, 0); o.scale.setScalar(f.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; });
-    m.frustumCulled = false; }
+  /* Tribune et public au départ : les huit animaux, toujours tournés vers la caméra, animés par la carte graphique */
+  { const F = [], G3 = [], cols = ['#ff4b3e', '#ffc21f', '#1fb5ff', '#58b947', '#ff5fa0', '#8f7bd6'], time = { value: 0 }; let last = 0;
+    for (let i = 2; i < 34; i++) for (const d of [-1, 1]) { const p = P[i], g = WALL + 3.9; G3.push({ x: p.x + p.rx * g * d, y: p.y - .15, z: p.z + p.rz * g * d, r: p.h + (d < 0 ? Math.PI : 0) });
+      for (let row = 0; row < 3; row++) { const l = d * (WALL + 2.4 + row * 1.5), c = (last + 1 + Math.floor(rnd() * 6)) % 8; last = c; F.push({ x: p.x + p.rx * l + rnd() * .4, y: p.y - .15 + row * .9, z: p.z + p.rz * l + rnd() * .4, r: rnd() * 6, c: cols[c % 6], cell: c, s: 2.35 + rnd() * .45 }); } }
+    const w = STEP + .5, dark = night ? '#3a2f66' : '#8a5a37', top = night ? '#54458c' : '#b67c4b';
+    scatter(bake([0, 1].flatMap(k => { const h = .9 * (k + 1), x = .1 + k * 1.5; return [[G.box(1.5, h + 1.2, w), dark, [x, h / 2 - .7, 0]], [G.box(1.6, .12, w), top, [x, h - .05, 0]]]; })), G3, { shadow: false });
+    const pions = scatter(SCENERY.fan(), F.map(f => ({ ...f, s: .95 })), { shadow: false, whole: true }); pions.frustumCulled = false; // en attendant l'image
+    loadImage('foule.webp').then(img => {
+      const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
+      const mat = new THREE.MeshBasicMaterial({ map, alphaTest: .45, color: { night: '#c9bdf0', volcano: '#ffdcc8' }[theme] || '#fff' }), geo = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+      geo.setAttribute('foule', new THREE.InstancedBufferAttribute(new Float32Array(F.flatMap(f => [f.cell % 4, 1 - Math.floor(f.cell / 4), f.r])), 3));
+      mat.onBeforeCompile = s => { s.uniforms.temps = time; s.vertexShader = 'attribute vec3 foule; uniform float temps;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = (uv + foule.xy) / vec2(4., 2.);').replace('#include <project_vertex>', `
+        vec4 pied = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float taille = length(instanceMatrix[1].xyz), saut = abs(sin(temps * 4.6 + foule.z)), pench = sin(temps * 2.3 + foule.z * 2.) * .1;
+        vec2 vers = normalize(cameraPosition.xz - pied.xz), q = position.xy * vec2(1.04 - saut * .06, .95 + saut * .08) * taille; q.x += q.y * pench; q.y += saut * .42;
+        vec4 mvPosition = viewMatrix * vec4(pied.xyz + vec3(vers.y, 0., -vers.x) * q.x + vec3(0., q.y, 0.), 1.); gl_Position = projectionMatrix * mvPosition;`); };
+      const m = scatter(geo, F.map(f => ({ ...f, c: null, r: 0 })), { mat, shadow: false, whole: true }); m.frustumCulled = false; group.remove(pions); pions.geometry.dispose();
+    }, () => { });
+    anim.push((dt, T) => { time.value = T % 1000; }); }
 
   /* Arche et damier de départ */
   const place = (m, p, l = 0, y = 0) => { m.position.set(p.x + p.rx * l, p.y + y, p.z + p.rz * l); m.rotation.y = p.h; group.add(m); return m; };
