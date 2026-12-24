@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : étape 2 en cours. Règles écrites et choix validés, rien n'est programmé. Ensuite : détail des 12 mini-jeux (C2), puis moteur (C3).**
+**État : étape 2 terminée. Règles et mini-jeux écrits, rien n'est programmé. Prochaine étape : 3, le moteur des règles (C3).**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -69,7 +69,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 |---|---|---|
 | Chacun pour soi | Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle, Peinture Fraîche, Suis le Tambour, Quiz Éclair, Course de Baignoires | 10, 6, 3, 1 |
 | 2 contre 2 | Ballon Géant, Tir à la Corde | 8 par gagnant, 2 par perdant |
-| 1 contre 3 | Le Géant et les Trois, La Lampe et les Ombres | 10 au joueur seul, ou 6 à chacun des trois |
+| 1 contre 3 | Le Géant et les Trois, La Lampe et les Ombres | 10 au joueur seul s'il gagne, sinon 6 à chacun des trois ; 0 pour le camp perdant |
 
 - Ex aequo : chacun reçoit les pièces de la meilleure place partagée (deux premiers : 10 et 10, puis 3 et 1).
 - Match nul en équipe : 5 pièces chacun.
@@ -77,7 +77,123 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Duels : Pile Dix, Suis le Tambour ou Quiz Éclair.
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
 
-Le détail de chacun (commandes, durée, robots) sera ajouté avec C2.
+### Règles communes
+
+- **Commandes :** joystick à gauche, un gros bouton à droite. Au clavier : flèches et Espace. Quand il faut choisir (tambours, réponses), on pousse le joystick vers son choix puis on appuie, ou on touche directement le choix.
+- **Déroulé :** carte de règles, essai libre, compte à rebours de 3 secondes, jeu, résultat. La durée indiquée est celle du jeu seul, manches et pauses comprises.
+- **Lisible par tous :** jamais la couleur seule (toujours une forme ou un motif en plus), jamais le son seul (toujours un signal visuel).
+- **Éliminé :** on regarde la fin et on peut envoyer des réactions. Plus on tient longtemps, meilleure est la place.
+- **Équilibre :** le pilote choisi ne change que l'apparence. Ses qualités du kart ne comptent pas ici.
+- **Robots :** ils ne trichent pas. Ils voient ce qu'un joueur verrait, avec un temps de réaction : Tranquille 0,7 s, Sport 0,4 s, Zinzin 0,25 s. Les chiffres « T / S / Z » ci-dessous sont dans cet ordre.
+- **En ligne :** même départ et même hasard pour tous. Chaque téléphone calcule son pilote ; ce qui est partagé (ballon, corde) est calculé à un seul endroit.
+
+### Chacun pour soi
+
+**1. Pluie de Mangues** (45 s)
+- But : attraper le plus de mangues qui tombent dans une arène ronde.
+- Commandes : joystick pour courir, bouton pour bousculer (recharge 2 s).
+- Détail : l'ombre au sol montre où ça tombe. Mangue 1 point, mangue dorée 3 points. Piment : -2 mangues et étourdi 1 s. De plus en plus vite.
+- Gagner : le plus de points. Égalité : le plus de mangues dorées, sinon ex aequo.
+- Robots : visent la mangue la plus proche (T) ou la plus rentable (S, Z). Ne voient pas le piment 40 / 20 / 8 % du temps.
+
+**2. Pile Dix** (45 s, 2 manches)
+- But : arrêter un chrono caché le plus près possible de 10 secondes.
+- Commandes : bouton.
+- Détail : le chrono se cache après 3 s. Sans réponse à 15 s, l'écart compté est de 5 s. Choix secrets jusqu'à la révélation.
+- Gagner : le plus petit total des 2 écarts, au centième. Égalité : la meilleure manche, sinon ex aequo.
+- Robots : écart moyen de 1,2 / 0,6 / 0,3 s, au-dessus ou au-dessous.
+- Duel : oui.
+
+**3. Dalles Fondantes** (60 s)
+- But : rester sur des dalles de glace qui cèdent.
+- Commandes : joystick pour courir, bouton pour sauter.
+- Détail : une dalle touchée se fissure puis tombe après 0,8 s. À partir de 40 s, les dalles du bord tombent aussi toutes seules, avec un signal 1 s avant. À 60 s, tout est tombé.
+- Gagner : le dernier debout. Tombés à moins de 0,1 s : ex aequo.
+- Robots : prévoient 1 / 2 / 4 dalles d'avance et ratent un saut 15 / 7 / 3 % du temps.
+
+**4. La Barre Folle** (60 s)
+- But : sauter par-dessus une barre qui tourne.
+- Commandes : bouton pour sauter ; joystick pour se déplacer un peu sur sa zone.
+- Détail : la barre accélère. À partir de 20 s, elle peut changer de sens, annoncé 1 s avant. À 35 s arrive une seconde barre, plus haute : il faut alors rester au sol.
+- Gagner : le dernier sur la plateforme. S'ils sont plusieurs à 60 s : ex aequo.
+- Robots : ratent un saut 8 / 4 / 1,5 % du temps, deux fois plus juste après un changement de sens.
+
+**5. Peinture Fraîche** (45 s)
+- But : avoir le plus de carreaux à sa couleur.
+- Commandes : joystick pour courir, bouton pour foncer (recharge 3 s).
+- Détail : on peint où l'on passe, même sur les autres. Un pot apparaît toutes les 10 s et peint un carré de 3 sur 3. Chaque joueur a une couleur et un motif.
+- Gagner : le plus de carreaux à la fin. Même nombre : ex aequo.
+- Robots : au hasard (T), vers les zones libres (S), vers les zones du premier et les pots (Z).
+
+**6. Suis le Tambour** (60 s)
+- But : refaire une suite de sons et de couleurs.
+- Commandes : joystick vers un des 4 tambours puis bouton, ou toucher le tambour.
+- Détail : 4 manches avec des suites de 3, 4, 5 puis 6 notes. Tout le monde joue en même temps, 8 s au maximum pour répondre. Une erreur : éliminé. Chaque tambour a sa couleur, sa forme et son son.
+- Gagner : le plus de manches réussies, puis le temps total de réponse le plus court.
+- Robots : se trompent sur une note 8 / 4 / 1,5 % du temps.
+- Duel : oui.
+
+**7. Quiz Éclair** (45 s, 3 questions)
+- But : bien répondre, vite.
+- Commandes : joystick vers une des 4 réponses puis bouton, ou toucher la réponse.
+- Détail : 10 s par question, faciles à moyennes, tirées de la banque de Super Buzzer. Une seule réponse, choix secrets. Crédit OpenQuizzDB dans les règles.
+- Gagner : bonne réponse 100 points, plus jusqu'à 50 selon la vitesse. Mauvaise réponse : 0. Total égal : ex aequo.
+- Robots : bonne réponse 40 / 60 / 80 % du temps, en 4 à 8 s.
+- Duel : oui.
+
+**8. Course de Baignoires** (50 s au maximum)
+- But : arriver le premier au bout d'une rivière.
+- Commandes : joystick pour aller à gauche ou à droite, bouton pour sauter. La baignoire avance toute seule.
+- Détail : bouées et canards géants ralentissent 1 s, les vagues donnent un coup de vitesse, les sauts passent par-dessus les petits obstacles. Environ 40 s de course.
+- Gagner : ordre d'arrivée, puis distance parcourue si le temps est fini.
+- Robots : évitent 60 / 78 / 90 % des obstacles et prennent 30 / 55 / 80 % des vagues. Aucun ne va plus vite pour rattraper un joueur.
+
+### 2 contre 2
+
+**9. Ballon Géant** (60 s)
+- But : pousser un ballon énorme dans le but adverse.
+- Commandes : joystick pour courir et pousser, bouton pour foncer (recharge 2 s).
+- Détail : après un but, tout le monde se replace en 2 s. Terrain fermé, le ballon ne sort jamais.
+- Gagner : le plus de buts. Égalité à 60 s : l'équipe dont le but est le plus loin du ballon gagne ; au centre exact, match nul.
+- Robots : suivent le ballon (T), gardent aussi leur but (S), se répartissent attaque et défense (Z).
+
+**10. Tir à la Corde** (40 s)
+- But : tirer l'autre équipe dans une mare de miel.
+- Commandes : bouton, en rythme avec un cercle qui se referme.
+- Détail : un temps toutes les 1,2 s, puis 0,8 s à la fin. Bon moment : 1 force, parfait : 2, raté : 0. Deux « parfaits » ensemble : +1.
+- Gagner : équipe adverse dans le miel, ou corde de son côté à la fin. Au centre exact : match nul.
+- Robots : réussissent 55 / 72 / 88 % des temps, dont 10 / 25 / 45 % de parfaits.
+
+### 1 contre 3
+
+**11. Le Géant et les Trois** (45 s)
+- But : le géant garde le haut d'une pente ; les trois veulent sonner la cloche.
+- Commandes : géant : joystick pour se déplacer en haut, bouton pour lancer une pastèque (recharge 1,2 s). Les trois : joystick pour monter, bouton pour sauter.
+- Détail : touché par une pastèque, on glisse vers le bas et on est étourdi 1 s. Personne n'est éliminé.
+- Gagner : les trois, si l'un d'eux touche la cloche avant la fin. Sinon, le géant.
+- Robots : le géant vise au hasard (T), le plus haut (S) ou anticipe (Z). Les trois évitent 50 / 68 / 82 % des pastèques.
+
+**12. La Lampe et les Ombres** (50 s)
+- But : dans un grenier sombre, les trois ombres ramassent 5 clochettes ; le porteur de lampe les en empêche.
+- Commandes : porteur : joystick pour marcher et éclairer, bouton pour élargir la lumière 1 s (recharge 6 s). Ombres : joystick pour se déplacer, bouton pour filer (recharge 4 s).
+- Détail : une ombre éclairée 1 s sans interruption est renvoyée au départ pour 3 s. Une clochette ramassée sonne et montre une direction au porteur. Le grenier reste assez clair pour se repérer. Ambiance drôle, jamais effrayante.
+- Gagner : les ombres, avec 5 clochettes avant la fin. Sinon, le porteur.
+- Robots : le porteur ne sait que ce qu'il éclaire et entend ; il cherche au hasard (T), va vers le dernier son (S), garde les clochettes restantes (Z). Les ombres fuient la lumière avec le temps de réaction de leur niveau.
+
+Dans les deux jeux à 1 contre 3, chaque camp doit gagner entre 45 et 55 % des parties entre robots de même niveau.
+
+### Risques et ordre de construction
+
+| Risque | Mini-jeu | Pourquoi | Parade |
+|---|---|---|---|
+| Fort | Ballon Géant | 4 joueurs poussent le même ballon avec des connexions différentes : il peut sauter ou réagir en retard | un seul calcul du ballon, ballon lourd et lent ; essai en ligne avec 300 ms de retard avant de soigner le décor |
+| Fort | La Lampe et les Ombres | équilibre difficile, peu visible au soleil, lumière lourde pour un téléphone, et les positions cachées circulent en ligne | pénombre et non noir, une fausse lumière légère, positions cachées envoyées seulement quand c'est utile |
+| Moyen | Le Géant et les Trois | peut devenir impossible ou trop facile pour un camp | régler largeur de pente et recharge avec des parties de robots |
+| Moyen | Tir à la Corde | le rythme demande de la précision ; les écouteurs sans fil retardent le son | juger l'appui sur le téléphone du joueur, se fier au cercle et pas au son |
+| Moyen | Peinture Fraîche | deux joueurs peignent le même carreau au même instant | un seul endroit décide de chaque carreau |
+| Faible | les 7 autres | chacun joue surtout sa propre partie | base commune de l'étape 5 |
+
+Ordre conseillé à l'étape 8 : Suis le Tambour, Quiz Éclair, Course de Baignoires, Peinture Fraîche, Tir à la Corde, Le Géant et les Trois, Ballon Géant, La Lampe et les Ombres. Si les deux derniers ne sont pas amusants dès le premier essai, on les remplace.
 
 ## 6. Objets (étape 9)
 
@@ -149,7 +265,7 @@ Réutilisés depuis le kart, sans copie : pilotes, têtes, objets, podium, Three
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
-- [ ] 2. Fixer les règles (C1, C2)
+- [x] 2. Fixer les règles (C1, C2)
 - [ ] 3. Moteur des règles (C3)
 - [ ] 4. Premier plateau, Île Mangue (C4, C5)
 - [ ] 5. Quatre premiers mini-jeux et partie solo complète (C6 à C10)
