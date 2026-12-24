@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const kart = require('./kart'); // Zinzin Kart, servi sous /kart/
 const party = require('./party'); // Zinzin Party, servi sous /party/
+const enLigne = (jeu) => [...jeu.rooms.values()].reduce((n, r) => n + r.players.filter((p) => p.ws).length, 0); // joueurs en ligne : à regarder avant une mise à jour du site
 const { open, normaliser, categorieId, DIFFICULTES } = require('./db');
 const { QuestionPicker } = require('./questions');
 const { Game } = require('../shared/engine');
@@ -376,7 +377,7 @@ function saveQuestion(d, id) {
 async function api(req, res, url) {
   const p = url.pathname; const m = req.method;
   if (p === '/api/classement') return json(res, 200, classement());
-  if (p === '/api/sante') return json(res, 200, { ok: true, salons: rooms.size, connectes: clients.size });
+  if (p === '/api/sante') return json(res, 200, { ok: true, salons: rooms.size, connectes: clients.size, kart: enLigne(kart), party: enLigne(party) });
   if (!p.startsWith('/api/admin/')) return json(res, 404, { error: 'inconnu' });
   if (!isAdmin(req)) return json(res, 401, { error: ADMIN_PASSWORD ? 'Mot de passe admin requis' : 'Administration désactivée (ADMIN_PASSWORD non défini sur le serveur)' });
   const sub = p.slice('/api/admin/'.length);

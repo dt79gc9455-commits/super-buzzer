@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Prochaine étape : les avis des amis (C11).**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons et plateau (C12), avec les mini-jeux tirés au sort en attendant C13. Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -240,6 +240,11 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 - Le serveur lance les dés, déplace les pions et compte tout. Les téléphones envoient seulement leurs choix.
 - Coupure : un robot remplace le joueur, qui peut revenir jusqu'à la fin de la partie.
 - Fin d'un mini-jeu : on attend au maximum 10 secondes un résultat en retard.
+- Fait en C12 (`server/party.js`, `party/js/salon.js`, liaison `kart/js/net.js`) : le serveur envoie des paquets numérotés `ev` (événements et état, sans le hasard à venir) ; chaque téléphone les montre puis répond `ok`. La suite part quand tous ont vu, ou après la durée normale des animations plus 4 s.
+- Les 20 secondes de réponse partent quand le joueur voit sa question. Après deux oublis de suite : 5 secondes. Un téléphone en retard deux fois de suite n'est plus attendu tant qu'il ne répond pas.
+- Plus personne de connecté : la partie s'arrête et attend 10 minutes. Une mise à jour du site efface les salons : regarder `kart` et `party` dans `/api/sante` avant.
+- On ne rejoint pas une partie déjà commencée.
+- En attendant C13, les mini-jeux en ligne sont joués par des robots de même niveau sur le serveur.
 
 ## 10. Technique
 
