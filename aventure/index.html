@@ -30,6 +30,7 @@
     <div id="cloches" role="img" aria-label="0 Clochettes sur 3"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div>
   </div>
   <b id="alerte-g" class="alerte" aria-hidden="true" hidden>!</b><b id="alerte-d" class="alerte" aria-hidden="true" hidden>!</b>
+  <div id="debut" aria-hidden="true" hidden><b></b><i></i></div>
   <p id="mot" role="status" hidden></p>
   <section id="carte" aria-labelledby="titre" hidden>
     <div class="feuille">
@@ -37,7 +38,7 @@
       <h2 id="titre"></h2>
       <div id="aide"><ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li></ul>
       <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li></ul></div>
-      <div id="bilan" hidden><div id="b-cloches" class="trois" role="img" aria-label="Clochettes"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><dl><div><dt>Pièces</dt><dd id="b-pieces"></dd></div><div><dt>Temps</dt><dd id="b-temps"></dd></div></dl><p id="b-gong"></p></div>
+      <div id="bilan" hidden><div id="b-cloches" class="trois" role="img" aria-label="Clochettes"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><dl><div><dt>Pièces</dt><dd id="b-pieces"></dd></div><div><dt>Temps</dt><dd id="b-temps"></dd></div></dl><p id="b-gong"></p><p id="b-suite" hidden>Le prochain niveau arrive bientôt.</p></div>
       <div class="deux"><button id="encore" hidden>Recommencer</button><button id="go" class="big">Jouer</button></div>
     </div>
   </section>
@@ -57,6 +58,7 @@
 <script src="../shared/aventure.js"></script>
 <script src="../shared/aventure-ennemis.js"></script>
 <script src="../shared/aventure-partie.js"></script>
+<script src="niveaux/1-1.js"></script>
 <script src="niveaux/ennemis.js"></script>
 <script src="niveaux/objets.js"></script>
 <script src="niveaux/essai.js"></script>

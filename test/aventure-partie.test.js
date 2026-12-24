@@ -1,6 +1,13 @@
 'use strict';
 /* Les objets de Zinzin Aventure (étape C5) et la solidité de chaque niveau. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), { CFG, World, Player } = require('../shared/aventure'), { Partie, REGLES, verifier, lire, LEGENDE } = require('../shared/aventure-partie'), robot = require('./aventure-robot'); const ok = (t) => console.log('✔ ' + t);
+/* Pour chaque niveau : les étapes du chemin direct, et celles d'un parcours complet (voir parcours, dans aventure-robot.js). */
+const PLANS = {
+  '1-1': { direct: [25, 41, 60, 80, 100, 115, 130, 144, 161, 178, 192, 212], haut: [222, 9], tout: [25, 41, [46, 9], 60, 80, { toboggan: 'A' }, [20, 5], { saut: 12 }, [20, 5], [34, 8], { toboggan: 'B' }, 130, 144, 161, 176, 185, [187, 11], 192, 212] },
+  ennemis: { direct: [25, 46, 60, 70, 88, 100, 112], tout: [25, [39, 7], 46, [56, 7], 70, 88, 100, [106, 7], 112] },
+  objets: { direct: [27, 50, 74, 86], tout: [27, 31.5, { plonge: 33 }, [33, 2], 36, [42, 9], 50, { toboggan: 'A' }, [21, 7], { toboggan: 'A' }, 74, 86] },
+  essai: { direct: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150], tout: [60, 86, [89, 5], [93, 8], [89, 11], [92, 14], 103, 113, [120, 6], 129, 139, 144, 150, [174, 13]] },
+};
 /* Petit niveau : dessin en lignes, complété par un sol. */
 const niveau = (rows, more = {}) => { const w = Math.max(...rows.map((r) => r.length), 24); return { id: 't', rows: [...Array(8).fill('.'.repeat(w)), ...rows.map((r) => r.padEnd(w, '.')), '#'.repeat(w), '#'.repeat(w)], ...more }; };
 const run = (g, n, inp = {}) => { const ev = []; for (let i = 0; i < n; i++) for (const e of g.step(typeof inp === 'function' ? inp(i) : inp)) ev.push({ ...e, i }); return ev; }, has = (ev, t) => ev.some((e) => e.t === t), of = (ev, t) => ev.filter((e) => e.t === t);
@@ -36,16 +43,17 @@ const run = (g, n, inp = {}) => { const ev = []; for (let i = 0; i < n; i++) for
 { // Le vérificateur de niveau voit les erreurs
   const bad = verifier(niveau(['@..A..?..1..2'])); for (const w of ['gong', 'Clochette 3', 'toboggan A', 'inconnu']) assert(bad.some((b) => b.includes(w)), w); ok('le vérificateur signale un niveau mal écrit');
 }
-{ // Tous les niveaux
-  const dir = path.join(__dirname, '../aventure/niveaux'), ETAPES = { essai: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150], objets: [27, 50, 74, 86], ennemis: [25, 46, 60, 70, 88, 100, 112] }, VERS = { 'essai 2': [60, 86, [89, 5], [93, 8], [89, 11]] }; // étapes données au robot, pour aller vite
-  const page = fs.readFileSync(path.join(__dirname, '../aventure/index.html'), 'utf8'); for (const f of fs.readdirSync(dir)) {
-    const level = require(path.join(dir, f)); assert.equal(f, level.id + '.js'); assert.deepStrictEqual(verifier(level), [], f); assert(page.includes(`niveaux/${f}`), `${f} n'est pas dans index.html`);
-    const full = { ...level, end: undefined }, r = robot(full, { goals: ETAPES[level.id] || [] }); assert(r.ok, `${level.id} : bloqué vers ${r.far}`); const g = new Partie(level); for (const c of r.path) for (let i = 0; i < r.PAS; i++) assert(!has(g.step(c), 'aie')); run(g, 30, { x: 1 }); assert(g.done, level.id + ' : le gong'); assert.equal(g.hearts, 3);
-    const L = lire(level), out = []; for (const b of L.bells) { // chaque Clochette, depuis l'endroit sûr qui la précède ; les caisses sont supposées cassées
-      const def = b.room === 'principale' ? level : level.salles[b.room], rows = def.rows.map((l) => l.replace(/X/g, '.')), from = [L.start, ...L.lanterns, ...L.slides].filter((s) => s.room === b.room && s.x <= b.x + 1).sort((a, c) => c.x - a.x)[0], q = robot({ rows, movers: def.movers, start: { x: from.x, y: from.y } }, { goals: [...(VERS[`${level.id} ${b.n}`] || (b.room === 'principale' ? ETAPES[level.id] || [] : []).filter((x) => Array.isArray(x) || (x > from.x + 2 && x < b.x - 3))), [b.cx, b.cy]], stop: true }); assert(q.ok, `${level.id} : Clochette ${b.n} impossible`); out.push(q.seconds.toFixed(0) + ' s');
-      if (b.room !== 'principale') { const door = L.slides.find((s) => s.room === b.room), back = robot({ rows, start: { x: b.x, y: b.y } }, { goals: [[door.cx, door.cy]], stop: true }); assert(back.ok, `${level.id} : on ne ressort pas de ${b.room}`); }
+{ // Tous les niveaux : le chemin direct, puis un vrai parcours avec les trois Clochettes, sans pouvoir et sans jamais être touché
+  const dir = path.join(__dirname, '../aventure/niveaux'), page = fs.readFileSync(path.join(__dirname, '../aventure/index.html'), 'utf8'), files = fs.readdirSync(dir); assert.deepStrictEqual(files.map((f) => f.slice(0, -3)).sort(), Object.keys(PLANS).sort(), 'un niveau sans plan de robot');
+  for (const f of files) {
+    const level = require(path.join(dir, f)), plan = PLANS[level.id]; assert.equal(f, level.id + '.js'); assert.deepStrictEqual(verifier(level), [], f); assert(page.includes(`niveaux/${f}`), `${f} n'est pas dans index.html`);
+    const r = robot({ ...level, end: undefined }, { goals: plan.direct }); assert(r.ok, `${level.id} : bloqué vers ${r.far}`); const g = new Partie(level); for (const c of r.path) for (let i = 0; i < r.PAS; i++) assert(!has(g.step(c), 'aie')); run(g, 30, { x: 1 }); assert(g.done, level.id + ' : le gong'); assert.equal(g.hearts, 3);
+    const q = robot.parcours(level, plan.tout); assert(q.game.done, level.id); assert.deepStrictEqual(q.game.bells(), ['gardée', 'gardée', 'gardée'], `${level.id} : les Clochettes`); for (const t of ['aie', 'touche', 'trou']) assert(!has(q.events, t), `${level.id} : ${t}`);
+    const again = new Partie(level); for (const [c, n] of q.moves) for (let i = 0; i < n; i++) again.step(c); assert.deepStrictEqual([again.p.x, again.p.y, again.coins, again.done], [q.game.p.x, q.game.p.y, q.game.coins, q.game.done]);
+    ok(`niveau « ${level.name} » : ${r.seconds.toFixed(0)} s par le chemin direct, ${q.seconds.toFixed(0)} s avec les 3 Clochettes, 3 cœurs intacts`);
+    if (level.monde) { // un niveau de l'aventure
+      const L = lire(level), w = level.rows[0].length; assert(!level.signs, 'aucun texte'); assert.equal(L.lanterns.length, 2); assert(Object.keys(level.salles).length >= 1); assert(w >= 200 && w <= 280, 'longueur ' + w); const t = robot(level, { goals: [...plan.direct, plan.haut], stop: true }), h = new Partie(level); assert(t.ok); for (const c of t.path) run(h, t.PAS, c); run(h, 20, { x: 1 }); assert.equal(h.done && h.done.coins, 50, 'le plus haut gong'); ok(`niveau « ${level.name} » : ${w} cases, 2 lanternes, une salle secrète, aucun texte, gong du haut possible`);
     }
-    ok(`niveau « ${level.name} » : fini par le robot en ${r.seconds.toFixed(0)} s, 3 cœurs intacts ; Clochettes atteintes en ${out.join(', ')}`);
   }
 }
 { // Au hasard : jamais de plantage, compteurs toujours cohérents

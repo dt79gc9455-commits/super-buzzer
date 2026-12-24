@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Prochaine étape : le niveau 1-1 (C7).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait et testé, à essayer par l'utilisateur : après sa validation, cocher l'étape 4. C8 et C9 sont déjà faits. Prochaine étape : tester avec des amis (C10).**
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -218,6 +218,14 @@ Réutilisés sans copie : personnages, objets, éléments de décor et textures 
 - Touché : le pouvoir d'abord, sinon un cœur ; recul, puis 2 s sans danger, aussi après un trou. Les ennemis battus reviennent seulement quand on perd tous ses cœurs.
 - Rien n'attaque sans prévenir : un ennemi dort loin du joueur (`REVEIL`), reste dans sa zone (`range`), et ne peut blesser qu'après 0,35 s dans la zone toujours visible (`VU`). Un « ! » s'affiche au-dessus de lui, et un « ! » rouge au bord de l'écran quand il arrive de l'extérieur.
 - `verifier` refuse un ennemi trop près du départ, d'une lanterne ou d'un toboggan. Le robot tient compte des ennemis et ne doit jamais être touché.
+
+### Ce que C7 a mis en place
+
+- `aventure/niveaux/1-1.js` : 232 cases et une grotte entre deux toboggans (A et B), donc un vrai passage, facultatif. Aucun texte dans le niveau. Un niveau de l'aventure a `monde` ; un terrain d'essai n'en a pas et garde ses panneaux et ses messages d'aide.
+- L'adresse du jeu ouvre le 1-1. `ORDRE` (`main.js`) contient seulement les niveaux de l'aventure ; les terrains d'essai s'ouvrent par `/essai`.
+- Début (nom du niveau, Rouki salue), fin (feu d'artifice au gong, Rouki saute de joie), carte de résultat (Clochettes, pièces, temps, gong), Recommencer dans la pause.
+- Robot : `parcours(niveau, plan)` joue une vraie partie du départ au gong. `PLANS` (`test/aventure-partie.test.js`) donne pour chaque niveau le chemin direct et le parcours avec les 3 Clochettes ; un niveau sans plan fait échouer les tests. Un niveau de l'aventure doit aussi avoir 2 lanternes, une salle secrète, 200 à 280 cases, aucun texte et le gong à 50 pièces possible.
+- Le robot met 29 s par le chemin direct et 42 s avec tout. Les 2 minutes prévues pour une première partie restent à mesurer avec de vrais joueurs (C10).
 
 ## 11. Les 24 niveaux
 
