@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : fiche du jeu écrite (C1). Rien n'est programmé. Prochaine étape : décrire les 24 niveaux (C2).**
+**État : règles et 24 niveaux écrits (C1, C2). Rien n'est programmé. Prochaine étape : le mouvement de Rouki (C3).**
 
 Le genre est celui de New Super Mario Bros. : courir, sauter, explorer. Tout le reste est original : aucun personnage, ennemi, objet, niveau, son ou décor repris d'un jeu existant.
 
@@ -13,17 +13,10 @@ Les chiffres sont un point de départ. L'étape 3 les règle au toucher, l'étap
 - Le héros est Rouki le renard.
 - Le jeu est hébergé sur Cloudflare, avec sa propre adresse. Le quiz, le kart et Zinzin Party restent sur leur serveur.
 - Les images viennent de Gemini. Les musiques et bruitages sont fabriqués par calcul, comme dans Zinzin Party.
-
-## Questions ouvertes
-
-En attendant une réponse, la fiche suit la valeur proposée.
-
-| Question | Valeur proposée |
-|---|---|
-| 1. Pour qui ? | toute la famille : facile à finir, difficile à terminer à 100 % |
-| 2. Que perd-on en perdant ses 3 cœurs ? | rien d'autre que le chemin depuis la dernière lanterne |
-| 3. Comment court-on ? | Rouki court toujours ; pousser peu le joystick le fait marcher |
-| 4. Peut-on refaire un niveau fini avec un ami libéré ? | oui, avec un petit avantage par ami |
+- Public : toute la famille. Facile à finir, difficile à terminer à 100 %.
+- Sans cœur, on ne perd que le chemin depuis la dernière lanterne.
+- Rouki court toujours ; pousser peu le joystick le fait marcher. Pas de bouton pour courir.
+- Les niveaux finis se rejouent avec les amis libérés, chacun avec un petit avantage.
 
 ## 1. L'histoire
 
@@ -53,7 +46,7 @@ Les 8 Zinzins jouent de la musique sur la plage. Le baron Ronchon, un blaireau g
 | 6. Planète Bonbon | Zed |
 | Avec 30 Clochettes d'or | Pipa |
 
-Le détail des 24 niveaux sera ajouté ici à C2.
+Le détail des 24 niveaux est au chapitre 11.
 
 ## 3. Le mouvement
 
@@ -72,6 +65,7 @@ Le détail des 24 niveaux sera ajouté ici à C2.
 | Saut demandé trop tôt | gardé 0,12 s avant le sol |
 | Contre un mur | glisse à 3 cases/s ; le saut repart dans l'autre sens |
 | Vrille | une par saut, 0,3 s de chute très lente |
+| Baissé | 0,9 case de haut, sans avancer, sauf en glissant sur une pente ou dans un wagon |
 
 Résultat calculé avec ces chiffres : environ 4 cases de haut en appuyant longtemps, 1,4 en appuyant à peine, 6,4 cases de long en pleine course et 8,4 avec la vrille.
 
@@ -89,6 +83,7 @@ Règles pour construire les niveaux, afin de garder de la marge :
 | Sauter, plus haut si on reste appuyé | gros bouton Saut, à droite | espace |
 | Vrille | Saut encore, en l'air | espace encore |
 | Plongeon | joystick vers le bas, en l'air | flèche bas |
+| Se baisser | joystick vers le bas, au sol | flèche bas |
 | Pouvoir | bouton Pouvoir, à droite | Maj |
 | Pause | en haut à droite | Échap |
 
@@ -122,7 +117,7 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 
 ## 7. Les dangers
 
-- Quatre premiers ennemis (étape 4) : Pinçou le crabe, Boudin le ballon fâché, Cocopic la noix de coco à piquants, Bzzou le moustique. Puis 2 nouveaux par monde.
+- Quatre premiers ennemis (étape 4) : Pinçou le crabe, Boudin le ballon fâché, Cocopic la noix de coco à piquants, Bzzou le moustique. Puis 2 nouveaux par monde (chapitre 11).
 - On les bat en sautant dessus, avec un petit rebond, ou avec un pouvoir. On ne saute pas sur ce qui a des piquants.
 - Plusieurs d'affilée sans toucher le sol : 1, 2, 4, 8, puis 10 pièces chacun.
 - Touché : 2 secondes sans danger, le temps de repartir.
@@ -184,10 +179,121 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 
 Réutilisés sans copie : personnages, objets, éléments de décor et textures du kart ; instruments et lecture du son de Zinzin Party.
 
+## 11. Les 24 niveaux
+
+Chaque niveau apprend son idée en trois temps : **sans danger**, **plus dur**, puis **la surprise**. Il a 3 Clochettes, 2 lanternes (dans une forteresse, 1 juste avant le combat) et au moins une salle secrète hors forteresse. Tout peut être fini par Rouki sans pouvoir ; un pouvoir ou un ami offre un raccourci, jamais le seul chemin.
+
+### Monde 1 : Plage Mangue
+
+- **Ambiance :** plage ensoleillée, palmiers, cabanes, épaves.
+- **Idée du monde :** les marées : l'eau monte et descend.
+- **Les 4 premiers ennemis :** Pinçou (marche, demi-tour au bord), Boudin (rebondit), Cocopic (piquants dessus), Bzzou (vole en vagues).
+- **Machine du baron :** le Pince-Tout, un crabe mécanique géant.
+- **Ami libéré :** Bulo, saute une demi-case plus haut.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 1-1 « Premiers sauts » | courir, sauter, plonger, sans aucun texte | marches et pièces, puis un Pinçou seul sur du plat | trous de 3 puis 4 cases avec des Boudins | un toboggan mène à une grotte pleine de pièces |
+| 1-2 « La grotte aux marées » | l'eau monte et descend toutes les 6 secondes ; à marée haute, on nage plus haut | un bassin sans ennemi, avec une Clochette visible seulement à marée haute | passages à prendre à marée basse, entre des Cocopics | la dernière marée continue de monter et fait sortir par le toit |
+| 1-3 « Le vieux bateau » | cordes où se balancer, planches qui s'écroulent | une corde au-dessus d'un sol sans danger | deux cordes de suite, puis des planches qui tombent après 0,6 s | le bateau penche et les pentes changent de sens |
+| 1-F « Le fort de sable » | tout le monde 1 en plus court | marée et planches ensemble, au-dessus du sable | petites tours qui s'effritent, avec des Bzzous | combat : ses pinces restent coincées dans le sable, on monte dessus jusqu'au cockpit |
+
+### Monde 2 : Glacier Menthe
+
+- **Ambiance :** glace vert menthe, sapins, aurore.
+- **Idée du monde :** le sol qui glisse et la glace à pousser.
+- **2 nouveaux ennemis :** Glissou (pingouin dodu, glisse sur le ventre et repart au mur), Glagla (glaçon à pattes, devient un bloc quand on saute dessus).
+- **Machine du baron :** le Pelle-Mêle, un chasse-neige qui lance des boules de neige.
+- **Ami libéré :** Momo, plongeon plus puissant.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 2-1 « Première glissade » | la glace garde l'élan, les pentes donnent de la vitesse | longue pente sans trou, bordée de neige | glace, trous et Glissous | grande descente baissé, poursuivi par une boule de neige qui n'atteint jamais un joueur qui avance |
+| 2-2 « Les blocs gelés » | pousser des blocs ou des Glaglas pour faire une marche | un bloc, une marche trop haute, rien d'autre | un bloc à faire glisser dans un trou pour le boucher | le sol fissuré : le bloc ouvre un étage caché. Un bouton remet les blocs en place |
+| 2-3 « Le téléphérique » | cabines qui montent et descendent, avec du vent | une cabine lente, sans vent | le vent souffle après un sifflement et pousse les sauts | la dernière cabine se décroche et devient une luge |
+| 2-F « Le palais givré » | glace et blocs ensemble | blocs à pousser sur une glace plate | cabines entre des glaçons qui tombent après avoir tremblé | combat : on saute sur les boules de neige pour les renvoyer |
+
+### Monde 3 : Nuit Foraine
+
+- **Ambiance :** fête foraine la nuit, guirlandes, ciel violet.
+- **Idée du monde :** les manèges et les lumières.
+- **2 nouveaux ennemis :** Boing (boîte à surprise, bondit après avoir tremblé), Toutou-Tamponne (auto tamponneuse, fonce en ligne droite).
+- **Machine du baron :** la Ronde-Folle, un carrousel volant avec des canards.
+- **Ami libéré :** Lulu, reste accrochée aux murs.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 3-1 « La grande roue » | nacelles qui tournent et servent de plateformes | une petite roue lente au ras du sol | deux roues de sens contraires, avec des Boings | une roue se détache et roule : on court dessus |
+| 3-2 « Le train fantôme » | le wagon avance seul ; on saute et on se baisse | un seul obstacle à la fois, annoncé par un panneau | obstacles hauts et bas mélangés, pièces en l'air | le rail se coupe : on change de wagon en plein saut |
+| 3-3 « Panne de courant » | la lumière s'éteint 2 secondes après un clignotement ; le bord des plateformes reste visible | une panne sur un sol plat | plateformes et Toutou-Tamponnes pendant les pannes | tout s'éteint : seules les pièces brillent et montrent le chemin |
+| 3-F « Le grand chapiteau » | manèges et lumières ensemble | petite roue éclairée par un projecteur | canards qui tournent au-dessus du vide | combat : sauter de canard en canard jusqu'au moteur |
+
+### Monde 4 : Volcan Grenadine
+
+- **Ambiance :** roche violette, sirop rouge, fumée rose.
+- **Idée du monde :** le sirop qui monte.
+- **2 nouveaux ennemis :** Flamèche (petite flamme rose, laisse une trace chaude 1 s), Théo-Tortue (tortue-théière, souffle de la vapeur vers le haut : on s'en sert pour monter).
+- **Machine du baron :** la Pince-Pelle, une pelleteuse à pattes de homard.
+- **Ami libéré :** Grizou, casse les caisses solides.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 4-1 « Ça déborde » | grimper pendant que le sirop monte | il monte très lentement, avec une grande réserve | il accélère un peu, avec des choix de chemin | la vapeur d'une Théo-Tortue propulse jusqu'en haut |
+| 4-2 « Les pierres flottantes » | les pierres s'enfoncent sous le poids et remontent | une pierre entre deux sols sûrs | suites de pierres, avec des Flamèches | une pierre géante descend une rivière de sirop |
+| 4-3 « L'usine à sirop » | tapis roulants, pistons, bouchons qui sautent | un tapis lent, sans danger | tapis contraires et pistons en rythme régulier | un bouchon géant saute et emporte Rouki au toit |
+| 4-F « La marmite » | sirop et machines ensemble | pierres et un seul piston | tapis au-dessus du sirop | combat : elle casse le sol ; on l'attire au bord pour la faire basculer |
+
+### Monde 5 : Jungle Tambour
+
+- **Ambiance :** arbres géants, temples ronds, brume.
+- **Idée du monde :** le rythme.
+- **2 nouveaux ennemis :** Croque-Fleur (plante déguisée, ouvre la bouche en mesure), Bobanane (singe en bois, lance des bananes en cloche).
+- **Machine du baron :** le Totem-Tournis, un totem à quatre étages.
+- **Ami libéré :** Kiki, plane plus longtemps.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 5-1 « En rythme » | les plateformes changent de place tous les 4 temps, à 100 temps par minute | deux plateformes seulement ; une lumière montre les temps | trois groupes qui alternent, avec des Croque-Fleurs | le rythme passe à 120 pour la dernière partie |
+| 5-2 « De liane en liane » | se balancer et glisser au-dessus du vide | une liane au-dessus d'un sol sûr | lianes et longues glissades, avec des Bobananes | on glisse à travers une cascade vers un chemin caché |
+| 5-3 « Le temple qui tourne » | un bouton fait tourner une salle d'un quart de tour, avec Rouki à l'abri | une salle vide, une seule sortie | deux salles à tourner dans le bon ordre | le temple entier tourne et la porte d'entrée devient la sortie |
+| 5-F « Le grand tambour » | rythme et lianes ensemble | plateformes lentes | lianes en mesure | combat : chaque coup réussi enlève un étage ; il annonce ses attaques en musique et en lumière |
+
+### Monde 6 : Planète Bonbon
+
+- **Ambiance :** espace rose et violet, donuts, barbe à papa.
+- **Idée du monde :** la gravité.
+- **2 nouveaux ennemis :** Gélatou (ourson en gelée, se coupe en deux petits), Tournicotte (sucette qui tourne, on saute dessus quand elle s'arrête).
+- **Machine du baron :** la Cuillère-Fusée, une fusée en forme de cuillère.
+- **Ami libéré :** Zed, double saut.
+
+| Niveau | Idée | Sans danger | Plus dur | La surprise |
+|---|---|---|---|---|
+| 6-1 « Un bond de géant » | pesanteur divisée par deux dans tout le niveau | grands espaces sans danger | planètes rondes espacées, avec des Tournicottes | un anneau de donut à parcourir en l'air |
+| 6-2 « Tout colle, tout rebondit » | le caramel ralentit et colle, la gelée fait rebondir | une flaque de chaque, bien séparées | il faut quitter le caramel pour atteindre la gelée | la gelée au plafond : on rebondit entre les deux |
+| 6-3 « Tête en bas » | la pesanteur s'inverse dans des zones marquées par de grandes flèches | un couloir fermé : on marche au plafond sans risque | zones qui alternent, avec des Gélatous des deux côtés | une chute à travers trois zones, à diriger |
+| 6-F « Le gâteau du baron » | une idée de chaque monde, dans l'ordre | chaque idée revient d'abord seule | puis deux par deux | dernier combat en 3 parties : boules à renvoyer, plateformes en rythme, pesanteur inversée |
+
+### Risques et ordre de construction
+
+| Niveau | Pourquoi c'est risqué | Comment le réduire | Solution de repli |
+|---|---|---|---|
+| 5-3 | la salle tourne : collisions, caméra et ennemis changent ensemble | seulement des quarts de tour, Rouki enfermé dans une cabine et rien ne bouge pendant la rotation | remplacer par des salles qui glissent |
+| 6-3 | tout le mouvement doit marcher à l'envers | prévoir le sens de la pesanteur dans le mouvement dès l'étape 3 | des ventilateurs qui portent vers le haut |
+| 5-1 | son en retard sur certains téléphones, et décalage en ligne | le calcul du jeu donne le rythme, la musique le suit ; tout se voit aussi | plateformes régulières, sans lien avec la musique |
+| 1-3, 5-2 | une corde agréable est longue à régler | une seule corde commune aux deux niveaux ; on s'y accroche tout seul, Saut pour lâcher | des plateformes qui se balancent |
+| 3-2 | facile de perdre sans comprendre | panneaux 1,5 s avant chaque obstacle, lanterne dans le wagon | un wagon plus lent |
+| 1-2 | nager demande un deuxième mouvement | nage très simple : Saut pour monter, on coule doucement | de l'eau peu profonde qui porte des radeaux |
+
+Le robot de test est un risque général : il doit tenir compte de ce qui bouge (marée, roues, sirop, rythme). Tout suit donc une horloge du niveau, sans hasard, pour rejouer exactement la même situation.
+
+À prévoir dès le mouvement de l'étape 3, même si cela sert plus tard : sens et force de la pesanteur, sol qui glisse, sol qui pousse, sol qui colle, eau.
+
+Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10). Dans les mondes 5 et 6, faire d'abord un petit essai de 5-3 et de 6-3 avant de construire le reste.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Party (amis, remise des Couronnes, lancement) : ne bloque pas la suite
-- [ ] 2. Fixer les règles : C1 fait, C2 à faire
+- [x] 2. Fixer les règles (C1, C2)
 - [ ] 3. Rouki court et saute (C3, C4)
 - [ ] 4. Le premier niveau (C5 à C7)
 - [ ] 5. Mettre le jeu sur Cloudflare (C8, C9)
