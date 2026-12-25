@@ -44,6 +44,7 @@
     'H': { solid: true, door: 'i' }, 'J': { solid: true, door: 'j' }, // portes, ouvertes par le bouton i ou j
     '-': { over: true },                         // plateforme traversable par le dessous
     '=': { over: true, weak: true },             // planche fragile : tombe peu après qu'on a marché dessus
+    '+': { solid: true },                        // le bois du bateau : comme le sol
     '&': { solid: true, gate: true },            // vanne : fermée à marée haute, ouverte à marée basse
     '|': { mast: true },                         // mât : on y grimpe
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
@@ -237,7 +238,7 @@
     /* Corde et mât : on s'y accroche tout seul en l'air ; au pied d'un mât, en poussant vers le haut. Saut pour les quitter. */
     catch(W, ev, foot = false) {
       const hx = this.x, hy = this.y + CFG.hang; if (!foot) for (let i = 0; i < W.cordes.length; i++) { const c = W.cordes[i]; if (Math.abs(hx - c.x) > c.len + 1 || hy > c.y || hy < c.y - c.len - 1.2) continue;
-        const { a } = W.corde(c), dx = hx - c.x, dy = c.y - hy, l = clamp(dx * Math.sin(a) + dy * Math.cos(a), 1, c.len), ex = c.x + Math.sin(a) * l - hx, ey = c.y - Math.cos(a) * l - hy; if (Math.hypot(ex, ey) > .6) continue;
+        const { a } = W.corde(c), dx = hx - c.x, dy = c.y - hy, l = clamp(dx * Math.sin(a) + dy * Math.cos(a), 1, c.len - .6), ex = c.x + Math.sin(a) * l - hx, ey = c.y - Math.cos(a) * l - hy; if (Math.hypot(ex, ey) > .6) continue;
         this.leave(); this.take(ev, 'corde'); this.rope = i; this.along = l; return true; }
       const cx = Math.floor(this.x), m = (y) => { const t = this.at(W, cx, Math.floor(y)); return !!t && !!t.mast; }; if (Math.abs(this.x - cx - .5) > .42 || !m(this.y + 1) || (!foot && this.vy > 9)) return false;
       this.leave(); this.take(ev, 'mat'); this.pole = cx; this.x = cx + .5; return true;
@@ -245,7 +246,7 @@
     take(ev, t) { this.setLow(false); this.vx = this.vy = this.spin = this.last = this.lock = this.buffer = this.wall = 0; this.rising = this.dive = this.spun = this.aired = false; ev.push({ t }); }
     let(vx, vy, ev) { this.rope = this.pole = null; this.free0 = CFG.ropeRest; this.vx = vx; this.vy = vy; this.rising = vy > 0; if (vx) this.dir = sign(vx); ev.push({ t: 'quitte' }); }
     swing(W, inp, press, ev) {
-      const C = CFG, c = W.cordes[this.rope], { a, va } = W.corde(c), X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), l = this.along = clamp(this.along + (inp.down ? 1 : inp.up ? -1 : 0) * C.ropeClimb * DT, 1, c.len);
+      const C = CFG, c = W.cordes[this.rope], { a, va } = W.corde(c), X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), l = this.along = clamp(this.along + (inp.down ? 1 : inp.up ? -1 : 0) * C.ropeClimb * DT, 1, c.len - .6); // la corde dépasse un peu sous ses mains
       const x = c.x + Math.sin(a) * l, y = c.y - Math.cos(a) * l - C.hang, vx = va * l * Math.cos(a), vy = va * l * Math.sin(a); if (X) this.dir = X;
       if (!this.free(W, x, y, this.h)) { this.let(0, 0, ev); return; } this.x = x; this.y = y; this.vx = vx; this.vy = 0; this.wallEnd(W);
       if (press) this.let(clamp(vx * .8 + X * 4.5, -C.run - 2, C.run + 2), C.ropeJump + Math.max(0, vy) * .4, ev);
@@ -281,6 +282,7 @@
           if (this.vy <= 0 && cy + side - this.y <= .12 && this.free(W, nx, cy + side, this.h)) { this.y = cy + side; continue; } // petit rebord : on monte dessus
           const stop = d > 0 ? cx - HALF : cx + 1 + HALF; if (d > 0 ? stop < nx : stop > nx) { this.x = d > 0 ? Math.max(this.x, stop) : Math.min(this.x, stop); return true; } }
       }
+      if (!this.flip) for (const q of W.ponts) { const edge = d > 0 ? q.x : q.x + q.w, y = W.deck(q, edge); if ((edge - this.x) * d >= HALF - E && (edge - nx) * d < HALF && y > this.y + .3 && y - 1.2 < this.y + this.h) { this.x = edge - d * HALF; return true; } } // le bout levé d'un pont arrête : il faut sauter dessus
       this.x = nx; return false;
     }
 

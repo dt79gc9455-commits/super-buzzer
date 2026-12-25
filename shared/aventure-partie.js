@@ -18,7 +18,7 @@
   const BOUTONS = { i: 'H', j: 'J' };            // chaque bouton ouvre toutes les portes de sa lettre, dans sa salle
   /* Les caractères d'un niveau, en plus du terrain (TILES). Un objet posé au sol se met dans la case juste au-dessus du sol. */
   const LEGENDE = {
-    '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel', '-': 'plateforme traversable par-dessous', '=': 'planche fragile : tombe après 0,6 s', '|': 'mât où grimper', '&': 'vanne : fermée à marée haute', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
+    '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel', '-': 'plateforme traversable par-dessous', '=': 'planche fragile : tombe après 0,6 s', '|': 'mât où grimper', '+': 'bois : comme le sol', '&': 'vanne : fermée à marée haute', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
     '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue',
   };
   for (const s of Object.values(ESPECES)) LEGENDE[s.car] = s.nom;

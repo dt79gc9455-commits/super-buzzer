@@ -2,7 +2,7 @@
 'use strict';
 const Commandes = (() => {
   const $ = (id) => document.getElementById(id), pad = $('pad'), stick = $('stick'), knob = stick.firstElementChild, zone = $('zone'), leap = $('saut'), power = $('pouvoir');
-  const FULL = 26, EDGE = 40, keys = new Set(), at = { x: 0, y: 0 }; let finger = null, origin = null, thumb = null, trigger = null, tap = false, onPower = () => {}, onPause = () => {}, live = false;
+  const FULL = 26, EDGE = 40, keys = new Set(), at = { x: 0, y: 0 }; let finger = null, origin = null, thumb = null, trigger = null, tap = false, onPower = () => {}, onPause = () => {}, live = false, climb = false;
   const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], DOWN = ['ArrowDown', 'KeyS'], JUMP = ['Space', 'ArrowUp', 'KeyW'], any = (l) => l.some((k) => keys.has(k));
 
   const shoot = () => { tap = true; onPower(); }; // tap : même un appui très court compte
@@ -31,8 +31,8 @@ const Commandes = (() => {
   return {
     read() {
       const kx = any(RIGHT) - any(LEFT), low = at.y > .75 && at.y > Math.abs(at.x) * 1.15, fire = tap || trigger !== null || keys.has('Pouvoir'); tap = false; // vers le bas : un geste net, pour ne pas plonger en courant
-      return { x: kx || (low ? 0 : at.x), up: at.y < -.6, power: fire, down: any(DOWN) || low, jump: thumb !== null || any(JUMP) };
+      return { x: kx || (low ? 0 : at.x), up: at.y < -.6 || (climb && keys.has('ArrowUp')) || (climb && keys.has('KeyW')), power: fire, down: any(DOWN) || low, jump: thumb !== null || (climb ? keys.has('Space') : any(JUMP)) }; // sur une corde ou un mât, la flèche du haut fait grimper
     },
-    release, set live(v) { live = v; release(); }, set power(f) { onPower = f; }, set pause(f) { onPause = f; },
+    release, set climb(v) { climb = v; }, set live(v) { live = v; release(); }, set power(f) { onPower = f; }, set pause(f) { onPause = f; },
   };
 })();

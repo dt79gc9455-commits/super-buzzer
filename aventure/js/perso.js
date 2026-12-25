@@ -29,6 +29,7 @@ function makePerso(racer, tenue = null) {
   const set = (o) => Object.assign(goal, o), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 
   /* s : { state, vx, vy, dir, wall, slope } ; x : place, pour que les pas suivent le sol. */
+  let hang = 0;
   function update(dt, s, x, y = 0) {
     t += dt; const v = Math.abs(s.vx), speed = Math.min(1, v / 8), st = s.state; run = x * Math.PI * 2 / 2.5;
     if (st !== was) { if (st === 'saut') punch = -.16; if (st === 'plongeon') roll = 0; was = st; }
@@ -50,6 +51,9 @@ function makePerso(racer, tenue = null) {
     else if (st === 'plafond') { const a = Math.sin(run); set({ yaw: -s.dir * .95, lean: .06, legL: a * .6, legR: -a * .6, lx: -.55, ly: .95 + a * .15, lz: .2, rx: .55, ry: .95 - a * .15, rz: .2, nod: -.2, wag: -.3 }); }
     else if (st === 'bulle') { const f = Math.sin(t * 3.4); set({ yaw: s.dir * .75, lean: s.vx * .03, legL: -.75 + f * .22, legR: -.45 - f * .22, lx: -.72, ly: 1.2 + f * .1, lz: .3, rx: .72, ry: 1.2 - f * .1, rz: .3, nod: -.12, wag: .3, sink: f * .03 }); } // il flotte, bras écartés
     else if (st === 'lance') set({ lean: .28, legL: -.5, legR: .5, lx: -.6, ly: .95, lz: -.2, rx: .5, ry: 1.25, rz: .95, nod: -.05, wag: -.3 });
+    else if (st === 'nage') { const f = Math.sin(t * 9), up = s.vy > 1; set({ yaw: s.dir * 1.15, lean: up ? .25 : .5 + speed * .5, legL: f * .7, legR: -f * .7, lx: -.55, ly: up ? .7 : 1.25 + f * .25, lz: up ? -.2 : .55, rx: .55, ry: up ? .7 : 1.25 - f * .25, rz: up ? -.2 : .55, nod: -.35, wag: -.3, tail: f * .35 }); }
+    else if (st === 'corde') { const f = Math.sin(t * 5) * .12; set({ yaw: s.dir * .9, legL: -.7 + f, legR: -.35 - f, lx: -.12, ly: 1.78, lz: .22, rx: .12, ry: 2.02, rz: .22, nod: -.2, wag: .5 }); }
+    else if (st === 'mat') { const a = Math.sin(y * 3.4); set({ yaw: Math.PI * .86 * (s.dir || 1), lean: .04, legL: -.85 + a * .4, legR: -.85 - a * .4, lx: -.2, ly: 1.42 + a * .26, lz: .5, rx: .2, ry: 1.42 - a * .26, rz: .5, nod: -.2, wag: .4 }); } // de dos, autour du mât
     else if (st === 'mur') set({ yaw: -s.wall * .75, lean: -.1, legL: -.7, legR: -.25, lx: -.62, ly: 1.5, lz: -.25, rx: .62, ry: 1.5, rz: -.25, nod: .12, tilt: -s.wall * .12, wag: .2 }); // dos au mur
     else if (st === 'baisse') set({ yaw: s.dir * .9, lean: v > 3 ? -.25 : .1, legL: -1.5, legR: -1.35, lx: -.42, ly: .62, lz: .42, rx: .42, ry: .62, rz: .42, sink: -.46, nod: v > 3 ? .1 : .25, tilt: s.slope * .7 });
 
@@ -58,7 +62,7 @@ function makePerso(racer, tenue = null) {
     roll = st === 'plongeon' ? Math.min(1, roll + dt * 7) : 0;
     punch = damp(punch, 0, 11, dt); const pull = st === 'saut' || st === 'chute' || st === 'plongeon' ? Math.min(.13, Math.abs(s.vy) * .0065) : 0, low = st === 'baisse' ? .8 : 1;
     now.tall = damp(now.tall, (1 + pull) * low, 20, dt); const tall = now.tall * (1 - punch), wide = 1 / Math.sqrt(Math.max(.4, tall));
-    over = damp(over, st === 'plafond' ? 1 : 0, 16, dt); root.scale.set(wide, tall, wide); root.rotation.z = now.tilt; turn.rotation.z = over * Math.PI; turn.position.y = over * 1.5; // au plafond : les pieds en haut
+    over = damp(over, st === 'plafond' ? 1 : 0, 16, dt); root.scale.set(wide, tall, wide); hang = damp(hang, s.angle || 0, 30, dt); root.rotation.z = now.tilt + hang; turn.rotation.z = over * Math.PI; turn.position.y = over * 1.5; // au plafond : les pieds en haut
     turn.rotation.y = now.yaw + spin; flip.rotation.x = st === 'plongeon' && roll < 1 ? roll * 6.2832 : now.lean;
     k.body.position.y = now.sink; k.head.rotation.set(now.nod, 0, 0); k.legs[0].rotation.x = now.legL; k.legs[1].rotation.x = now.legR; k.legs[0].position.y = k.legs[1].position.y = .5; k.hands([now.lx, now.ly, now.lz], [now.rx, now.ry, now.rz]);
     if (k.tail) k.tail.rotation.set(now.wag, 0, now.tail);

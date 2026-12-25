@@ -23,27 +23,30 @@ const Vue = (() => {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 216), new THREE.MeshLambertMaterial({ map: ripple, transparent: true, opacity: .93 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
 
   /* ---------- Le terrain, d'après les caractères du niveau ---------- */
-  const LOOKS = { '#': ['#ffe3a1', '#f7c96f'], '*': ['#e9fdff', '#a9e6f2'], '>': ['#5b5566', '#ffd23f'], '<': ['#5b5566', '#ffd23f'], '%': ['#c98236', '#a3601f'] };
+  const LOOKS = { '#': ['#ffe3a1', '#f7c96f'], '+': ['#d9a05c', '#b9773a'], '*': ['#e9fdff', '#a9e6f2'], '>': ['#5b5566', '#ffd23f'], '<': ['#5b5566', '#ffd23f'], '%': ['#c98236', '#a3601f'] };
   const strata = (base, light, dark, pale, deep) => canvasTex(512, 512, (c, w, h) => { // la roche : couches et galets
     c.fillStyle = base; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? light : dark; c.beginPath(); c.moveTo(0, k * 128 + 30); for (let x = 0; x <= w; x += 16) c.lineTo(x, k * 128 + 30 + Math.sin(x / w * 12.566 + k * 2) * 11); for (let x = w; x >= 0; x -= 16) c.lineTo(x, k * 128 + 78 + Math.sin(x / w * 6.283 + k) * 13); c.fill(); }
     for (let i = 0; i < 26; i++) { const x = 24 + (i * 173) % (w - 48), y = 20 + (i * 89) % (h - 40), r = 6 + (i * 7) % 12; c.fillStyle = i % 3 ? pale : deep; c.beginPath(); c.ellipse(x, y, r * 1.35, r, .3, 0, 6.3); c.fill(); }
   }, true);
   const earth = strata('#ef9468', 'rgba(255,190,140,.34)', 'rgba(190,84,58,.2)', 'rgba(255,214,170,.55)', 'rgba(160,66,48,.3)'), crypt = strata('#6b5bb5', 'rgba(150,130,225,.3)', 'rgba(50,40,110,.3)', 'rgba(170,150,240,.4)', 'rgba(40,30,95,.35)');
+  const hull = canvasTex(512, 512, (c, w, h) => { // les planches de la coque, avec leurs clous
+    for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#a8653a' : '#b87343'; c.fillRect(0, k * 128, w, 128); c.fillStyle = 'rgba(70,32,20,.55)'; c.fillRect(0, k * 128, w, 7); c.fillRect((k * 197 + 90) % w, k * 128, 6, 128); c.strokeStyle = 'rgba(90,45,24,.35)'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(0, k * 128 + 34 + i * 30); c.bezierCurveTo(w * .3, k * 128 + 22 + i * 32, w * .7, k * 128 + 46 + i * 28, w, k * 128 + 34 + i * 30); c.stroke(); } c.fillStyle = '#ffd98a'; for (const d of [-16, 18]) { c.beginPath(); c.arc((k * 197 + 93 + d + w) % w, k * 128 + 64, 7, 0, 7); c.fill(); } }
+  }, true);
   let level = null, movers = [], palms = [], cave = false, high = 0;
   const plank = (len, deep, h, a, b) => [...Array(Math.max(1, Math.round(len * 2)))].map((_, i, l) => [G.round(len / l.length - .04, h, deep, .05), i % 2 ? a : b, [-len / 2 + (i + .5) * len / l.length, -h / 2, 0]]);
   function build(def, world) {
-    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
+    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
     cave = def.theme === 'grotte'; high = world.h; dome.visible = sea.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#fbe3b8'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); const top = cave ? ['#c9b3f2', '#9a7fd6'] : LOOKS['#'], looks = { ...LOOKS, '#': top };
-    const pos = [], nor = [], uv = [], quad = (p, n, flat) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
-    const char = (x, y) => (world.rows[world.h - 1 - y] || '')[x] || '.', T1 = (x, y) => { const t = world.tile(x, y); return t && (t.crate || t.drum || t.door) ? undefined : t; }, /* caisses, tambours et portes : dessinés par objets.js */ full = (x, y) => { const t = T1(x, y); return !!t && !!t.solid; }, some = (x, y) => { const t = T1(x, y); return !!t && !t.over; }, tops = [], bake1 = (parts, mat) => { const m = new THREE.Mesh(bake(parts), mat || PAINT()); m.castShadow = m.receiveShadow = true; level.add(m); return m; };
+    const roc = { pos: [], nor: [], uv: [] }, bois = { pos: [], nor: [], uv: [] }; let into = roc; const quad = (p, n, flat) => { const { pos, nor, uv } = into; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
+    const char = (x, y) => (world.rows[world.h - 1 - y] || '')[x] || '.', T1 = (x, y) => { const t = world.tile(x, y); return t && (t.crate || t.drum || t.door || t.gate || t.mast || t.weak) ? undefined : t; }, /* caisses, tambours, portes, vannes, mâts et planches : dessinés par objets.js */ full = (x, y) => { const t = T1(x, y); return !!t && !!t.solid; }, some = (x, y) => { const t = T1(x, y); return !!t && !t.over; }, tops = [], bake1 = (parts, mat) => { const m = new THREE.Mesh(bake(parts), mat || PAINT()); m.castShadow = m.receiveShadow = true; level.add(m); return m; };
     for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
-      const t = T1(x, y); if (!t || t.over) continue; const [l, r] = t.h || [1, 1], lo = y ? y : -1;
+      const t = T1(x, y); if (!t || t.over) continue; const [l, r] = t.h || [1, 1], lo = y ? y : -1; into = char(x, y) === '+' ? bois : roc;
       quad([[x, lo, FRONT], [x + 1, lo, FRONT], [x + 1, y + r, FRONT], [x, y + l, FRONT]], [0, 0, 1]);
       if (l && !some(x - 1, y)) quad([[x, lo, BACK], [x, lo, FRONT], [x, y + l, FRONT], [x, y + l, BACK]], [-1, 0, 0], true); if (r && !some(x + 1, y)) quad([[x + 1, lo, FRONT], [x + 1, lo, BACK], [x + 1, y + r, BACK], [x + 1, y + r, FRONT]], [1, 0, 0], true);
       if (y && !some(x, y - 1)) quad([[x, y, BACK], [x + 1, y, BACK], [x + 1, y, FRONT], [x, y, FRONT]], [0, -1, 0]);
     }
-    if (cave) { const w = world.w, h = world.h, M = 14, z = FRONT; for (const [a, b, c, d] of [[-M, 0, -M, h + M], [w, w + M, -M, h + M], [0, w, -M, -1], [0, w, h, h + M]]) quad([[a, c, z], [b, c, z], [b, d, z], [a, d, z]], [0, 0, 1]); quad([[0, 0, BACK], [w, 0, BACK], [w, h, BACK], [0, h, BACK]], [0, 0, 1]); } // la grotte est creusée dans la roche
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: cave ? crypt : earth })); body.castShadow = body.receiveShadow = true; level.add(body);
+    into = roc; if (cave) { const w = world.w, h = world.h, M = 14, z = FRONT; for (const [a, b, c, d] of [[-M, 0, -M, h + M], [w, w + M, -M, h + M], [0, w, -M, -1], [0, w, h, h + M]]) quad([[a, c, z], [b, c, z], [b, d, z], [a, d, z]], [0, 0, 1]); quad([[0, 0, BACK], [w, 0, BACK], [w, h, BACK], [0, h, BACK]], [0, 0, 1]); } // la grotte est creusée dans la roche
+    for (const [d, map] of [[roc, cave ? crypt : earth], [bois, hull]]) if (d.pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2)); const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map })); body.castShadow = body.receiveShadow = true; level.add(body); }
 
     // Dessus : une dalle de sable par morceau plat, avec un bord en vagues ; une dalle penchée par pente
     const deep = FRONT - BACK, mid = (FRONT + BACK) / 2, caps = [];
@@ -58,7 +61,7 @@ const Vue = (() => {
     if (caps.length) bake1(caps);
 
     // Plantes sur les grands plats, toujours derrière le chemin
-    const put = (geo, x, y, z, k, turn = 0) => { const m = new THREE.Mesh(geo, plant); m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.y = turn; m.castShadow = true; level.add(m); return m; }, plant = PAINT(), crystal = bake([[G.cone(.22, 1.3, 5), '#7df0e6', [0, .6, 0]], [G.cone(.16, .9, 5), '#b58cff', [.28, .4, .1], [0, 0, -.35]], [G.cone(.15, .8, 5), '#ff9be0', [-.26, .36, .1], [0, 0, .4]]]), palm = SCENERY.palm(), fern = SCENERY.fern(), rock = SCENERY.rock(), para = SCENERY.parasol(), busy = (x, y) => [-1, 0, 1].some((d) => /[LKGTXpmbrijHJA-F]/.test(char(Math.floor(x) + d, y))), bare = (x) => !(def.signs || []).some((s) => Math.abs(s[0] - x) < 2.4);
+    const put = (geo, x, y, z, k, turn = 0) => { const m = new THREE.Mesh(geo, plant); m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.y = turn; m.castShadow = true; level.add(m); return m; }, plant = PAINT(), crystal = bake([[G.cone(.22, 1.3, 5), '#7df0e6', [0, .6, 0]], [G.cone(.16, .9, 5), '#b58cff', [.28, .4, .1], [0, 0, -.35]], [G.cone(.15, .8, 5), '#ff9be0', [-.26, .36, .1], [0, 0, .4]]]), palm = SCENERY.palm(), fern = SCENERY.fern(), rock = SCENERY.rock(), para = SCENERY.parasol(), busy = (x, y) => [-1, 0, 1].some((d) => /[LKGTXpmbrijHJA-F|=]/.test(char(Math.floor(x) + d, y))), bare = (x) => !(def.signs || []).some((s) => Math.abs(s[0] - x) < 2.4);
     for (const { x, y, len, c } of tops) if (c === '#' && len >= 5) for (let i = 1.5, n = Math.round(x * 7 + y); i < len - 1; i += 3.1 + (n % 3) * .7, n += 5) { const at = x + i, k = n % 6; if (!bare(at) || busy(at, y) || some(Math.floor(at), y + 3)) continue; if (cave) { put(crystal, at, y, -1.9, .7 + (n % 3) * .25, n); continue; } if (k < 2) palms.push(put(palm, at, y - .1, -2, .5 + (n % 4) * .05, n)); else if (k < 4) put(fern, at, y, -1.9, .42, n); else if (k === 4) put(rock, at, y - .12, -1.9, .42, n); else put(para, at, y - .05, -2, .62, n); }
 
     // Panneaux
@@ -85,20 +88,21 @@ const Vue = (() => {
 
   /* ---------- Caméra : un peu en avant, et stable pendant les petits sauts ---------- */
   const eye = { x: 0, y: 4, ahead: 2 }; let floor = 2, snap = true;
+  let quake = 0;
   function follow(dt, x, y, s, wide) {
-    if (s.ground || s.wall || s.cling || s.bubble > 0) floor = s.cling === 2 ? y - 2 : s.bubble > 0 ? y - 1 : y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
+    if (s.ground || s.wall || s.cling || s.bubble > 0 || s.swim || s.rope !== null || s.pole !== null) floor = s.cling === 2 ? y - 2 : s.bubble > 0 || s.swim || s.rope !== null ? y - 1 : y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
     const k = (r) => snap ? 1 : 1 - Math.exp(-r * dt), want = Math.abs(s.vx) > 2 ? Math.sign(s.vx) * 2.6 : s.dir * 1.2; eye.ahead += (want - eye.ahead) * k(2.2); const half = tall * cam.aspect / 2;
     const edge = cave ? .5 : 2, lo = half - edge, hi = wide - half + edge; eye.x += ((lo > hi ? wide / 2 : Math.max(lo, Math.min(hi, x + eye.ahead))) - eye.x) * k(9); eye.y += (Math.max(tall / 2 - .7, floor + tall * .27) - eye.y) * k(s.ground ? 5 : 7); snap = false;
     eye.y = Math.max(Math.min(eye.y, Math.max(tall / 2 - .7, y + tall / 2 - 1)), y + 2.1 - tall / 2); // montée ou chute rapide : jamais hors de l'image
     if (cave) eye.y = Math.max(tall / 2 - .7, Math.min(high - tall / 2 + .5, eye.y));
-    cam.position.set(eye.x, eye.y + 1.3, dist); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
+    quake = Math.max(0, quake - dt); const q = quake ? Math.sin(T * 60) * .07 * Math.min(1, quake) : 0; cam.position.set(eye.x, eye.y + 1.3 + q, dist); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
     dome.position.set(eye.x, 46 + eye.y * .8, -175); sky.offset.x = eye.x * .0016; sea.position.set(eye.x, SEA, -92); ripple.offset.set((eye.x + T * .35) / 6, T * .03);
   }
 
   /* draw : dt, perso (avec sa place interpolée), état du joueur, k = part du pas en cours */
-  let slow = 0; function draw(dt, x, y, s, k, wide) {
-    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
+  let slow = 0, part = 1; function draw(dt, x, y, s, k, wide) {
+    part = k;    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
     slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && sharp > 1) { sharp -= .5; slow = 0; resize(); } // téléphone à la peine : image un peu moins fine
   }
-  return { get level() { return level; }, get eye() { return eye; }, get size() { return [W, H]; }, get tall() { return tall; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
+  return { get level() { return level; }, get eye() { return eye; }, get part() { return part; }, get size() { return [W, H]; }, get tall() { return tall; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, shake(s) { quake = s; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
 })();

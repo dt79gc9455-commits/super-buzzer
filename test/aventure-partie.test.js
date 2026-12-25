@@ -2,12 +2,14 @@
 /* Les objets de Zinzin Aventure (étape C5) et la solidité de chaque niveau. */
 const assert = require('assert'), fs = require('fs'), path = require('path'), { CFG, World, Player } = require('../shared/aventure'), { Partie, REGLES, verifier, lire, LEGENDE } = require('../shared/aventure-partie'), robot = require('./aventure-robot'); const ok = (t) => console.log('✔ ' + t);
 const D = (fais, jusqua) => ({ fais, jusqua }), T = (jusqua) => ({ fais: (i) => ({ power: i % 30 === 0 }), jusqua }); // T : tirer jusque-là
-const HAUTE = { eau: 'haute' }, BASSE = { eau: 'basse' };
+const HAUTE = { eau: 'haute' }, BASSE = { eau: 'basse' }, corde = (n) => ({ corde: n });
 /* Pour chaque niveau : les étapes du chemin direct, et celles d'un parcours complet (voir parcours, dans aventure-robot.js). */
 const PLANS = {
   '1-1': { direct: [25, 41, 60, 80, 100, 115, 130, 144, 161, 178, 192, 212], haut: [222, 9], tout: [25, 41, [46, 9], 60, 80, { toboggan: 'A' }, [20, 5], { saut: 12 }, [20, 5], [34, 8], { toboggan: 'B' }, 130, 144, 161, 176, 185, [187, 11], 192, 212] },
   '1-2': { direct: [18, HAUTE, 38, 50, BASSE, 72, 97, 115, HAUTE, 130, [143, 8], [152, 6], [161, 7], 172, 186, [198, 9], [190, 10], [198, 14], 205, 213], haut: [221, 25],
     tout: [18, HAUTE, [33, 10], 50, BASSE, 75, 97, 104, { toboggan: 'A' }, HAUTE, [22, 12], { toboggan: 'B' }, { plonge: 122 }, [120, 2], [128, 2], HAUTE, 134, [143, 8], [152, 6], [161, 7], 172, 186, [198, 9], [190, 10], [198, 14], [206, 13], [198, 14], 205, 213] },
+  '1-3': { direct: [23, 33, corde(1), 48, 56, corde(2), corde(3), 81, [96, 6], 109, 127, [136, 6], 157, 184, 199, 209], haut: [222, 9],
+    tout: [23, 33, [28, 10], 33, corde(1), 48, 56, corde(2), corde(3), 81, { toboggan: 'A' }, [13, 9], { toboggan: 'B' }, 127, [112, 6], [109, 6], [100, 2], [106, 5], 109, 127, [136, 6], 157, 184, [186, 14], corde(4), [201, 15], 209] },
   ennemis: { direct: [25, 46, 60, 70, 88, 100, 112], tout: [25, [39, 7], 46, [56, 7], 70, 88, 100, [106, 7], 112] },
   objets: { direct: [27, 50, 74, 86], tout: [27, 31.5, { plonge: 33 }, [33, 2], 36, [42, 9], 50, { toboggan: 'A' }, [21, 7], { toboggan: 'A' }, 74, 86] },
   piment: { direct: [22, 40, 55, 68, 75, 96, 113], tout: [[9, 2], { pose: true }, 16, { pose: true }, D({ x: 1, power: true }, (g) => g.p.x > 21), 24, { pose: true }, { attends: 60 }, D({ x: 1, power: true }, (g) => g.bag.has(1)), D({ x: -1 }, (g) => g.p.x < 25), { pose: true }, 40, D({ x: 1 }, (g) => g.foes.list[0].x - g.p.x < 3.5), D({ x: 1, power: true }, (g) => g.foes.list[0].dead), { pose: true }, 68, 74, { pose: true }, D({ x: 1 }, (g) => g.p.x > 77.6), D({ x: 1, jump: true }, (g) => g.p.vy < -6), D({ x: 1, power: true }, (g) => g.bag.has(2)), { pose: true }, [95, 2], { pose: true }, D({ x: 1, power: true }, (g) => !g.p.rush && g.p.hot), { attends: 62 }, D({ x: 1, power: true }, (g) => g.bag.has(3)), D({ x: -1 }, (g) => g.p.x < 96), { pose: true }, 113] },
