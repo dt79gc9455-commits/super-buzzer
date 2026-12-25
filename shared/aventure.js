@@ -36,6 +36,7 @@
     shake: .75, icicle: 34, icicleBack: 4.5,     // glaçon : tremble, tombe, repousse
     burn: 25, dip2: .35, sinkStone: .8, riseStone: 1.4, // volcan : bond quand le sirop le rattrape, ce qu'on peut tremper sans mal ; pierre qui s'enfonce, qui remonte
     warn: .55, stomp: .12, hold: .5, raise: .8,  // piston : tremble, tape, reste en bas, remonte (secondes)
+    zipMin: 5, zip: 13, zipPull: 26, quart: 1.5, // jungle : vitesse la plus lente et la plus rapide sur une liane tendue, élan donné par sa pente ; durée d'un quart de tour d'une salle
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
 
@@ -67,9 +68,11 @@
      roues : { x, y, r, n, w, time, sens, late } : grande roue, son milieu, son rayon, ses n nacelles, secondes par tour, sens 1 (contraire des aiguilles d'une montre) ou -1. luges : { w, path } ; en plus, wagon: true : on y reste même en sautant, libre : seconde où l'on peut en sortir, avec : numéro du wagon qui donne l'heure du départ ; roule: rayon : une roue de manège qui roule, et belt : elle pousse vers l'avant.
      barres : { x, y, haut } : obstacle du train fantôme, y : le plancher du wagon ; haut : on se baisse, sinon on saute. pannes : { x0, x1, time, clignote, noir, late } (ou toujours: true) : la lumière s'éteint par moments ; le mouvement ne change pas.
      sirops : { x0, x1, y, to, v, x, wait } : sirop chaud entre x0 et x1, à la hauteur y ; si to : dès que Rouki passe x, il attend wait secondes puis monte jusqu'à to, à v cases par seconde. pierres : { x, y, w, fond } : pierre qui flotte ; y : son dessus ; elle s'enfonce sous le poids, puis remonte. pistons : { x, w, haut, y, time, late } : x : son milieu ; il attend à la hauteur haut et tape jusqu'à y. luges avec bouchon: v : il tremble, puis saute à la seconde saute et lance Rouki à la vitesse v ; retour: true : il revient à sa place.
+     rythmes : { x0, x1, bpm } : là où les tambours battent (100 temps par minute). movers avec pas: [[x, y], ...] : plateforme qui change de place tous les temps: 4 temps, pendant le dernier ; late : retard en temps ; groupe : sa couleur. fils : { x0, y0, x1, y1, creux } : liane tendue où l'on glisse, de x0 vers x1. cascades : { x, w, y0, y1 } : rideau d'eau, sans danger.
+     tournants : { x, y, n, cabine: [x0, y0, x1, y1] } : salle carrée de n cases, coin en bas à gauche, qui tourne d'un quart de tour dans le sens des aiguilles d'une montre ; la cabine, elle, ne tourne pas. leviers : { x, y, salles: [numéros], fois } : le bouton qui les fait tourner, toujours en dehors d'elles ou dans la cabine.
      rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes ; flot : radeau posé sur l'eau, à cette hauteur au-dessus d'elle. */
   class World {
-    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [], glace = false, vents = [], luges = [], boule = null, roues = [], barres = [], pannes = [], sirops = [], pierres = [], pistons = [] }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
+    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [], glace = false, vents = [], luges = [], boule = null, roues = [], barres = [], pannes = [], sirops = [], pierres = [], pistons = [], rythmes = [], fils = [], cascades = [], tournants = [], leviers = [] }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
       this.sea = eau; this.maree = maree && { time: 12, rise: 1.8, ...maree }; this.cordes = cordes.map((c) => ({ len: 4, amp: .75, time: 3, late: 0, ...c })); this.ponts = ponts.map((d) => ({ amp: .24, time: 7, ...d }));
       this.h = rows.length; this.w = Math.max(...rows.map((r) => r.length)); this.rows = rows; this.tick = 0;
       this.glace = glace; this.vents = vents.map((v) => ({ time: 6, siffle: 1, souffle: 2.4, late: 0, y0: 0, y1: 99, ...v })); this.luges = luges.map((l) => ({ thick: .4, ...l })); this.boule = boule && { v: 6.5, r: 1.4, ...boule }; this.blocs = []; this.glacons = [];
@@ -79,6 +82,8 @@
       this.barres = barres.map((b) => { const l = this.luges.find((o) => o.wagon && b.x > o.path[0][1] && b.x < o.path[o.path.length - 1][1]); let t = 0; if (l) while (this.luge(l, t)[0] + l.w / 2 < b.x) t += DT; return { ...b, annonce: l ? this.luge(l, Math.max(0, t - CFG.sign))[0] + l.w / 2 : b.x - 10 }; }); // annonce : là où est le wagon quand le panneau s'allume
       this.foire = !!(this.barres.length || this.pannes.length || this.luges.some((l) => l.wagon));
       this.sirops = sirops.map((z) => ({ wait: 1.2, v: 1, ...z })); this.pierres = pierres.map((q) => ({ w: 3, thick: .8, fond: 3, ...q })); this.pistons = pistons.map((q) => ({ w: 2, time: 3.2, late: 0, ...q })); this.volcan = !!(sirops.length || pierres.length || pistons.length);
+      this.rythmes = rythmes.map((z) => ({ bpm: 100, ...z })); this.fils = fils.map((f) => ({ creux: 1, ...f })); this.cascades = cascades; this.tournants = tournants; this.leviers = leviers; this.jungle = !!(rythmes.length || fils.length || tournants.length);
+      movers = movers.map((m) => (m.pas ? { bpm: this.bpm(m.pas[0][0]), temps: 4, late: 0, from: m.pas[0], to: m.pas[1], ...m } : m)).map((m) => (m.pas ? { ...m, time: m.temps * 60 / m.bpm * m.pas.length } : m));
       this.movers = [...movers, ...this.roues.flatMap((q, i) => [...Array(q.n)].map((_, k) => ({ roue: i, k, w: q.w, time: q.time, from: [q.x - q.r - q.w / 2, q.y], to: [q.x + q.r - q.w / 2, q.y] })))].map((m) => ({ thick: .4, time: 4, ...m })); this.place();
     }
     tile(cx, cy) { const r = this.rows[this.h - 1 - cy]; return r === undefined ? undefined : TILES[r[cx]]; }
@@ -96,10 +101,21 @@
       for (const m of this.movers) {
         if (m.canard) continue; // un canard du manège : posé par le combat
         if (m.roue !== undefined) { const q = this.roues[m.roue], a = this.angle(q) + m.k / q.n * 2 * Math.PI, x = q.x + Math.cos(a) * q.r - m.w / 2, y = q.y + Math.sin(a) * q.r; m.dx = this.tick ? x - m.x : 0; m.dy = this.tick ? y - m.y : 0; m.x = x; m.y = y; continue; }
+        if (m.pas) { const { x, y } = this.saute(m); m.dx = this.tick ? x - m.x : 0; m.dy = this.tick ? y - m.y : 0; m.x = x; m.y = y; continue; }
         const k = (this.tick * DT / m.time) % 1, a = k < .5 ? k * 2 : 2 - k * 2, s = a * a * (3 - 2 * a), x = m.from[0] + (m.to[0] - m.from[0]) * s, y = m.flot === undefined ? m.from[1] + (m.to[1] - m.from[1]) * s : this.tide(this.tick) + m.flot;
         m.dx = this.tick ? x - m.x : 0; m.dy = this.tick ? y - m.y : 0; m.x = x; m.y = y;
       }
     }
+    /* Le rythme. bpm(x) : temps par minute à cet endroit. temps(bpm) : combien de temps ont battu depuis le début. saute(m) : une plateforme du rythme : sa place, la suivante, et k : 0 posée, de 0 à 1 pendant qu'elle change. */
+    bpm(x) { const z = this.rythmes.find((q) => x >= q.x0 && x < q.x1); return z ? z.bpm : 100; }
+    temps(bpm, tick = this.tick) { return tick * bpm / 3600; }
+    saute(m, tick = this.tick) { const b = this.temps(m.bpm, tick) + m.late, n = Math.floor(b / m.temps + E), f = b - n * m.temps, a = m.pas[n % m.pas.length], z = m.pas[(n + 1) % m.pas.length], k = clamp(f - m.temps + 1, 0, 1), s = k * k * (3 - 2 * k); return { x: a[0] + (z[0] - a[0]) * s, y: a[1] + (z[1] - a[1]) * s, k, temps: Math.max(0, f), vers: z }; }
+    /* Une liane tendue : sa hauteur à cet endroit, et sa pente. */
+    fil(f, x) { const l = f.x1 - f.x0, k = (x - f.x0) / l; return { y: f.y0 + (f.y1 - f.y0) * k - f.creux * 4 * k * (1 - k), pente: (f.y1 - f.y0) / l - f.creux * 4 * (1 - 2 * k) / l }; }
+    /* Les salles qui tournent. tours : pour chaque salle, combien de quarts de tour. source : la case du dessin qui se trouve maintenant en cx, cy. ou : là où est maintenant une case du dessin. */
+    salle(cx, cy) { return this.tournants.findIndex((q) => cx >= q.x && cx < q.x + q.n && cy >= q.y && cy < q.y + q.n && !(q.cabine && cx >= q.cabine[0] && cx <= q.cabine[2] && cy >= q.cabine[1] && cy <= q.cabine[3])); }
+    source(tours, cx, cy) { const i = tours ? this.salle(cx, cy) : -1; if (i < 0 || !tours[i]) return [cx, cy]; const q = this.tournants[i]; let u = cx - q.x, v = cy - q.y; for (let k = tours[i] % 4; k > 0; k--) [u, v] = [q.n - 1 - v, u]; return [q.x + u, q.y + v]; }
+    ou(tours, cx, cy) { const i = tours ? this.salle(cx, cy) : -1; if (i < 0 || !tours[i]) return [cx, cy]; const q = this.tournants[i]; let u = cx - q.x, v = cy - q.y; for (let k = tours[i] % 4; k > 0; k--) [u, v] = [v, q.n - 1 - u]; return [q.x + u, q.y + v]; }
     angle(q, tick = this.tick) { return (q.sens * tick * DT / q.time + q.late) % 1 * 2 * Math.PI; } // d'une roue
     /* Les pannes. panne(z) : 0 allumé, 1 ça clignote, 2 noir. lumiere(x) : de 1 (allumé) à 0 (noir), pour l'affichage. */
     panne(z, tick = this.tick) { if (z.toujours) return 2; const k = (tick * DT + z.late * z.time) % z.time; return k < z.time - z.clignote - z.noir ? 0 : k < z.time - z.noir ? 1 : 2; }
@@ -124,12 +140,13 @@
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
         coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
         power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false,
-        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null, blocs: null, casse: null, glacons: null, boule: null, departs: null, propres: null, wagon: null, veut: 0, pousse: 0, montes: null, enfonce: null }); // blocs : les blocs de glace, jamais modifiés sur place ; casse : sol fissuré ouvert ; glacons : { numéro: instant où il a tremblé } ; boule : la boule de neige qui poursuit ; departs : { luge: instant du départ } ; propres : les luges, à leur place pour ce joueur ; wagon : numéro du wagon quitté en sautant, tant qu'il est en l'air au-dessus ; swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
+        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null, blocs: null, casse: null, glacons: null, boule: null, departs: null, propres: null, wagon: null, veut: 0, pousse: 0, montes: null, enfonce: null, fil: null, tours: null, tourne: null, tires: null, levier: -1 }); // fil : la liane tendue où il glisse ; tours : quarts de tour de chaque salle, jamais modifié sur place ; tourne : le quart de tour en cours ; tires : combien de fois chaque levier a servi ; levier : celui sur lequel il se tient déjà
+      // blocs : les blocs de glace, jamais modifiés sur place ; casse : sol fissuré ouvert ; glacons : { numéro: instant où il a tremblé } ; boule : la boule de neige qui poursuit ; departs : { luge: instant du départ } ; propres : les luges, à leur place pour ce joueur ; wagon : numéro du wagon quitté en sautant, tant qu'il est en l'air au-dessus ; swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
       // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
-    at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.fele && this.casse && this.casse[cx + ',' + cy]) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
+    at(W, cx, cy) { if (this.tours) [cx, cy] = W.source(this.tours, cx, cy); const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.fele && this.casse && this.casse[cx + ',' + cy]) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
     gone(W, cx, cy) { const t = this.weak && this.weak[cx + ',' + cy]; if (t === undefined || t === null) return false; const s = (W.tick - t) * DT; return s > CFG.crumble && s < CFG.crumble + CFG.regrow; } // planche tombée
     water(W) { return this.flip ? null : W.maree ? W.tide(W.tick, this.flood) : W.sea; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
@@ -138,16 +155,16 @@
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
-      return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
+      return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.fil !== null ? 'fil' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
     }
 
-    step(W, inp = {}) { if (!W.neige && !W.foire && !W.volcan) return this.move(W, inp); const ev = []; if (W.neige) this.glacier(W, ev); if (W.foire) this.fete(W, ev); if (W.volcan) this.fournaise(W, ev); ev.push(...this.move(W, inp)); if (W.foire) this.assis(); if (W.volcan) this.brule(W, ev); return ev; }
+    step(W, inp = {}) { if (!W.neige && !W.foire && !W.volcan && !W.jungle) return this.move(W, inp); const ev = []; if (W.jungle && this.bat(W, inp, ev)) return ev; if (W.neige) this.glacier(W, ev); if (W.foire) this.fete(W, ev); if (W.volcan) this.fournaise(W, ev); ev.push(...this.move(W, inp)); if (W.foire) this.assis(); if (W.volcan) this.brule(W, ev); return ev; }
     move(W, inp) {
       const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
       for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot', 'free0']) this[k] = Math.max(0, this[k] - DT);
       const sea = this.water(W); if (W.maree && W.maree.crue && this.flood === null && this.x > W.maree.crue.x) { this.flood = W.tick; ev.push({ t: 'crue' }); }
-      if (this.rope !== null) { this.swing(W, inp, press, ev); return ev; } if (this.pole !== null) { this.climbing(W, inp, press, ev); return ev; }
+      if (this.rope !== null) { this.swing(W, inp, press, ev); return ev; } if (this.fil !== null) { this.zip(W, inp, press, ev); return ev; } if (this.pole !== null) { this.climbing(W, inp, press, ev); return ev; }
       if (this.cling) { if (this.power !== 'miel') this.cling = 0; else { this.stick(W, inp, press, duck, ev); turn(); return ev; } }
       if (this.ground) this.aired = false;
       if (this.bubble > 0) { this.fly(W, inp, press, fire, ev); turn(); return ev; }
@@ -193,7 +210,7 @@
       if (this.buffer > 0 && !this.dive && !this.still && !rushing) {
         if (this.ground || this.coyote > 0) {
           if (!this.low || this.free(W, this.x, this.y, C.height)) {
-            if (this.low) this.setLow(false); const m = this.ride; if (m) { if (m.wagon) this.wagon = m.luge; else this.vx += m.dx / DT; } if (s.belt) this.vx += s.belt;
+            if (this.low) this.setLow(false); const m = this.ride; if (m) { if (m.wagon) this.wagon = m.luge; else this.vx += this.elan(m); } if (s.belt) this.vx += s.belt;
             this.vy = C.jump * (s.jump || 1) * (Math.abs(this.g) < 1 ? .85 : 1); this.leave(); this.buffer = 0; this.rising = true; ev.push({ t: 'saut' });
           }
         } else if (near && near !== this.last) { // jamais deux fois de suite sur le même mur : un seul mur ne se grimpe pas
@@ -224,10 +241,23 @@
       this.moveY(W, x0, ev); this.wallEnd(W);
       if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
       turn();
-      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h || (W.neige && (this.at(W, Math.floor(this.x), Math.floor(this.y + .25)) || {}).froid)) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back, blocs: this.blocs, casse: this.casse, montes: this.montes }); ev.push({ t: 'trou' }); }
+      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h || (W.neige && (this.at(W, Math.floor(this.x), Math.floor(this.y + .25)) || {}).froid)) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back, blocs: this.blocs, casse: this.casse, montes: this.montes, tours: this.tours, tires: this.tires, levier: this.levier }); ev.push({ t: 'trou' }); }
       return ev;
     }
 
+    /* ---------- Jungle Tambour : les temps qui battent, et les salles qui tournent. Vrai : une salle tourne, Rouki attend. ---------- */
+    elan(m) { const v = m.dx / DT; return m.pas ? clamp(v, -4, 4) : v; } // une plateforme du rythme part vite : elle ne le lance pas au loin
+    bat(W, inp, ev) {
+      const z = W.rythmes.find((q) => this.x >= q.x0 && this.x < q.x1); if (z) { const n = Math.floor(W.temps(z.bpm) + E); if (n !== Math.floor(W.temps(z.bpm, W.tick - 1) + E)) ev.push({ t: 'temps', n: n % 4, bpm: z.bpm }); }
+      for (const c of W.cascades) if (this.x !== this.avant && (this.x - c.x) * (this.avant - c.x) < 0 && this.y < c.y1 && this.y + this.h > c.y0) ev.push({ t: 'cascade', x: c.x, y: this.y + 1 }); this.avant = this.x;
+      if (!W.leviers.length) return false;
+      if (this.tourne) { // rien ne bouge, sauf la salle
+        this.held = !!inp.jump; this.ducked = !!inp.down; this.shot = !!inp.power; if ((W.tick - this.tourne.t) * DT < CFG.quart) return true; const l = W.leviers[this.tourne.l], tours = W.tournants.map((q, i) => (this.tours ? this.tours[i] : 0)); for (const i of l.salles) tours[i] = (tours[i] + 1) % 4; this.tours = tours; ev.push({ t: 'tourne-fin', l: this.tourne.l, salles: l.salles }); this.tourne = null; return true;
+      }
+      const i = W.leviers.findIndex((l) => Math.abs(this.x - l.x) < .6 && Math.abs(this.y - l.y) < .1); if (this.levier >= 0 && Math.abs(this.x - W.leviers[this.levier].x) > 1.1) this.levier = -1;
+      if (i < 0 || !this.ground || this.levier === i) return false; const l = W.leviers[i], n = this.tires && this.tires[i] || 0; if (l.fois && n >= l.fois) return false;
+      this.levier = i; this.tires = { ...this.tires, [i]: n + 1 }; this.tourne = { l: i, t: W.tick }; this.vx = this.buffer = 0; ev.push({ t: 'tourne', l: i, salles: l.salles, x: l.x, y: l.y }); return true;
+    }
     /* ---------- Glacier Menthe : blocs de glace, glaçons, boule de neige, luge, vent. Avant le mouvement de Rouki. ---------- */
     glacier(W, ev) {
       const C = CFG; this.veut = this.pousse = 0; if (this.blocs === null) this.blocs = W.blocs;
@@ -368,16 +398,22 @@
       const hx = this.x, hy = this.y + CFG.hang; if (!foot) for (let i = 0; i < W.cordes.length; i++) { const c = W.cordes[i]; if (Math.abs(hx - c.x) > c.len + 1 || hy > c.y || hy < c.y - c.len - 1.2) continue;
         const { a } = W.corde(c), dx = hx - c.x, dy = c.y - hy, l = clamp(dx * Math.sin(a) + dy * Math.cos(a), 1, c.len - .6), ex = c.x + Math.sin(a) * l - hx, ey = c.y - Math.cos(a) * l - hy; if (Math.hypot(ex, ey) > .6) continue;
         this.leave(); this.take(ev, 'corde'); this.rope = i; this.along = l; return true; }
+      if (!foot) for (let i = 0; i < W.fils.length; i++) { const f = W.fils[i], d = sign(f.x1 - f.x0); if ((hx - f.x0) * d < 0 || (f.x1 - hx) * d < 1) continue; const { y, pente } = W.fil(f, hx); if (Math.abs(y - hy) > .55) continue; const v = clamp(this.vx * d, CFG.zipMin, CFG.zip - 2) - pente * d * 2; if (!this.free(W, hx, y - CFG.hang, this.h)) continue; this.leave(); this.take(ev, 'fil'); this.fil = i; this.vx = d * clamp(v, CFG.zipMin, CFG.zip); this.dir = d; this.y = y - CFG.hang; return true; }
       const cx = Math.floor(this.x), m = (y) => { const t = this.at(W, cx, Math.floor(y)); return !!t && !!t.mast; }; if (Math.abs(this.x - cx - .5) > .42 || !m(this.y + 1) || (!foot && this.vy > 9)) return false;
       this.leave(); this.take(ev, 'mat'); this.pole = cx; this.x = cx + .5; return true;
     }
     take(ev, t) { this.setLow(false); this.vx = this.vy = this.spin = this.last = this.lock = this.buffer = this.wall = 0; this.rising = this.dive = this.spun = this.aired = false; ev.push({ t }); }
-    let(vx, vy, ev) { this.rope = this.pole = null; this.free0 = CFG.ropeRest; this.vx = vx; this.vy = vy; this.rising = vy > 0; if (vx) this.dir = sign(vx); ev.push({ t: 'quitte' }); }
+    let(vx, vy, ev) { this.rope = this.pole = this.fil = null; this.free0 = CFG.ropeRest; this.vx = vx; this.vy = vy; this.rising = vy > 0; if (vx) this.dir = sign(vx); ev.push({ t: 'quitte' }); }
     swing(W, inp, press, ev) {
       const C = CFG, c = W.cordes[this.rope], { a, va } = W.corde(c), X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), l = this.along = clamp(this.along + (inp.down ? 1 : inp.up ? -1 : 0) * C.ropeClimb * DT, 1, c.len - .6); // la corde dépasse un peu sous ses mains
       const x = c.x + Math.sin(a) * l, y = c.y - Math.cos(a) * l - C.hang, vx = va * l * Math.cos(a), vy = va * l * Math.sin(a); if (X) this.dir = X;
       if (!this.free(W, x, y, this.h)) { this.let(0, 0, ev); return; } this.x = x; this.y = y; this.vx = vx; this.vy = 0; this.wallEnd(W);
       if (press) this.let(clamp(vx * .8 + X * 4.5, -C.run - 2, C.run + 2), C.ropeJump + Math.max(0, vy) * .4, ev);
+    }
+    zip(W, inp, press, ev) { // il glisse tout seul jusqu'au bout ; Saut pour lâcher plus tôt
+      const C = CFG, f = W.fils[this.fil], d = sign(f.x1 - f.x0), { pente } = W.fil(f, this.x); let v = clamp(Math.abs(this.vx) - pente * d * C.zipPull * DT, C.zipMin, C.zip); const x = this.x + d * v / Math.hypot(1, pente) * DT, y = W.fil(f, x).y - C.hang;
+      if (!this.free(W, x, y, this.h)) { this.let(0, 0, ev); return; } this.x = x; this.y = y; this.vx = d * v; this.vy = 0; this.dir = d;
+      if (press) this.let(clamp(d * v * .85, -C.run - 2, C.run + 2), C.ropeJump, ev); else if ((f.x1 - x) * d < .3) this.let(d * Math.min(v, C.run + 1), 6, ev);
     }
     climbing(W, inp, press, ev) {
       const C = CFG, X = Math.abs(inp.x || 0) < C.tilt ? 0 : sign(inp.x), m = (y) => { const t = this.at(W, this.pole, Math.floor(y)); return !!t && !!t.mast; }; if (X) this.dir = X;
@@ -387,8 +423,8 @@
     }
     crates(W) { const l = []; for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) for (let cx = Math.floor(this.x - HALF + E); cx <= Math.floor(this.x + HALF - E); cx++) if ((this.at(W, cx, cy) || {}).crate) l.push([cx, this.flip ? W.h - 1 - cy : cy]); return l; } // les caisses que le corps traverse
 
-    hop() { this.leave(); this.cling = this.bubble = 0; this.rope = this.pole = null; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
-    recoil(d) { this.cling = this.rush = this.bubble = 0; this.rope = this.pole = null; this.free0 = .5; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
+    hop() { this.leave(); this.cling = this.bubble = 0; this.rope = this.pole = this.fil = null; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    recoil(d) { this.cling = this.rush = this.bubble = 0; this.rope = this.pole = this.fil = null; this.free0 = .5; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }
@@ -455,10 +491,10 @@
       } else if (f) {
         if (f.tile.weak) { const cy = Math.round(f.y) - 1; for (const cx of new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])) { const k = cx + ',' + cy, t = this.weak && this.weak[k]; if ((this.at(W, cx, cy) || {}).weak && (t === undefined || t === null || (W.tick - t) * DT > CFG.crumble)) { this.weak = { ...this.weak, [k]: W.tick }; ev.push({ t: 'craque', cx, cy }); } } }
         this.y = f.y; this.on = f.tile; this.ride = f.ride; this.ground = true; if (f.tile.h) { this.slope = .1; this.slopeY = f.y; }
-        if (!was) { if (f.ride && !(f.ride.wagon && this.wagon !== null)) this.vx -= f.ride.dx / DT; if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy, cells: this.under(W, 'crate') }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
+        if (!was) { if (f.ride && !(f.ride.wagon && this.wagon !== null)) this.vx -= this.elan(f.ride); if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy, cells: this.under(W, 'crate') }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
         this.vy = 0;
       } else if (was) { // le sol s'arrête
-        const m = this.ride; if (m && m.wagon) this.wagon = m.luge; else if (m) this.vx += m.dx / DT; else if (this.on && this.on.belt) this.vx += this.on.belt; this.leave(); this.coyote = CFG.coyote + E; this.vy = 0; if (this.low && this.free(W, this.x, this.y, CFG.height)) this.setLow(false);
+        const m = this.ride; if (m && m.wagon) this.wagon = m.luge; else if (m) this.vx += this.elan(m); else if (this.on && this.on.belt) this.vx += this.on.belt; this.leave(); this.coyote = CFG.coyote + E; this.vy = 0; if (this.low && this.free(W, this.x, this.y, CFG.height)) this.setLow(false);
       } else this.y = ny;
     }
   }

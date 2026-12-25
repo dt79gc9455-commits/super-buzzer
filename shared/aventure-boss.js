@@ -8,7 +8,7 @@
 
   /* Une machine : { cockpit: [demi-largeur, hauteur du dessus], places: où elle se met à chaque phase (0 à 1 dans la salle), phases: [[geste, options], ...], gestes, debut(c), ponts(c), dangers(c) }.
      Un geste : { temps, annonce: vrai si c'est un avertissement, debut(c, o, p), pendant(c, o, p, k), fin(c, o, p) } ; k va de 0 à 1. ponts : les surfaces où marcher ; dangers : des boîtes [x, y, demi-largeur, hauteur] qui font mal.
-     En plus, pour une machine qu'on ne peut pas toucher soi-même : ouvert(c) : faux tant que le capot est fermé. cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. toujours(c, W, p) : à chaque pas, même quand le baron dort. Un geste avec si(c) est sauté quand si dit non. */
+     En plus, pour une machine qu'on ne peut pas toucher soi-même : ouvert(c) : faux tant que le capot est fermé. cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; cockpit peut aussi être une fonction de c. front : on ne passe pas plus près de son milieu, sauf si passe(c, p) dit oui. toujours(c, W, p) : à chaque pas, même quand le baron dort. Un geste avec si(c) est sauté quand si dit non. */
   const FORCE = { arrive: 1.8, sonne: 1.5, change: 1.3, fuite: 4.2 };
   class Combat {
     constructor(def) { Object.assign(this, { def, M: MACHINES[def.machine], hits: 0, etat: 'dort', t: 0, n: 0, won: false, x: 0, from: 0, geste: null, o: {} }); this.x = this.from = this.place(0); this.M.debut(this); }
@@ -32,10 +32,10 @@
       else if (this.etat === 'fuite') { game.shield = Math.max(game.shield, .1); if (this.t >= FORCE.fuite) { this.va('fini'); this.won = true; W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'libre', cells: game.grille() }); } return; }
       W.ponts = [...W.ponts.filter((d) => !d.libre), ...(this.etat === 'geste' ? this.M.ponts(this) : [])];
 
-      if (this.M.front && Math.abs(p.x - this.x) < this.M.front && this.etat === 'geste') { p.x += (p.x < this.x ? -1 : 1) * Math.min(9 * DT, this.M.front - Math.abs(p.x - this.x)); if (p.x < x0 + HALF || p.x > x1 - HALF) p.x = this.x + (this.x > (x0 + x1) / 2 ? -1 : 1) * this.M.front; p.vx = 0; } // poussé doucement devant la machine
+      if (this.M.front && !(this.M.passe && this.M.passe(this, p)) && Math.abs(p.x - this.x) < this.M.front && this.etat === 'geste') { p.x += (p.x < this.x ? -1 : 1) * Math.min(9 * DT, this.M.front - Math.abs(p.x - this.x)); if (p.x < x0 + HALF || p.x > x1 - HALF) p.x = this.x + (this.x > (x0 + x1) / 2 ? -1 : 1) * this.M.front; p.vx = 0; } // poussé doucement devant la machine
       if (this.bruits && this.bruits.length && !this.M.frappe) { ev.push(...this.bruits); this.bruits = []; }
       if (this.M.frappe && this.etat === 'geste' && this.M.frappe(this, p, ev)) { this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); ev.push({ t: 'coup', n: this.hits, x: this.x, y: this.sol + 4 }); return; }
-      const [w, h] = this.M.cockpit || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
+      const [w, h] = (typeof this.M.cockpit === 'function' ? this.M.cockpit(this) : this.M.cockpit) || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
         if (this.M.ouvert && !this.M.ouvert(this)) { p.y = top; p.hop(); ev.push({ t: 'capot', x: this.x, y: top }); return; } // le capot est fermé : il rebondit, sans mal
         p.y = top; p.hop(); this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'coup', n: this.hits, x: this.x, y: top }); return;
       }
@@ -177,5 +177,34 @@
     frappe(c, p, ev) { if (c.bruits.length) { ev.push(...c.bruits); c.bruits = []; } return c.chute; },
     dangers(c) { return c.bas ? [[c.pelle.x, c.pelle.y, PELLE.w, PELLE.h]] : c.ras ? [[c.pelle.x, c.sol, .85, 1.2]] : []; },
   };
-  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE, PELLE };
+
+  /* ---------- Monde 5 : le Totem-Tournis, quatre tambours en bois empilés ---------- */
+  /* Il compte les temps en allumant ses étages, puis il attaque : c.ondes, des vagues au ras du sol (sauter) ou à hauteur de tête (se baisser) ; c.pluie, des tambours qui tombent dans des ronds de lumière. Ensuite il a le tournis et laisse tomber un tambour (c.tamb) : sauter dessus lance Rouki jusqu'au siège du baron. Chaque coup enlève un étage. */
+  const TOTEM = { etage: 1.75, siege: 1.2, large: 1.5, temps: .6, vite: 9, bas: .9, haut: [1.05, .8], tambour: 4.6, rond: 1.1, chute: 13 };
+  const etages = (c) => 4 - Math.min(3, c.hits), cime = (c) => etages(c) * TOTEM.etage + TOTEM.siege;
+  const onde = (haut) => ({ temps: 2.4, debut(c) { c.lampe = -1; c.quoi = null; c.ondes = [vers(c)].map((d) => ({ x: c.x + d * 2, d, haut })); c.bruits.push({ t: haut ? 'fouet' : 'boum', x: c.x, y: c.sol }); }, pendant(c) { c.ondes = c.ondes.map((o) => ({ ...o, x: o.x + o.d * TOTEM.vite * DT })).filter((o) => o.x > c.def.x0 && o.x < c.def.x1); }, fin(c) { c.ondes = []; } });
+  MACHINES.totem = {
+    cockpit: (c) => [1.5, cime(c)], front: 2.6, places: [.92, .08, .92], passe: (c, p) => c.geste === 'tournis' && p.y > c.sol + 1.4,
+    ouvert: (c) => c.geste === 'tournis',
+    debut(c) { c.ondes = []; c.pluie = []; c.bruits = []; c.lampe = -1; c.quoi = null; c.tamb = null; c.cible = undefined; },
+    phases: [
+      [['repos', { temps: 1 }], ['compte', { quoi: 'bas' }], ['boum'], ['compte', { quoi: 'bas' }], ['boum'], ['tournis', { temps: 6.5 }]],
+      [['repos', { temps: .8 }], ['compte', { quoi: 'haut' }], ['fouet'], ['compte', { quoi: 'bas', temps: 1.8 }], ['boum'], ['tournis', { temps: 6 }]],
+      [['repos', { temps: .7 }], ['compte', { quoi: 'pluie' }], ['pluie'], ['compte', { quoi: 'bas', temps: 1.8 }], ['boum'], ['compte', { quoi: 'haut', temps: 1.8 }], ['fouet'], ['tournis', { temps: 5.5 }]],
+    ],
+    gestes: {
+      repos: { temps: 1 },
+      compte: { temps: 2.4, annonce: true, debut(c, o, p) { c.quoi = o.quoi; c.lampe = -1; if (o.quoi === 'pluie') { const { x0, x1 } = c.def, x = clamp(p.x, x0 + 1.6, x1 - 1.6), s = x > (x0 + x1) / 2 ? -1 : 1; c.pluie = [0, 1, 2].map((k) => ({ x: clamp(x + s * k * 3.6, x0 + 1.4, x1 - 1.4), y: TOTEM.chute, k, fini: false })); } }, pendant(c) { const n = Math.floor(c.t / TOTEM.temps + 1e-6); if (n !== c.lampe && n * TOTEM.temps < c.duree - .01) { c.lampe = n; c.bruits.push({ t: 'temps', n: n % 4, bpm: 100, boss: true, x: c.x, y: c.sol + 1 + n * TOTEM.etage }); } } }, // un étage s'allume à chaque temps
+      boum: onde(false), fouet: onde(true),
+      pluie: { temps: 2.1, debut(c) { c.lampe = -1; c.quoi = null; }, pendant(c) { c.pluie = c.pluie.map((o) => { const t = c.t - o.k * TOTEM.temps, y = t < .1 ? TOTEM.chute : Math.max(0, TOTEM.chute * (1 - ((t - .1) / .45) ** 2)), fini = o.fini || t > .62; if (y === 0 && o.y > 0) c.bruits.push({ t: 'tombe', x: o.x, y: c.sol }); return { ...o, y, fini }; }); }, fin(c) { c.pluie = []; } }, // un tambour par temps
+      tournis: { temps: 6, debut(c) { c.lance = 0; c.tamb = { x: c.x + vers(c) * TOTEM.tambour, y: 7 }; c.bruits.push({ t: 'tournis', x: c.x, y: c.sol }); }, pendant(c, o, p, k) {
+        if (p.ground && c.lance && c.t > c.lance) c.lance = 0; if (c.lance && c.t > c.duree - .1) c.t = c.duree - .1; // lancé trop tard : le totem attend qu'il retombe
+        const b = c.tamb; if (b.y > 1) { b.y = Math.max(1, 7 - 9 * c.t * c.t); if (b.y === 1) c.bruits.push({ t: 'pose', x: b.x, y: c.sol }); } const y = c.sol + 1;
+        if (b.y === 1 && p.ground && p.on && p.on.bras && Math.abs(p.x - b.x) < 1.6 && Math.abs(p.y - y) < .1) { p.leave(); p.setLow(false); p.vy = Math.sqrt(90 * (cime(c) + .6)); p.rising = p.dive = p.spun = false; p.spin = p.last = p.rush = p.buffer = 0; c.lance = c.t + .1; c.bruits.push({ t: 'tambour', fort: true, x: b.x, y, cells: [] }); }
+      }, fin(c) { c.tamb = null; } },
+    },
+    ponts: (c) => (c.tamb && c.tamb.y === 1 ? [{ libre: true, x: c.tamb.x - 1.25, w: 2.5, y0: c.sol + 1, y1: c.sol + 1 }] : []),
+    dangers(c) { return [...(c.ondes || []).map((o) => (o.haut ? [o.x, c.sol + TOTEM.haut[0], .5, TOTEM.haut[1]] : [o.x, c.sol, .45, TOTEM.bas])), ...(c.geste === 'pluie' ? c.pluie.filter((o) => !o.fini && o.y < 3).map((o) => [o.x, c.sol + o.y, TOTEM.rond, 1]) : [])]; },
+  };
+  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE, PELLE, TOTEM };
 });

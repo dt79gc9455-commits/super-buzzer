@@ -60,4 +60,12 @@ const pincepelle = (i, g) => {
   if (sur) return { x: d, jump: up }; if (D.some((q) => q.trou || q.t !== null)) return { x: (p.x - fin) * d < 0 ? d : 0 };
   const but = o ? (o.x0 + o.x1) / 2 : fin; if (c.geste === 'leve') return { x: c.duree - c.t > .42 ? vers(p, but, .3) : d }; if (c.geste === 'tape') return { x: d }; return { x: vers(p, but, .3) };
 };
-module.exports = { pincetout, pellemele, rondefolle, pincepelle };
+/* Le Totem-Tournis : sauter la vague basse, se baisser sous la haute, sortir des ronds de lumière, puis le tambour, et retomber sur le siège. */
+const totem = (i, g) => {
+  const c = g.combat, p = g.p, up = !p.ground && p.vy > 0; if (c.etat === 'dort' || c.etat === 'fini') return { x: 1 }; const d = c.x > (c.def.x0 + c.def.x1) / 2 ? -1 : 1, lieu = c.x + d * 9; if (c.etat !== 'geste') return { x: vers(p, lieu, 2) };
+  const o = c.ondes.find((q) => (p.x - q.x) * q.d > -1.2 && Math.abs(q.x - p.x) < 6); if (o) return o.haut ? { x: 0, down: Math.abs(o.x - p.x) < 5 } : { x: 0, jump: up || (p.ground && Math.abs(o.x - p.x) < 4.6) };
+  const R = c.pluie.filter((q) => !q.fini && (c.geste !== 'pluie' || c.t > q.k * .6 - .75)); if (R.length) { const libre = (x) => R.every((q) => Math.abs(q.x - x) > 2.1) && x > c.def.x0 + .8 && x < c.def.x1 - .8 && Math.abs(x - c.x) > 3.4; if (libre(p.x)) return { x: 0, jump: up }; for (let k = .3; k < 12; k += .3) for (const s of [-1, 1]) if (libre(p.x + s * k)) return { x: s, jump: up }; }
+  if (c.geste === 'tournis') { const b = c.tamb; if (!p.ground && p.y > c.sol + 2.6 && (p.vy > 6 || Math.abs(p.x - c.x) < 4.4 && p.y > c.sol + 4)) return { x: vers(p, c.x, .3) }; if (b.y > 1) return { x: vers(p, b.x + d * 2.6, .4), jump: up }; const e = b.x - p.x; return { x: vers(p, b.x, .3), jump: up || (p.ground && Math.abs(e) < 2.7 && Math.abs(e) > 1.4) }; }
+  return { x: vers(p, lieu, 2.2), jump: up };
+};
+module.exports = { pincetout, pellemele, rondefolle, pincepelle, totem };

@@ -2,7 +2,7 @@
 /* Les combats (étape C14) : la base commune, valable pour toutes les machines, puis chaque combat, dans sa vraie forteresse. */
 const assert = require('assert'), { Combat, MACHINES, FORCE } = require('../shared/aventure-boss'), { Partie, verifier, REGLES } = require('../shared/aventure-partie'), { DT } = require('../shared/aventure'), lutteurs = require('./aventure-lutteur'); const ok = (t) => console.log('✔ ' + t);
 const of = (ev, t) => ev.filter((e) => e.t === t);
-const FORTS = { rondefolle: { id: '3-F', nom: 'la Ronde-Folle', ami: 'lulu', fin: 'quille' }, pincetout: { id: '1-F', nom: 'le Pince-Tout', ami: 'bulo', fin: 'balaie' }, pellemele: { id: '2-F', nom: 'le Pelle-Mêle', ami: 'momo', fin: 'fonce' }, pincepelle: { id: '4-F', nom: 'la Pince-Pelle', ami: 'grizou', fin: 'ratisse' } };
+const FORTS = { rondefolle: { id: '3-F', nom: 'la Ronde-Folle', ami: 'lulu', fin: 'quille' }, pincetout: { id: '1-F', nom: 'le Pince-Tout', ami: 'bulo', fin: 'balaie' }, pellemele: { id: '2-F', nom: 'le Pelle-Mêle', ami: 'momo', fin: 'fonce' }, pincepelle: { id: '4-F', nom: 'la Pince-Pelle', ami: 'grizou', fin: 'ratisse' }, totem: { id: '5-F', nom: 'le Totem-Tournis', ami: 'kiki', fin: 'pluie' } };
 const finir = (g, robot, max = 7200) => { const ev = []; for (let i = 0; i < max && !g.done; i++) for (const e of g.step(robot(i, g))) ev.push({ ...e, at: g.time }); return ev; };
 
 for (const [nom, M] of Object.entries(MACHINES)) { // la base commune : ce que toute machine doit respecter

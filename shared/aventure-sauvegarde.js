@@ -7,7 +7,7 @@
   const VERSION = 1, CLE = 'zinzin-aventure', PLACES = 3;
   const MONDES = [ // un monde sans niveau n'est pas encore construit
     { nom: 'Plage Mangue', ami: 'bulo', niveaux: ['1-1', '1-2', '1-3', '1-F'] }, { nom: 'Glacier Menthe', ami: 'momo', niveaux: ['2-1', '2-2', '2-3', '2-F'] }, { nom: 'Nuit Foraine', ami: 'lulu', niveaux: ['3-1', '3-2', '3-3', '3-F'] },
-    { nom: 'Volcan Grenadine', ami: 'grizou', niveaux: ['4-1', '4-2', '4-3', '4-F'] }, { nom: 'Jungle Tambour', ami: 'kiki', niveaux: [] }, { nom: 'Planète Bonbon', ami: 'zed', niveaux: [] },
+    { nom: 'Volcan Grenadine', ami: 'grizou', niveaux: ['4-1', '4-2', '4-3', '4-F'] }, { nom: 'Jungle Tambour', ami: 'kiki', niveaux: ['5-1', '5-2', '5-3', '5-F'] }, { nom: 'Planète Bonbon', ami: 'zed', niveaux: [] },
   ];
   const ETAPES = {}; // ETAPES[1] = (d) => { ... } : passe de la version 1 à la version 2, en gardant tout
   const objet = (v) => !!v && typeof v === 'object' && !Array.isArray(v), nombre = (v, d = 0) => Number.isFinite(v) && v >= 0 ? v : d, liste = (v) => Array.isArray(v) ? v : [];
