@@ -398,6 +398,14 @@ Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 2
 - `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
 - Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
 
+## 17. Moins de lag en ligne
+Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon Géant et à Gonfle, Pas Trop ! Côté Cloudflare, aucune coupure en 27 minutes et un serveur presque au repos : c'était dans le jeu.
+- Ballon Géant : la correction du serveur se rattrape en glissant (`slip`), se compare à l'instant exact, et le serveur avance chaque pilote du temps de voyage du message.
+- Tous les mini-jeux en ligne : l'heure avance au rythme des images et rejoint celle du serveur petit à petit (`steady`) ; positions envoyées 30 fois par seconde au lieu de 20.
+- Gonfle et Grimpette : deux appuis très rapprochés comptent tous les deux. Les étiquettes au-dessus des pilotes ne sont réécrites que si elles changent.
+- Téléphone sous 48 images par seconde (34 avant) : image un peu moins fine, pour rester fluide.
+- Mesuré avec 2 navigateurs et un réseau irrégulier : pilote de l'ami à 28-29 cm de sa vraie place au lieu de 30-35.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)

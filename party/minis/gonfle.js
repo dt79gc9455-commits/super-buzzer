@@ -8,7 +8,7 @@
   class Sim {
     constructor({ ids, seed = 1, bots = {}, mine = ids }) {
       this.ids = ids; this.bots = bots; this.mine = mine; this.time = ROUNDS * LAP; this.t = 0; this.net = ''; const r = U.random(seed); this.rounds = Array.from({ length: ROUNDS }, () => { const max = 13 + Math.floor(r() * 17); return { max, warn: max - 2 - Math.floor(r() * 5), n: Object.fromEntries(ids.map((id) => [id, 0])) }; }); // warn : le ballon se met à trembler, 2 à 6 coups avant
-      this.p = {}; ids.forEach((id, i) => { const b = U.random(seed * 31 + i * 7919 + 5); this.p[id] = { id, last: -1, next: 0, r: b, stop: [] }; });
+      this.p = {}; ids.forEach((id, i) => { const b = U.random(seed * 31 + i * 7919 + 5); this.p[id] = { id, last: -1, due: 0, next: 0, r: b, stop: [] }; });
     }
     get over() { return this.t >= this.time; }
     get round() { return Math.min(ROUNDS - 1, Math.floor(this.t / LAP)); }
@@ -19,7 +19,7 @@
       const ev = []; if (this.over) return ev; const was = this.kind; this.t = Math.min(this.time, this.t + dt); const m = this.round, q = this.rounds[m];
       if (this.kind === 'play') for (const id of this.mine) if (!this.burst(id)) {
         const p = this.p[id]; let press = (inputs[id] || {}).press; if (this.bots[id]) { const L = BOTS[this.bots[id]]; if (p.stop[m] === undefined) p.stop[m] = q.warn + L.nerve[0] + Math.floor(p.r() * (L.nerve[1] - L.nerve[0] + 1)) - 1; press = this.t >= p.next && q.n[id] < p.stop[m]; if (press) p.next = this.t + (.7 + p.r() * .6) / L.rate; }
-        if (press && this.t - p.last >= GAP) { p.last = this.t; const e = { t: 'pump', id, m, at: this.t }; this.apply(e); ev.push(e); }
+        if (p.m !== m) { p.m = m; p.due = 0; } if (press) p.due = Math.min(2, p.due + Number(press)); /* deux pouces très rapides : aucun appui perdu */ if (p.due && this.t - p.last >= GAP) { p.due--; p.last = this.t; const e = { t: 'pump', id, m, at: this.t }; this.apply(e); ev.push(e); } p.due = Math.min(1, p.due); // un seul coup d'avance : on peut s'arrêter net
       }
       if (was === 'play' && this.kind === 'end') ev.push({ t: 'show', m }); return ev;
     }

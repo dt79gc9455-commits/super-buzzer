@@ -12,7 +12,7 @@
 
   class Sim {
     constructor({ ids, seed = 1, bots = {}, mine = ids }) {
-      this.ids = ids; this.teams = [ids.slice(0, 2), ids.slice(2)]; this.bots = bots; this.mine = mine; this.time = TIME; this.t = 0; this.net = ''; this.goals = []; this.p = {}; this.ball = { x: 0, z: 0, vx: 0, vz: 0 }; this.past = [];
+      this.ids = ids; this.teams = [ids.slice(0, 2), ids.slice(2)]; this.bots = bots; this.mine = mine; this.time = TIME; this.t = 0; this.net = ''; this.goals = []; this.p = {}; this.ball = { x: 0, z: 0, vx: 0, vz: 0 }; this.past = []; this.slip = { x: 0, z: 0 }; // slip : écart entre le ballon affiché et le vrai, après une correction du serveur
       ids.forEach((id, i) => { this.p[id] = { id, x: 0, z: 0, vx: 0, vz: 0, dir: 0, cool: 0, dash: 0, k: i, r: random(seed * 31 + i * 7919 + 5), think: 0, goal: [0, 0], old: 9, press: false }; }); this.reset(ids); const r = random(seed); this.ball.z = (r() - .5) * .6; // un petit rien pour que deux parties ne se ressemblent pas
     }
     reset(ids) { for (const id of ids) { const p = this.p[id], [x, z] = SPOTS[p.k % 4]; Object.assign(p, { x, z, vx: 0, vz: 0, dir: x < 0 ? Math.PI / 2 : -Math.PI / 2, dash: 0, think: 0 }); } }
@@ -44,13 +44,14 @@
     world() { return { ...this.ball }; }
     // Le ballon du serveur à l'instant s. On regarde où était le nôtre au même instant, et on corrige une partie de l'écart.
     setWorld(w, s) {
-      const b = this.ball; if (s === null) { Object.assign(b, w); this.past = []; return; } const g = this.last; if (g && s < g.at + REPLAY / 2 && this.t >= g.at + REPLAY / 2) return; let h = null; for (const q of this.past) if (Math.abs(q[0] - s) < .012) { h = q; break; }
-      if (!h) { if (s > this.t || !this.past.length) return; h = this.past[0]; if (Math.abs(h[0] - s) > .3) return; } const dx = w.x - h[1], dz = w.z - h[2], k = Math.hypot(dx, dz) > 3 ? 1 : .6, ux = (w.vx - h[3]) * k, uz = (w.vz - h[4]) * k; b.x += dx * k; b.z += dz * k; b.vx += ux; b.vz += uz; for (const q of this.past) { q[1] += dx * k; q[2] += dz * k; q[3] += ux; q[4] += uz; }
+      const b = this.ball; if (s === null) { Object.assign(b, w); this.past = []; return; } const g = this.last; if (g && (s < g.at + REPLAY / 2) !== (this.t < g.at + REPLAY / 2)) return; // l'un a déjà remis le ballon au centre, pas l'autre
+      if (s > this.t || !this.past.length || this.past[0][0] - s > .3) return; let i = this.past.length - 1; while (i > 0 && this.past[i][0] > s) i--; const u = this.past[i], v = this.past[i + 1], m = v ? Math.max(0, (s - u[0]) / (v[0] - u[0])) : 0, h = v ? u.map((x, j) => x + (v[j] - x) * m) : u; // entre deux images, à l'instant exact
+      const dx = w.x - h[1], dz = w.z - h[2], k = Math.hypot(dx, dz) > 3 ? 1 : .6, ux = (w.vx - h[3]) * k, uz = (w.vz - h[4]) * k; b.x += dx * k; b.z += dz * k; this.slip.x -= dx * k; this.slip.z -= dz * k; b.vx += ux; b.vz += uz; for (const q of this.past) { q[1] += dx * k; q[2] += dz * k; q[3] += ux; q[4] += uz; }
     }
     score(id) { return this.count(this.teams[0].includes(id) ? 0 : 1); }
     result() { const a = this.count(0), b = this.count(1), x = this.ball.x; return { winner: a > b ? 0 : b > a ? 1 : Math.abs(x) < .05 ? null : x > 0 ? 0 : 1 }; } // égalité : perd celui qui a le ballon le plus près de son but
     pose(id) { const { x, z, vx, vz, dir } = this.p[id]; return { x, z, vx, vz, dir }; }
-    setPose(id, pose) { Object.assign(this.p[id], pose); this.p[id].old = 0; this.wall(this.p[id]); }
+    setPose(id, pose, s = this.t) { const p = this.p[id], late = this.net === 'hote' ? Math.max(0, Math.min(.15, this.t - s)) : 0; Object.assign(p, pose); p.x += p.vx * late; p.z += p.vz * late; /* le message a voyagé : il a avancé depuis */ p.old = 0; this.wall(this.p[id]); }
 
     brain(p, dt) {
       const L = BOTS[this.bots[p.id]], me = this.teams[0].includes(p.id) ? 0 : 1, s = me ? -1 : 1, b = this.ball, out = {}; p.think -= dt;
@@ -84,7 +85,7 @@
         if (e.t === 'goal') { party = 0; const ours = e.team === st.role; for (const id of sim.teams[e.team]) st.float(id, 'But !', !ours); st.burst({ x: (e.team ? -1 : 1) * HX, y: 1, z: 0 }, 34, [C[e.team], '#ffffff', '#ffd23f']); st.shake(.3); if (ours) [1, 2, 3].forEach((n, i) => setTimeout(() => st.beat(n), i * 130)); else st.beat(0, true); }
       },
       update(dt, T) {
-        party += dt; const b = sim.ball, k = 1 - Math.exp(-22 * dt), jump = Math.hypot(b.x - bx, b.z - bz) > 2.5, nx = jump ? b.x : bx + (b.x - bx) * k, nz = jump ? b.z : bz + (b.z - bz) * k, dx = nx - bx, dz = nz - bz, d = Math.hypot(dx, dz); if (!jump && d > 1e-4) { axis.set(dz / d, 0, -dx / d); turn.setFromAxisAngle(axis, d / R); ball.quaternion.premultiply(turn); } bx = nx; bz = nz; ball.position.set(bx, R + (jump ? 0 : Math.min(.12, Math.hypot(b.vx, b.vz) * .012) * Math.abs(Math.sin(T * 9))), bz); ghost.position.set(bx, .04, bz); arrow.material.opacity = sim.t < 6 ? .55 + Math.sin(T * 7) * .35 : 0; arrow.visible = sim.t < 6;
+        party += dt; const b = sim.ball, q = sim.slip, k = Math.exp(-9 * dt); q.x *= k; q.z *= k; if (Math.hypot(q.x, q.z) > 2) q.x = q.z = 0; /* une correction se rattrape en glissant */ const nx = b.x + q.x, nz = b.z + q.z, jump = Math.hypot(nx - bx, nz - bz) > 2.5, dx = nx - bx, dz = nz - bz, d = Math.hypot(dx, dz); if (!jump && d > 1e-4) { axis.set(dz / d, 0, -dx / d); turn.setFromAxisAngle(axis, d / R); ball.quaternion.premultiply(turn); } bx = nx; bz = nz; ball.position.set(bx, R + (jump ? 0 : Math.min(.12, Math.hypot(b.vx, b.vz) * .012) * Math.abs(Math.sin(T * 9))), bz); ghost.position.set(bx, .04, bz); arrow.material.opacity = sim.t < 6 ? .55 + Math.sin(T * 7) * .35 : 0; arrow.visible = sim.t < 6;
         const g = sim.last, cheer = sim.frozen; for (const id of sim.ids) { const p = sim.p[id], win = cheer && g.team === st.side(id), near = Math.hypot(b.x - p.x, b.z - p.z) < R + BODY + .35; st.place(id, p.x, win && party < 1.6 ? Math.abs(Math.sin(T * 9)) * .5 : 0, p.z, p.dir, Math.hypot(p.vx, p.vz) / SPEED, false); const s = Math.sin(T * 13 + p.k); st.pilots[id].hands(...(win ? [[-.6, 1.9, .2], [.6, 1.9, .2]] : near ? [[-.4, 1.3, .72], [.4, 1.3, .72]] : [[-.45, .95 + s * .12, .45], [.45, .95 - s * .12, .45]])); }
         st.hint(cheer ? (g.team === st.role ? 'But pour vous !' : 'But pour les autres !') : sim.t < 5 ? 'Pousse le ballon à droite, dans le but !' : sim.t > TIME - 10 && sim.count(0) === sim.count(1) && sim.t < TIME - 5 ? 'Égalité : éloigne le ballon de ton but !' : '');
       },

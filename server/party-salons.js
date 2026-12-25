@@ -52,7 +52,7 @@ function miniEnd(r, w, sim, played) { const result = sim.result(); send(r, r.g.m
 /* ---------- Mini-jeu en ligne ----------
    Le serveur est l'arbitre : il fait tourner la même partie, joue les robots et les absents, vérifie les événements reçus, les relaie, puis donne le résultat.
    Chaque téléphone calcule son propre pilote : une connexion lente ne retarde donc ni ses gestes ni l'heure de ses événements. */
-const TICK = 50, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), trim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
+const TICK = 33, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), trim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
 const players = (r) => present(r).filter((p) => p.play && r.mini.ids.includes(p.seat));
 function miniStart(r, w) {
   const ids = w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, game: MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0 };
@@ -85,7 +85,7 @@ const MINI = {
     if (!M.at || !M.ids.includes(p.seat) || m.k !== p.k || Date.now() < M.at - 500) return; if (!p.play) return rejoin(r, p); M.heard[p.pid] = Math.max(M.heard[p.pid] || 0, Date.now()); const sim = M.sim, id = p.seat, model = sim.pose(id), q = m.p;
     if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < (M.game.far || 60)))) {
       const pose = Object.fromEntries(Object.keys(model).map((k) => [k, q[k]])), s = Math.max(0, Math.min(m.s, sim.t + .6 * T.rate)), was = M.pos[id] ? M.pos[id][0] : 0;
-      if (pose.x === undefined || Math.hypot(pose.x - model.x, pose.z - model.z) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
+      if (pose.x === undefined || Math.hypot(pose.x - model.x, pose.z - model.z) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose, s); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
       const bad = M.game.cheat && !(sim.out && sim.out(id)) && !(Array.isArray(m.e) && m.e.some((e) => e && e.t === 'fall')) && M.game.cheat(sim, id, pose, s); if (bad) happen(M, id, bad);
     }
     if (Array.isArray(m.e)) for (const e of m.e.slice(0, 20)) { const c = e && typeof e === 'object' && M.game.legal(sim, id, e, T.rate); if (c) happen(M, id, c); }

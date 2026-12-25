@@ -151,10 +151,10 @@ const Scene = (() => {
     renderer.setClearColor(0, 0); renderer.setPixelRatio(1); const list = RACERS.map((r) => { const p = makePilot(r), shot = (cam, px) => { renderer.setSize(px, px, false); renderer.render(s, cam); return view.toDataURL(); }; s.add(p.root); const u = shot(c, 144); p.body.children.forEach((m) => { m.visible = m === p.head; }); heads.push(shot(front, 256)); s.remove(p.root); return u; }); renderer.setClearAlpha(bg); resize(); return list;
   }
 
-  /* Téléphone qui peine : après 2 mesures de suite sous 34 images par seconde, on affiche un peu moins fin (jamais l'inverse, pour ne pas clignoter). */
+  /* Téléphone qui peine : après 2 mesures de suite sous 48 images par seconde, on affiche un peu moins fin (jamais l'inverse, pour ne pas clignoter). */
   let ticks = 0, last = 0, flick = 0, count = 0, since = 0, slow = 0;
   function watch(ms) {
-    if (!count++ || ms - since > 9000) { since = ms; count = 1; return; } if (count < 90) return; const fps = (count - 1) * 1000 / (ms - since); count = 0; if (document.hidden || fps >= 34 || fps < 4) { slow = 0; return; }
+    if (!count++ || ms - since > 9000) { since = ms; count = 1; return; } if (count < 90) return; const fps = (count - 1) * 1000 / (ms - since); count = 0; if (document.hidden || fps >= 48 || fps < 4) { slow = 0; return; }
     if (++slow < 2 || sharp <= 1) return; slow = 0; sharp = Math.min(sharp, devicePixelRatio || 1) > 1.5 ? 1.5 : 1; if (sharp === 1 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize();
   }
   function frame(ms) {

@@ -14,7 +14,7 @@
     step(dt, inputs = {}) {
       const ev = []; if (this.over) return ev; const was = this.t; this.t = Math.min(TIME, this.t + dt);
       for (const id of this.mine) {
-        const p = this.p[id]; p.stun = Math.max(0, p.stun - dt); if (this.tops[id] !== undefined) continue; const inp = this.bots[id] ? this.brain(p) : inputs[id] || {}; if (p.stun <= 0) { if (Math.abs(inp.x || 0) > .35) p.side = Math.sign(inp.x); if (inp.press && this.t - p.last >= GAP) { p.last = this.t; p.y = Math.min(TOP, p.y + TAP); ev.push({ t: 'tap', id }); } }
+        const p = this.p[id]; p.stun = Math.max(0, p.stun - dt); if (this.tops[id] !== undefined) continue; const inp = this.bots[id] ? this.brain(p) : inputs[id] || {}; if (p.stun > 0) p.due = 0; else { if (Math.abs(inp.x || 0) > .35) p.side = Math.sign(inp.x); if (inp.press) p.due = Math.min(3, (p.due || 0) + Number(inp.press)); if (p.due && this.t - p.last >= GAP) { p.due--; p.last = this.t; p.y = Math.min(TOP, p.y + TAP); ev.push({ t: 'tap', id }); } }
         for (const o of this.nuts) if (o.at > was && o.at <= this.t && o.s === p.side && p.stun <= 0) { p.stun = STUN; p.y = Math.max(0, p.y - SLIP); ev.push({ t: 'hit', id, n: o.n }); }
         if (p.y >= TOP) { const e = { t: 'top', id, at: this.t }; this.apply(e); ev.push(e); }
       }
