@@ -97,6 +97,16 @@ F3 = Image.new('RGBA', (1024, 792), (120, 100, 160, 0)); pose = {}
 for nom, im, x, y, w in (('gauche', g3, 0, 0, 640), ('lune', lune, 660, 0, 300), ('droite', d3, 0, 404, 600), ('n1', nuage(150, 130, 590, 262), 648, 310, 372), ('n3', nuage(1300, 130, 1566, 200), 648, 440, 260)): im = im.resize((w, round(w * im.height / im.width)), Image.LANCZOS); F3.paste(im, (x, y)); pose[nom] = [x, y, w, im.height]
 F3.save(os.path.join(OUT, 'fond3b.webp'), quality=82, alpha_quality=88, method=6); print('foire', json.dumps(pose)); print('ciel 3', [hexa(ciel3[k]) for k in (4, 80, 160, 240, 320, 400, 480, 560, 640)]); print('sol 3', [hexa(np.median(C3[k, 940:1080], 0)) for k in (900, 950, 990, 1020, 1060, 1118)])
 
+# Volcan Grenadine : fond4.webp = le volcan, sa fumée, son ciel et ses montagnes (posé à l'endroit puis en miroir) ; fond4b.webp = les collines de devant, pour les plans proches
+D4 = np.asarray(Image.open(os.path.join(IN, 'fond-4.jpg')).convert('RGB').resize((2000, 1125), Image.LANCZOS)).astype(float); cote = np.concatenate([D4[:, 2:28], D4[:, 1972:1998]], 1); ciel4 = np.median(cote, 1); ciel4[606:] = ciel4[596:606].mean(0); ciel4 = np.stack([np.convolve(np.pad(ciel4[:, c], 10, 'edge'), np.ones(21) / 21, 'valid') for c in range(3)], 1)
+al = np.repeat((smooth(np.arange(1125), 0, 170) * 255)[:, None], 2000, 1) # le haut se fond dans le ciel du jeu ; tout le reste du dessin est gardé
+Image.fromarray(np.dstack([D4, al]).astype('uint8'), 'RGBA').resize((1536, 864), Image.LANCZOS).save(os.path.join(OUT, 'fond4.webp'), quality=80, alpha_quality=84, method=6)
+# La crête des collines : le trait sombre, suivi de gauche à droite
+g4 = D4.mean(2); crete4 = np.empty(2000); y = 878
+for k in range(2000): r = np.arange(max(860, int(y) - 4), min(1040, int(y) + 5)); y = r[(g4[r, k] + np.abs(r - y) * 2).argmin()]; crete4[k] = y
+crete4 = np.convolve(np.pad(crete4, 14, 'edge'), np.ones(29) / 29, 'valid'); al = np.clip(np.arange(860, 1125)[:, None] - crete4[None] + .5, 0, 1); Image.fromarray(np.dstack([D4[860:], al * 255]).astype('uint8'), 'RGBA').resize((1024, 136), Image.LANCZOS).save(os.path.join(OUT, 'fond4b.webp'), quality=82, alpha_quality=88, method=6)
+print('ciel 4', [hexa(ciel4[k]) for k in (4, 100, 200, 300, 400, 500, 600)], 'terre 4', [hexa(np.median(D4[k], 0)) for k in (900, 960, 1010, 1060, 1118)], 'crete', crete4[[0, 500, 1000, 1500, 1999]])
+
 # Affiche : écran d'accueil
 aff = Image.open(os.path.join(IN, 'affiche.jpg')).convert('RGB'); aff.resize((1680, 945), Image.LANCZOS).save(os.path.join(OUT, 'affiche.webp'), quality=80, method=6)
 # Icônes : l'image touche tous les bords ; un peu de marge pour les téléphones qui coupent en rond
