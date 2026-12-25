@@ -35,7 +35,7 @@
       if (this.M.front && !(this.M.passe && this.M.passe(this, p)) && Math.abs(p.x - this.x) < this.M.front && this.etat === 'geste') { p.x += (p.x < this.x ? -1 : 1) * Math.min(9 * DT, this.M.front - Math.abs(p.x - this.x)); if (p.x < x0 + HALF || p.x > x1 - HALF) p.x = this.x + (this.x > (x0 + x1) / 2 ? -1 : 1) * this.M.front; p.vx = 0; } // poussé doucement devant la machine
       if (this.bruits && this.bruits.length && !this.M.frappe) { ev.push(...this.bruits); this.bruits = []; }
       if (this.M.frappe && this.etat === 'geste' && this.M.frappe(this, p, ev)) { this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); ev.push({ t: 'coup', n: this.hits, x: this.x, y: this.sol + 4 }); return; }
-      const [w, h] = (typeof this.M.cockpit === 'function' ? this.M.cockpit(this) : this.M.cockpit) || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
+      const [w, h] = (typeof this.M.cockpit === 'function' ? this.M.cockpit(this) : this.M.cockpit) || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && !p.flip && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
         if (this.M.ouvert && !this.M.ouvert(this)) { p.y = top; p.hop(); ev.push({ t: 'capot', x: this.x, y: top }); return; } // le capot est fermé : il rebondit, sans mal
         p.y = top; p.hop(); this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'coup', n: this.hits, x: this.x, y: top }); return;
       }
@@ -99,13 +99,14 @@
       fonce: suit({ temps: 2, debut(c) { c.vague = { x: c.x + vers(c) * 3 }; }, pendant(c, o, p, k) { const d = vers(c), a = c.x + d * 3, b = d < 0 ? c.def.x0 + 1 : c.def.x1 - 1; c.vague = { x: mix(a, b, k) }; c.recul = 1 - doux(k * 4); }, fin(c, o, p, ev) { ev.push({ t: 'eclat', x: c.vague.x, y: c.sol + .7 }); c.vague = null; } }),
     },
     ponts: () => [],
-    frappe(c, p, ev) {
+    frappe: (c, p, ev) => renvoie(c, p, ev),
+    dangers(c) { return [...c.boules.filter((b) => !b.retour).map((b) => [b.x, b.y, NEIGE.r * .7, NEIGE.r * (b.dure ? 1.8 : 1.35)]), ...(c.vague ? [[c.vague.x, c.sol, .9, 1.2]] : [])]; },
+  };
+  const renvoie = (c, p, ev) => { // sauter sur une boule la renvoie dans la machine ; vrai quand elle arrive
       if (c.bruits.length) { ev.push(...c.bruits); c.bruits = []; }
       const b = c.boules.find((o) => !o.retour && !o.dure && !p.ground && p.vy < 0 && Math.abs(p.x - o.x) < NEIGE.r + .45 && p.y > o.y + NEIGE.r * .7 && p.y < o.y + NEIGE.r * 2 + .25);
       if (b) { p.hop(); c.boules = c.boules.map((o) => (o === b ? { ...o, retour: true, t: 0, de: [o.x, o.y] } : o)); ev.push({ t: 'renvoi', x: b.x, y: b.y + NEIGE.r }); }
       return c.boules.some((o) => o.retour && o.t >= NEIGE.vol);
-    },
-    dangers(c) { return [...c.boules.filter((b) => !b.retour).map((b) => [b.x, b.y, NEIGE.r * .7, NEIGE.r * (b.dure ? 1.8 : 1.35)]), ...(c.vague ? [[c.vague.x, c.sol, .9, 1.2]] : [])]; },
   };
 
   /* ---------- Monde 3 : la Ronde-Folle, un carrousel volant avec des canards en bois ---------- */
@@ -206,5 +207,40 @@
     ponts: (c) => (c.tamb && c.tamb.y === 1 ? [{ libre: true, x: c.tamb.x - 1.25, w: 2.5, y0: c.sol + 1, y1: c.sol + 1 }] : []),
     dangers(c) { return [...(c.ondes || []).map((o) => (o.haut ? [o.x, c.sol + TOTEM.haut[0], .5, TOTEM.haut[1]] : [o.x, c.sol, .45, TOTEM.bas])), ...(c.geste === 'pluie' ? c.pluie.filter((o) => !o.fini && o.y < 3).map((o) => [o.x, c.sol + o.y, TOTEM.rond, 1]) : [])]; },
   };
-  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE, PELLE, TOTEM };
+
+  /* ---------- Monde 6 : la Cuillère-Fusée, le dernier combat ---------- */
+  /* Une idée des autres mondes à chaque fois. 1 : la cuillère lance des bonbons, on saute dessus pour les renvoyer (monde 2). 2 : elle monte ; ses flammes chauffent une moitié du sol ; des biscuits bougent en rythme, on grimpe jusqu'au capot (monde 5). 3 : elle renverse la pesanteur : du plafond, on se place au-dessus d'elle, et on retombe dessus (monde 6).
+     haut : hauteur du capot ; tete : la pesanteur est renversée ; feu : la moitié du sol qui chauffe (-1 gauche, 1 droite) ; lampe : le temps en cours ; billes : bonbons qui roulent au plafond ; fleche : 1 vers le haut, -1 vers le bas, 0 rien. */
+  const FUSEE = { haut: [3.6, 7.4, 5], temps: .6, flamme: 1.1, bille: 6.4, r: .5, w: 3.6, biscuits: [[[-9.4, 2.5], [-5.8, 2.5]], [[-4.8, 5], [-8.4, 5]], [[5.8, 2.5], [9.4, 2.5]], [[8.4, 5], [4.8, 5]]] };
+  MACHINES.cuillere = {
+    cockpit: (c) => [1.3, c.haut], places: [.87, .5, .3], ouvert: (c) => !!c.capot,
+    debut(c) { c.boules = []; c.billes = []; c.bruits = []; c.prochaine = null; c.capot = c.tete = false; c.feu = c.fleche = 0; c.flamme = false; c.lampe = -1; c.cible = undefined; if (c.haut === undefined) c.haut = FUSEE.haut[0]; },
+    toujours(c, W, p) {
+      const but = FUSEE.haut[Math.min(2, c.hits)]; c.haut += clamp(but - c.haut, -5 * DT, 5 * DT); if (c.hits === 0 && c.etat === 'geste' && (p.x - c.x) * vers(c) < 3.6 && p.y < c.sol + 3) { p.x += vers(c) * 9 * DT; p.vx = 0; } // au début, elle est posée : on ne passe pas dessous
+      const pont = c.hits === 1 && c.etat === 'geste', la = W.movers.some((m) => m.biscuit); if (pont !== la) { W.movers = W.movers.filter((m) => !m.biscuit); if (pont) W.movers = [...W.movers, ...FUSEE.biscuits.map((pas, k) => { const l = pas.map(([x, y]) => [c.x + x - FUSEE.w / 2, c.sol + y]), m = { biscuit: k + 1, groupe: k < 2 ? 0 : 1, pas: l, from: l[0], to: l[1], bpm: 100, temps: 4, late: k < 2 ? 0 : 2, w: FUSEE.w, thick: .4, time: 4.8 }; const { x, y } = W.saute(m); return Object.assign(m, { x, y, dx: 0, dy: 0 }); })]; }
+      const zone = W.envers.some((z) => z.libre); if (zone !== !!c.tete) { W.envers = W.envers.filter((z) => !z.libre); if (c.tete) W.envers = [...W.envers, { x0: c.def.x0 - .5, x1: c.def.x1, y0: c.sol - 1, y1: c.sol + c.def.plafond + 1, libre: true }]; }
+    },
+    phases: [
+      [['repos', { temps: 1.2 }], ['charge', { temps: 1.4 }], ['lance', { v: 5 }], ['roule', { temps: 3.8 }], ['charge', { temps: 1.2 }], ['lance', { v: 4.8, saute: true }], ['roule', { temps: 3.6 }]],
+      [['repos', { temps: 1.2 }], ['compte'], ['souffle'], ['compte'], ['souffle'], ['chauffe', { temps: 8 }]],
+      [['repos', { temps: 1 }], ['renverse', { temps: 1.6 }], ['charge', { temps: 1.5 }], ['bille', { temps: 3 }], ['retombe', { temps: 2 }], ['tombe', { temps: 1.8 }]],
+    ],
+    gestes: {
+      repos: suit({ temps: 1 }),
+      charge: suit({ temps: 1.3, annonce: true, debut(c) { c.prochaine = 'bonbon'; } }), // la cuillère se penche en arrière, un bonbon dedans
+      lance: suit({ temps: .2, debut(c, o) { c.prochaine = null; c.boules = [...c.boules, { x: c.x + vers(c) * NEIGE.devant, y: c.sol, vx: vers(c) * o.v, vy: o.saute ? NEIGE.saut : 0, dure: false, saute: !!o.saute, retour: false, t: 0 }]; } }),
+      roule: suit({ temps: 3.2 }),
+      compte: { temps: 2.4, annonce: true, debut(c, o, p) { c.feu = p.x < c.x ? -1 : 1; c.lampe = -1; }, pendant(c) { const n = Math.floor(c.t / FUSEE.temps + 1e-6); if (n !== c.lampe && n < 4) { c.lampe = n; c.bruits.push({ t: 'temps', n, bpm: 100, boss: true, x: c.x + c.feu * 7, y: c.sol }); } } }, // le côté de Rouki chauffe, en quatre temps
+      souffle: { temps: FUSEE.flamme, debut(c) { c.flamme = true; c.bruits.push({ t: 'flamme', x: c.x + c.feu * 7, y: c.sol }); }, fin(c) { c.flamme = false; c.feu = 0; c.lampe = -1; } },
+      chauffe: { temps: 8, debut(c) { c.capot = true; }, fin(c) { c.capot = false; } }, // le moteur a trop chauffé : le capot s'ouvre
+      renverse: { temps: 1.6, annonce: true, debut(c) { c.fleche = 1; c.bruits.push({ t: 'fleches', x: c.x, y: c.sol, haut: true }); }, fin(c) { c.tete = true; c.fleche = 0; c.trajet = [c.x, c.def.x0 + (c.def.x1 - c.def.x0) * (c.x > (c.def.x0 + c.def.x1) / 2 ? .3 : .7)]; } },
+      bille: { temps: 3, debut(c) { c.prochaine = null; c.billes = [-1, 1].map((d) => ({ x: c.x + d * 1.2, d })); c.bruits.push({ t: 'lance', x: c.x, y: c.sol + c.haut }); }, pendant(c, o, p, k) { c.billes = c.billes.map((b) => ({ ...b, x: b.x + b.d * FUSEE.bille * DT })).filter((b) => b.x > c.def.x0 + FUSEE.r && b.x < c.def.x1 - FUSEE.r); if (c.trajet) c.x = mix(c.trajet[0], c.trajet[1], doux(k)); }, fin(c) { c.billes = []; } }, // une de chaque côté, au plafond ; elle change de place
+      retombe: { temps: 2, annonce: true, debut(c) { c.fleche = -1; c.capot = true; c.bruits.push({ t: 'fleches', x: c.x, y: c.sol, haut: false }); }, fin(c) { c.tete = false; c.fleche = 0; } }, // le capot s'ouvre : c'est le moment de se placer au-dessus
+      tombe: { temps: 1.8, debut(c) { c.capot = true; }, fin(c) { c.capot = false; } },
+    },
+    ponts: () => [],
+    frappe: (c, p, ev) => renvoie(c, p, ev),
+    dangers(c) { const { x0, x1 } = c.def; return [...c.boules.filter((b) => !b.retour).map((b) => [b.x, b.y, NEIGE.r * .7, NEIGE.r * 1.35]), ...(c.flamme ? [c.feu < 0 ? [(x0 + c.x) / 2, c.sol, (c.x - x0) / 2 - .4, .9] : [(c.x + x1) / 2, c.sol, (x1 - c.x) / 2 - .4, .9]] : []), ...c.billes.map((b) => [b.x, c.sol + c.def.plafond - FUSEE.r * 1.8, FUSEE.r * .75, FUSEE.r * 1.8])]; },
+  };
+  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE, PELLE, TOTEM, FUSEE };
 });

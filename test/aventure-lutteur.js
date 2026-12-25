@@ -68,4 +68,20 @@ const totem = (i, g) => {
   if (c.geste === 'tournis') { const b = c.tamb; if (!p.ground && p.y > c.sol + 2.6 && (p.vy > 6 || Math.abs(p.x - c.x) < 4.4 && p.y > c.sol + 4)) return { x: vers(p, c.x, .3) }; if (b.y > 1) return { x: vers(p, b.x + d * 2.6, .4), jump: up }; const e = b.x - p.x; return { x: vers(p, b.x, .3), jump: up || (p.ground && Math.abs(e) < 2.7 && Math.abs(e) > 1.4) }; }
   return { x: vers(p, lieu, 2.2), jump: up };
 };
-module.exports = { pincetout, pellemele, rondefolle, pincepelle, totem };
+/* La Cuillère-Fusée : renvoyer les bonbons ; quitter le côté qui chauffe, puis grimper de biscuit en biscuit ; au plafond, se placer au-dessus d'elle. */
+const vise = (g, x, bon) => { // un saut tenu, maintenant, vers x : retombe-t-il là où il faut ? (avec les vraies règles et la vraie horloge)
+  const W = g.world, tick = W.tick, L = W.movers.map((m) => [m.x, m.y, m.dx, m.dy]), q = Object.assign(Object.create(Object.getPrototypeOf(g.p)), g.p); q.held = false; let ok = false;
+  for (let i = 0; i < 64 && !ok; i++) { W.step(); const bx = x(); q.step(W, { x: vers(q, bx, .3), jump: i === 0 || q.vy > 0 }); if (bon(q)) ok = true; else if (i > 4 && q.ground) break; } W.tick = tick; W.movers.forEach((m, k) => { [m.x, m.y, m.dx, m.dy] = L[k]; }); return ok;
+};
+let saut = null; const cuillere = (i, g) => {
+  const c = g.combat, p = g.p, W = g.world; if (c.etat === 'dort' || c.etat === 'fini') return { x: 1 }; if (c.hits === 0) { saut = null; return pellemele(i, g); } const mid = (c.def.x0 + c.def.x1) / 2, monte = !p.ground && p.vy > 0;
+  if (c.hits === 1) {
+    if (c.etat !== 'geste') return { x: vers(p, mid - 11, .5) }; if (saut && p.ground && i > saut.i + 22) saut = null; if (saut) return { x: vers(p, saut.x(), .3) * (Math.abs(saut.x() - p.x) < 1.6 ? .5 : 1), jump: monte || i < saut.i + 20 };
+    if (c.feu) return { x: p.ground || p.y > c.sol + 2 ? vers(p, c.x - c.feu * 9, 1) : vers(p, c.x - c.feu * 9, 1), jump: monte };
+    if (c.geste === 'chauffe' && p.ground) { const B = W.movers.filter((m) => m.biscuit), R = p.ride && p.ride.biscuit, top = c.sol + c.haut, essais = [[() => c.x, (q) => q.vy < 0 && !q.ground && Math.abs(q.x - c.x) < 1.2 && q.y < top && q.y > top - 1], ...B.filter((m) => (R ? m.y > p.y + 1 : true)).sort((a, b) => b.y - a.y).map((m) => [() => m.x + m.w / 2, (q) => q.ride === m])]; if (i % 2 === 0) for (const [x, bon] of essais) if (vise(g, x, bon)) { saut = { i, x }; return { x: vers(p, x(), .3), jump: true }; } if (R) return { x: vers(p, p.ride.x + p.ride.w / 2, .8) * .5 }; return { x: vers(p, c.x + (p.x < c.x ? -7 : 7), .4) }; }
+    return { x: p.ride ? 0 : vers(p, c.x + (p.x < c.x ? -7 : 7), .5), jump: monte };
+  }
+  saut = null; if (c.etat !== 'geste') return { x: vers(p, mid, 1) }; const b = c.billes.find((q) => Math.abs(q.x - p.x) < 3.5 && (p.x - q.x) * q.d > -.4); if (b && p.flip) return { x: 0, jump: monte || p.ground };
+  if (c.geste === 'bille') return { x: 0, jump: monte }; if (c.geste === 'charge' || c.geste === 'renverse') return { x: vers(p, c.x + (p.x < c.x ? -5 : 5), 1) }; return { x: vers(p, c.x, .3) };
+};
+module.exports = { pincetout, pellemele, rondefolle, pincepelle, totem, cuillere };
