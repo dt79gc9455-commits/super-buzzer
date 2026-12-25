@@ -8,7 +8,7 @@
 
   /* Une machine : { cockpit: [demi-largeur, hauteur du dessus], places: où elle se met à chaque phase (0 à 1 dans la salle), phases: [[geste, options], ...], gestes, debut(c), ponts(c), dangers(c) }.
      Un geste : { temps, annonce: vrai si c'est un avertissement, debut(c, o, p), pendant(c, o, p, k), fin(c, o, p) } ; k va de 0 à 1. ponts : les surfaces où marcher ; dangers : des boîtes [x, y, demi-largeur, hauteur] qui font mal.
-     En plus, pour une machine qu'on ne peut pas toucher soi-même : cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. */
+     En plus, pour une machine qu'on ne peut pas toucher soi-même : ouvert(c) : faux tant que le capot est fermé. cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. toujours(c, W) : à chaque pas, même quand le baron dort. */
   const FORCE = { arrive: 1.8, sonne: 1.5, change: 1.3, fuite: 4.2 };
   class Combat {
     constructor(def) { Object.assign(this, { def, M: MACHINES[def.machine], hits: 0, etat: 'dort', t: 0, n: 0, won: false, x: 0, from: 0, geste: null, o: {} }); this.x = this.from = this.place(0); this.M.debut(this); }
@@ -20,7 +20,7 @@
       const l = this.M.phases[Math.min(this.hits, this.M.phases.length - 1)], [nom, o = {}] = l[this.n++ % l.length], g = this.M.gestes[nom]; this.geste = nom; this.o = o; this.duree = o.temps || g.temps; this.va('geste'); if (g.debut) g.debut(this, o, p); ev.push({ t: 'geste', nom, annonce: !!g.annonce, x: this.cible === undefined ? this.x : this.cible, y: this.sol });
     }
     step(game, ev) {
-      const p = game.p, { x0, x1 } = this.def, W = game.world; this.t += DT;
+      const p = game.p, { x0, x1 } = this.def, W = game.world; this.t += DT; if (this.M.toujours) this.M.toujours(this, W);
       if (this.etat === 'dort') { if (p.x > x0 + 1.5 && p.x < x1) { this.va('arrive'); ev.push({ t: 'baron', x: this.x, y: this.sol }); } else return; }
       if (this.etat === 'fini') return;
       if (p.x < x0 + HALF) { p.x = x0 + HALF; p.vx = Math.max(0, p.vx); } if (p.x > x1 - HALF) { p.x = x1 - HALF; p.vx = Math.min(0, p.vx); } // la salle est fermée pendant le combat
@@ -32,8 +32,10 @@
       W.ponts = [...W.ponts.filter((d) => !d.libre), ...(this.etat === 'geste' ? this.M.ponts(this) : [])];
 
       if (this.M.front && Math.abs(p.x - this.x) < this.M.front && this.etat === 'geste') { p.x += (p.x < this.x ? -1 : 1) * Math.min(9 * DT, this.M.front - Math.abs(p.x - this.x)); if (p.x < x0 + HALF || p.x > x1 - HALF) p.x = this.x + (this.x > (x0 + x1) / 2 ? -1 : 1) * this.M.front; p.vx = 0; } // poussé doucement devant la machine
+      if (this.bruits && this.bruits.length && !this.M.frappe) { ev.push(...this.bruits); this.bruits = []; }
       if (this.M.frappe && this.etat === 'geste' && this.M.frappe(this, p, ev)) { this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); ev.push({ t: 'coup', n: this.hits, x: this.x, y: this.sol + 4 }); return; }
       const [w, h] = this.M.cockpit || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
+        if (this.M.ouvert && !this.M.ouvert(this)) { p.y = top; p.hop(); ev.push({ t: 'capot', x: this.x, y: top }); return; } // le capot est fermé : il rebondit, sans mal
         p.y = top; p.hop(); this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'coup', n: this.hits, x: this.x, y: top }); return;
       }
       if (this.etat === 'geste' && game.shield <= 0) for (const [x, y, dw, dh] of this.M.dangers(this)) if (Math.abs(p.x - x) < dw + HALF - .1 && p.y < y + dh && p.y + p.h > y) { game.touche({ kind: 'baron', x }, ev); return; }
@@ -104,5 +106,40 @@
     },
     dangers(c) { return [...c.boules.filter((b) => !b.retour).map((b) => [b.x, b.y, NEIGE.r * .7, NEIGE.r * (b.dure ? 1.8 : 1.35)]), ...(c.vague ? [[c.vague.x, c.sol, .9, 1.2]] : [])]; },
   };
-  return { Combat, MACHINES, FORCE, PINCE, NEIGE };
+
+  /* ---------- Monde 3 : la Ronde-Folle, un carrousel volant avec des canards en bois ---------- */
+  /* canards : des plateformes qui tournent autour du manège ; on monte sur l'une, on saute sur le moteur, tout en haut du toit. balles : { x, y, vx, vy, roule } : balles de jongleur ; l'ombre les annonce. nuit : 0 à 1, la lumière du chapiteau s'éteint. */
+  const RONDE = { haut: 5.7, rx: 5.6, ry: 3.3, w: 3, tour: [11, -9.5, 9], top: 9, chute: 10.5, r: .6 };
+  const ronde = (c, k, n) => { const a = c.tour + k / n * 2 * Math.PI; return [c.x + Math.cos(a) * RONDE.rx - RONDE.w / 2, c.sol + RONDE.haut + Math.sin(a) * RONDE.ry]; };
+  const jongle = (c, ev) => {
+    c.balles = c.balles.map((b) => { const n = { ...b, vy: b.vy - 38 * DT, x: b.x + b.vx * DT, t: b.t + DT }; n.y = b.y + n.vy * DT; if (n.y <= c.sol) { n.y = c.sol; if (b.roule) { n.vy = 0; if (!b.vx) { n.vx = b.roule; ev.push({ t: 'boum', x: b.x, y: c.sol, petit: true }); } } else n.fini = true; } return n; })
+      .filter((b) => { const fin = b.fini || b.x < c.def.x0 + RONDE.r || b.x > c.def.x1 - RONDE.r; if (fin) ev.push({ t: 'eclat', x: b.x, y: b.y + RONDE.r, balle: true }); return !fin; });
+  };
+  const fete = (g) => ({ ...g, pendant(c, o, p, k) { if (g.pendant) g.pendant(c, o, p, k); jongle(c, c.bruits); } });
+  MACHINES.rondefolle = {
+    cockpit: [1.35, RONDE.top], places: [.5, .5, .5], toit: true,
+    debut(c) { c.balles = []; c.cible = undefined; c.bruits = []; c.nuit = 0; if (c.tour === undefined) c.tour = 0; },
+    toujours(c, W) {
+      const n = c.hits >= 2 ? 3 : 4, tour = RONDE.tour[Math.min(2, c.hits)]; c.tour += 2 * Math.PI / tour * DT * (c.etat === 'sonne' ? .35 : 1); const was = W.movers.filter((m) => m.canard), rest = W.movers.filter((m) => !m.canard); if (c.etat === 'fuite' || c.etat === 'fini') { if (was.length) W.movers = rest; return; }
+      W.movers = [...rest, ...[...Array(n)].map((_, k) => { const [x, y] = ronde(c, k, n), m = was[k] || { canard: k + 1, w: RONDE.w, thick: .5, time: 1, from: [x, y], to: [x, y], x, y }; const jump = Math.abs(x - m.x) + Math.abs(y - m.y) > .5; m.dx = jump ? 0 : x - m.x; m.dy = jump ? 0 : y - m.y; m.x = x; m.y = y; return m; })];
+    },
+    phases: [
+      [['repos', { temps: 1.2 }], ['vise', { temps: 1.3 }], ['lache'], ['chauffe', { temps: 6 }]],
+      [['repos', { temps: 1 }], ['vise', { temps: 1.1 }], ['lache'], ['vise', { temps: .9 }], ['lache'], ['vise', { temps: .9 }], ['lache'], ['chauffe', { temps: 5.5 }]],
+      [['eteint', { temps: 1.4 }], ['vise', { temps: 1.2 }], ['quille'], ['repos', { temps: 1.6 }], ['vise', { temps: 1.1 }], ['lache'], ['allume'], ['chauffe', { temps: 5.5 }]],
+    ],
+    gestes: {
+      repos: fete({ temps: 2 }),
+      chauffe: fete({ temps: 5.5 }), // le moteur chauffe, le capot s'ouvre : c'est le moment de sauter dessus
+      vise: fete({ temps: 1.2, annonce: true, debut(c, o, p) { c.cible = p.x; }, pendant(c, o, p, k) { if ((1 - k) * c.duree > .4) c.cible += clamp(clamp(p.x, c.def.x0 + 1, c.def.x1 - 1) - c.cible, -9 * DT, 9 * DT); } }), // l'ombre suit Rouki, puis s'arrête 0,4 s avant
+      lache: fete({ temps: .75, debut(c) { c.balles = [...c.balles, { x: c.cible, y: c.sol + RONDE.chute, vx: 0, vy: -6, roule: 0, t: 0 }]; }, fin(c) { c.cible = undefined; } }),
+      quille: fete({ temps: 1, debut(c, o, p) { c.balles = [...c.balles, { x: c.cible, y: c.sol + RONDE.chute, vx: 0, vy: -6, roule: (c.cible > (c.def.x0 + c.def.x1) / 2 ? -1 : 1) * 6, t: 0 }]; }, fin(c) { c.cible = undefined; } }), // celle-ci roule ensuite d'un bout à l'autre
+      eteint: fete({ temps: 1.4, annonce: true, pendant(c, o, p, k) { c.nuit = k > .85 ? 1 : Math.floor(k * 8) % 2 ? .6 : 0; } }),
+      allume: fete({ temps: .4, pendant(c, o, p, k) { c.nuit = 1 - k; }, fin(c) { c.nuit = 0; } }),
+    },
+    ouvert: (c) => c.geste === 'chauffe',
+    ponts: () => [],
+    dangers(c) { return c.balles.map((b) => [b.x, b.y, RONDE.r * .75, RONDE.r * 1.7]); },
+  };
+  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE };
 });

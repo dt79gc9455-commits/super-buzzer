@@ -91,6 +91,6 @@ function HALF() { return CFG.width / 2; }
 }
 { // Terrain d'essai
   const level = require('../aventure/niveaux/essai'), robot = require('./aventure-robot'), r = robot(level, { goals: [60, 86, 96, 103, 113, 121, 129, 139, 144, 150] }); assert(r.ok, 'bloqué vers ' + r.far); assert(new Set(level.rows.map((l) => l.length)).size === 1);
-  const W = new World(level), p = new Player(level.start); for (const c of r.path) for (let i = 0; i < r.PAS; i++) { W.step(); assert(!p.step(W, c).some((e) => e.t === 'trou')); } assert(p.x >= level.end && p.ground); ok(`terrain d'essai : le robot va au bout en ${r.seconds.toFixed(0)} s, et rejouer ses commandes donne la même partie`);
+  const W = new World(level), p = Object.assign(new Player(level.start), { ground: true, on: {} }); for (const c of r.path) for (let i = 0; i < r.PAS; i++) { W.step(); assert(!p.step(W, c).some((e) => e.t === 'trou')); } assert(p.x >= level.end && p.ground); ok(`terrain d'essai : le robot va au bout en ${r.seconds.toFixed(0)} s, et rejouer ses commandes donne la même partie`);
 }
 console.log('Mouvement de Zinzin Aventure : tous les tests passent');

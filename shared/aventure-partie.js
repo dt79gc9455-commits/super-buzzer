@@ -87,7 +87,7 @@
     push(b, ev) { const k = this.key(b); if (this.pressed.has(k)) return; this.pressed.add(k); ev.push({ t: 'bouton', x: b.x, y: b.y + .5, car: b.car, doors: this.open(b) }); } // une porte ouverte le reste
     battre(e, ev) { e.dead = true; const serie = this.foes.serie, n = this.foes.gain(); ev.push({ t: 'battu', kind: e.kind, id: e.n, x: e.x, y: e.y, dir: e.dir, n, serie }); this.earn(n, ev); } // par un saut, une caisse, ou un pouvoir (étape 7)
     touche(e, ev) { // un ennemi touche Rouki : il perd son pouvoir, ou un cœur
-      if (this.shield > 0) return; const lost = this.power; ev.push({ t: 'touche', kind: e.kind, power: lost, x: this.p.x, y: this.p.y }); if (lost) this.power = null; else if (this.hurt(ev)) return; this.shield = REGLES.shield; this.p.recoil(this.p.x < e.x ? -1 : 1);
+      if (this.shield > 0) return; const lost = this.power; ev.push({ t: 'touche', kind: e.kind, power: lost, x: this.p.x, y: this.p.y }); if (lost) this.power = null; else if (this.hurt(ev)) return; this.shield = REGLES.shield; if (e.kind !== 'barre') this.p.recoil(this.p.x < e.x ? -1 : 1); // assis dans le wagon, il n'en tombe pas
     }
     hurt(ev) { // un cœur en moins ; sans cœur, retour à la dernière lanterne
       this.hearts--; this.shield = REGLES.shield; ev.push({ t: 'aie' }); if (this.hearts > 0) return false; this.falls++; this.wake(); this.used.clear(); if (this.combat && !this.combat.won) this.combat = new Combat(this.level.boss); this.hearts = REGLES.hearts; this.power = null; this.bag.clear(); for (const r of Object.values(this.rooms)) r.world.rows = r.def.rows; for (const b of this.map.buttons) if (this.pressed.has(this.key(b))) this.open(b); if (this.combat && this.combat.won) this.grille(); // les caisses reviennent, vides ; les pièces gagnées restent gagnées
@@ -101,7 +101,7 @@
       this.shield = Math.max(0, this.shield - DT); const p = this.p; p.power = this.power; if (!this.done) this.foes.step(this.world, p); const rushed = p.rush > 0, moves = p.step(this.world, inp); ev.push(...moves); if (this.done) return ev;
       for (const e of moves) {
         if (e.t === 'tete') { const hit = e.cells.filter(([x, y]) => (this.world.tile(x, y) || {}).crate); if (hit.length) this.smash([hit.sort((a, b) => Math.abs(a[0] + .5 - p.x) - Math.abs(b[0] + .5 - p.x))[0]], ev); } // une seule caisse : la plus proche du milieu de la tête
-        else if (e.t === 'plouf' || e.t === 'brise') this.smash(e.cells, ev); else if (e.t === 'glacon' || e.t === 'ecrase') { this.touche({ kind: e.t === 'glacon' ? 'glacon' : 'boule', x: e.x }, ev); if (p !== this.p) return ev; } else if (e.t === 'trou') { this.hurt(ev); return ev; }
+        else if (e.t === 'plouf' || e.t === 'brise') this.smash(e.cells, ev); else if (e.t === 'glacon' || e.t === 'ecrase' || e.t === 'barre') { this.touche({ kind: { glacon: 'glacon', ecrase: 'boule', barre: 'barre' }[e.t], x: e.x }, ev); if (p !== this.p) return ev; } else if (e.t === 'trou') { this.hurt(ev); return ev; }
       }
 
       if (rushed || p.rush > 0) for (const e of this.foes.list) { const s = ESPECES[e.kind]; if (!e.dead && e.awake && !s.ami && Math.abs(p.x - e.x) < .5 + s.w && p.y < e.y + s.h && p.y + p.h > e.y) this.battre(e, ev); } // la ruée bat tout, même les piquants

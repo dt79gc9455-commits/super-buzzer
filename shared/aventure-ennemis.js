@@ -1,4 +1,4 @@
-// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic, Bzzou (monde 1), Glagla (monde 2) ; et un copain, Glissou le pingouin (monde 2). Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
+// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic, Bzzou (monde 1), Glagla (monde 2), Boing et Toutou (monde 3) ; et un copain, Glissou le pingouin (monde 2). Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
 // e.x = milieu, e.y = bas du corps. Règles : aventure/PLAN.md, chapitre 7.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./aventure')); else root.ZEnnemis = factory(root.ZAventure);
@@ -13,6 +13,8 @@
     bzzou: { car: 'z', nom: 'Bzzou, le moustique', w: .44, h: .75, speed: 2.1, range: 4, wave: 1.1, beat: 2.6, fly: true },
     glissou: { car: 's', nom: 'Glissou, le pingouin', w: .55, h: .8, speed: 4.4, range: 7, ami: true },       // un copain, jamais dangereux : il glisse sur le ventre, repart au mur et au bord, et fait rebondir très haut
     glagla: { car: 'a', nom: 'Glagla, le glaçon à pattes', w: .46, h: .95, speed: 1.1, range: 3, bloc: true }, // devient un petit bloc à pousser quand on saute dessus
+    boing: { car: 'k', nom: 'Boing, la boîte à surprise', w: .48, h: 1, speed: 2.8, range: 3, saut: 16, pull: 40, voit: 6, tremble: .65, rest: 1.1 }, // reste dans sa boîte ; tout près de Rouki, elle tremble, puis bondit vers lui
+    toutou: { car: 't', nom: 'Toutou-Tamponne, l’auto bougonne', w: .62, h: .95, speed: 6.6, range: 8, voit: 8, gronde: .6, sonne: 1.2 },               // voit Rouki à sa hauteur, gronde, fonce tout droit, puis reste sonnée
   };
   const GAINS = [1, 2, 4, 8, 10];                          // pièces de chaque ennemi battu d'affilée, sans toucher le sol
   const REVEIL = [12, 8];                                  // un ennemi ne bouge que près du joueur
@@ -22,7 +24,7 @@
   const LENT = .35;                                        // vitesse dans le miel
 
   class Troupe {
-    constructor(places = []) { this.serie = 0; this.list = places.map((o, n) => ({ n, kind: o.kind, x: o.x, y: o.y, homeX: o.x, homeY: o.y, dir: -1, vy: 0, t: 0, rest: 0, turned: 1, seen: 0, ground: true, awake: false, dead: false, slow: 0, dt: DT })); }
+    constructor(places = []) { this.serie = 0; this.list = places.map((o, n) => ({ n, kind: o.kind, x: o.x, y: o.y, homeX: o.x, homeY: o.y, dir: -1, vy: 0, t: 0, rest: 0, turned: 1, seen: 0, ground: true, mode: 'dort', awake: false, dead: false, slow: 0, dt: DT })); }
     clone() { const c = Object.create(Troupe.prototype); c.serie = this.serie; c.blocs = null; c.list = this.list.map((e) => ({ ...e })); return c; }
     unseen() { for (const e of this.list) e.seen = 0; }
 
@@ -30,7 +32,7 @@
       this.blocs = p.blocs || null;
       for (const e of this.list) {
         if (e.dead) continue; const dx = Math.abs(e.x - p.x), dy = e.y - p.y; e.awake = dx < REVEIL[0] && Math.abs(dy) < REVEIL[1]; if (!e.awake) { e.seen = 0; continue; }
-        e.seen = dx < VU.x && dy < VU.up && dy > -VU.down ? e.seen + DT : 0; e.dt = e.slow > 0 ? DT * LENT : DT; e.slow = Math.max(0, e.slow - DT); e.t += e.dt; e.turned += e.dt; this[ESPECES[e.kind].fly ? 'fly' : ESPECES[e.kind].hop ? 'bounce' : 'walk'](W, e, ESPECES[e.kind]); if (e.y < -3) e.dead = true;
+        e.seen = dx < VU.x && dy < VU.up && dy > -VU.down ? e.seen + DT : 0; e.dt = e.slow > 0 ? DT * LENT : DT; e.slow = Math.max(0, e.slow - DT); e.t += e.dt; e.turned += e.dt; this.px = p.x; this.py = p.y; const s = ESPECES[e.kind]; this[s.fly ? 'fly' : s.saut ? 'surprise' : s.gronde ? 'tampon' : s.hop ? 'bounce' : 'walk'](W, e, s); if (e.y < -3) e.dead = true;
       }
     }
     wall(W, x, y) { const t = W.tile(Math.floor(x), Math.floor(y + .1)); if (this.blocs && this.blocs.some((b) => !b.gone && x > b.x && x < b.x + b.s && y + .1 > b.y && y + .1 < b.y + b.s)) return true; return x < 0 || x > W.w || (!!t && (!!t.solid || !!t.h)); }
@@ -49,6 +51,17 @@
       if (e.ground) { e.rest += e.dt; if (e.rest >= s.rest) { e.ground = false; e.vy = s.hop; e.rest = 0; } return; }
       const lead = e.x + e.dir * (s.w + s.speed * e.dt); let below = false; for (let k = 0; k < 6 && !below; k++) below = this.hold(W, lead, Math.floor(e.y + .01) - 1 - k); // jamais au-dessus du vide
       if (this.wall(W, lead, e.y) || !below || this.far(e, s)) { if (e.turned > .2) this.turn(e); } else e.x += e.dir * s.speed * e.dt; e.ground = this.fall(W, e, s, s.pull);
+    }
+    vide(W, e, x) { for (let k = 0; k < 6; k++) if (this.hold(W, x, Math.floor(e.y + .01) - 1 - k)) return false; return true; }
+    surprise(W, e, s) { // e.mode : dort, tremble, vole
+      e.rest += e.dt; if (e.mode === 'vole') { const lead = e.x + e.dir * (s.w + s.speed * e.dt); if (!this.wall(W, lead, e.y) && !this.vide(W, e, lead) && !this.far(e, s)) e.x += e.dir * s.speed * e.dt; if (this.fall(W, e, s, s.pull)) { e.mode = 'dort'; e.rest = 0; e.ground = true; } return; }
+      const dx = this.px - e.x; if (e.mode === 'tremble') { if (e.rest >= s.tremble) { e.mode = 'vole'; e.ground = false; e.vy = s.saut; e.dir = dx < 0 ? -1 : 1; } } else if (e.rest > s.rest && Math.abs(dx) < s.voit && Math.abs(this.py - e.y) < 4) { e.mode = 'tremble'; e.rest = 0; e.dir = dx < 0 ? -1 : 1; }
+    }
+    tampon(W, e, s) { // e.mode : dort, gronde, fonce, sonne
+      e.rest += e.dt; const dx = this.px - e.x; if (!e.ground) { e.ground = this.fall(W, e, s, CFG.down); return; }
+      if (e.mode === 'fonce') { const lead = e.x + e.dir * (s.w + s.speed * e.dt); if (this.wall(W, lead, e.y) || !this.hold(W, lead, Math.round(e.y) - 1) || this.far(e, s)) { e.mode = 'sonne'; e.rest = 0; } else e.x += e.dir * s.speed * Math.min(1, .3 + e.rest * 2.5) * e.dt; }
+      else if (e.mode === 'gronde') { if (e.rest >= s.gronde) { e.mode = 'fonce'; e.rest = 0; } } else if (e.mode === 'sonne') { if (e.rest >= s.sonne) { e.mode = 'dort'; e.rest = 0; this.turn(e); } }
+      else if (Math.abs(dx) < s.voit && Math.abs(dx) > .8 && Math.abs(this.py - e.y) < 1.6) { e.mode = 'gronde'; e.rest = 0; e.dir = dx < 0 ? -1 : 1; }
     }
     fly(W, e, s) { if (this.wall(W, e.x + e.dir * (s.w + .05), e.y) || this.far(e, s)) { if (e.turned > .2) this.turn(e); } else e.x += e.dir * s.speed * e.dt; const y = e.homeY + Math.sin(e.t * s.beat) * s.wave; e.vy = (y - e.y) / e.dt; e.y = y; }
 

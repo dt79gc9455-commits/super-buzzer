@@ -81,6 +81,22 @@ F2 = Image.new('RGBA', (1024, 512), (235, 245, 245, 0)); F2.paste(aur, (0, 0)); 
 hexa = lambda c: '#%02x%02x%02x' % tuple(int(v) for v in c)
 print('rives', r1.size, r2.size); print('ciel 2', [hexa(np.median(B[int(k)], 0)) for k in (4, 90, 180, 260, 330, 400, 450, 490)]); print('lac', [hexa(np.median(B[int(k)], 0)) for k in (755, 790, 830, 880, 940, 1000, 1060, 1118)])
 
+# Nuit Foraine : fond3.webp = la fête au loin (posée à l'endroit puis en miroir) ; fond3b.webp = la lune, trois nuages et deux groupes de chapiteaux pour les plans proches
+C3 = np.asarray(Image.open(os.path.join(IN, 'fond-3.jpg')).convert('RGB').resize((2000, 1125), Image.LANCZOS)).astype(float); ciel3 = np.array([np.median(C3[y, 1040:1110] if y > 400 else C3[y, 600:900], 0) for y in range(700)]); ciel3 = np.stack([np.convolve(np.pad(ciel3[:, c], 12, 'edge'), np.ones(25) / 25, 'valid') for c in range(3)], 1)
+fete = C3.copy()
+for x0, x1, bas in ((0, 440, 462), (1470, 2000, 462)): # les nuages coupés par les bords : remplacés par le ciel
+    k = np.clip((bas - np.arange(300, bas)) / 14, 0, 1)[:, None, None]; fete[300:bas, x0:x1] = fete[300:bas, x0:x1] * (1 - k) + ciel3[300:bas][:, None] * k
+al = np.clip((np.arange(340, 992) - 340) / 40, 0, 1) * np.clip((992 - np.arange(340, 992)) / 16, 0, 1); Image.fromarray(np.dstack([fete[340:992], np.repeat(al[:, None], 2000, 1) * 255]).astype('uint8'), 'RGBA').resize((1536, 500), Image.LANCZOS).save(os.path.join(OUT, 'fond3.webp'), quality=82, alpha_quality=86, method=6)
+def nuage(x0, y0, x1, y1): # ce qui est plus clair que le ciel
+    q = C3[y0:y1, x0:x1]; d = np.clip((q - ciel3[y0:y1][:, None]).mean(2), 0, 90); a = np.clip((d - 5) / 14, 0, 1) * 255; return Image.fromarray(np.dstack([q, np.asarray(Image.fromarray(a.astype('uint8')).filter(ImageFilter.MedianFilter(5)))]).astype('uint8'), 'RGBA')
+yy, xx = np.mgrid[0:300, 0:300]; r = np.hypot(xx - 150, yy - 150); q = C3[48:348, 849:1149]; lune = Image.fromarray(np.dstack([q, np.where(r < 79, 255, np.clip((145 - r) / 66, 0, 1) ** 1.6 * 200)]).astype('uint8'), 'RGBA')
+def groupe(pts, x0, y0, x1, y1): m = Image.new('L', (2000, 1125), 0); ImageDraw.Draw(m).polygon(pts, fill=255); return Image.fromarray(np.dstack([C3, np.asarray(m.filter(ImageFilter.GaussianBlur(1.3)))])[y0:y1, x0:x1].astype('uint8'), 'RGBA')
+g3 = groupe([(166, 924), (182, 775), (176, 742), (362, 568), (362, 486), (374, 486), (440, 512), (440, 526), (373, 531), (373, 566), (506, 682), (640, 576), (640, 512), (651, 512), (710, 534), (706, 545), (652, 552), (652, 576), (812, 722), (812, 748), (806, 776), (828, 808), (840, 790), (912, 790), (921, 822), (916, 850), (916, 898), (836, 904), (816, 916), (708, 922), (706, 938), (560, 944), (478, 950), (478, 930), (300, 932)], 160, 480, 926, 956)
+d3 = groupe([(1100, 922), (1100, 830), (1094, 820), (1112, 788), (1190, 788), (1204, 816), (1207, 676), (1214, 660), (1222, 676), (1222, 726), (1280, 682), (1280, 642), (1318, 652), (1286, 664), (1390, 742), (1566, 584), (1566, 512), (1578, 512), (1643, 538), (1641, 547), (1579, 552), (1579, 584), (1758, 744), (1754, 776), (1774, 918), (1700, 930), (1430, 934), (1428, 942), (1292, 942), (1292, 904), (1226, 906), (1224, 924)], 1088, 505, 1780, 948)
+F3 = Image.new('RGBA', (1024, 792), (120, 100, 160, 0)); pose = {}
+for nom, im, x, y, w in (('gauche', g3, 0, 0, 640), ('lune', lune, 660, 0, 300), ('droite', d3, 0, 404, 600), ('n1', nuage(150, 130, 590, 262), 648, 310, 372), ('n3', nuage(1300, 130, 1566, 200), 648, 440, 260)): im = im.resize((w, round(w * im.height / im.width)), Image.LANCZOS); F3.paste(im, (x, y)); pose[nom] = [x, y, w, im.height]
+F3.save(os.path.join(OUT, 'fond3b.webp'), quality=82, alpha_quality=88, method=6); print('foire', json.dumps(pose)); print('ciel 3', [hexa(ciel3[k]) for k in (4, 80, 160, 240, 320, 400, 480, 560, 640)]); print('sol 3', [hexa(np.median(C3[k, 940:1080], 0)) for k in (900, 950, 990, 1020, 1060, 1118)])
+
 # Affiche : écran d'accueil
 aff = Image.open(os.path.join(IN, 'affiche.jpg')).convert('RGB'); aff.resize((1680, 945), Image.LANCZOS).save(os.path.join(OUT, 'affiche.webp'), quality=80, method=6)
 # Icônes : l'image touche tous les bords ; un peu de marge pour les téléphones qui coupent en rond

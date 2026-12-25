@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Ensuite, au choix : le monde 3, Nuit Foraine (C18), ou musiques et bruitages (C23).
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Monde 3, Nuit Foraine (C18) fait et testé, avec les dessins G10 et G11 ; il attend l'avis de l'utilisateur (T2). Ensuite, au choix : le monde 4, Volcan Grenadine (C19), ou musiques et bruitages (C23).
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 25 décembre 2026 : jeu et page d'essai ouverts sans erreur, 60 fichiers, environ 2 Mo au premier chargement.
 
@@ -190,6 +190,18 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Carte : on passe le pont à pied d'une île à l'autre. Pour ouvrir une île, remplir `places` dans `ILES`.
 - Tests : `test/aventure-monde2.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes.
 - Reste à faire : les pouvoirs des amis (saut de Bulo, plongeon de Momo) viennent avec « Jouer avec les 8 Zinzins » (C22).
+
+### Ce que C18 a mis en place
+
+- `roues` : grandes roues, leurs nacelles sont des plateformes mobiles (`W.angle` donne l'angle à chaque pas). `canards: true` : des canards de bois à la place des nacelles. Une luge avec `roule` et `belt` est la roue qui se détache.
+- `luges` avec `wagon: true` : le train fantôme. On y reste assis tant qu'il roule ; `libre` : la seconde où l'on peut sauter dans l'autre wagon ; `avec` : le wagon qui donne l'heure du départ.
+- `barres` : obstacle bas (citrouille, on saute) ou haut (fantôme, on se baisse). Une flèche au-dessus de Rouki prévient 1,6 s avant : jaune vers le haut, bleue vers le bas, verte pour changer de wagon.
+- `pannes` : 1,2 s de clignotement, puis 2 s de noir. Rien ne change dans les mouvements. Le bord des plateformes, les pièces et les yeux des ennemis restent visibles, et une petite lumière suit Rouki.
+- Ennemis : Boing tremble 0,65 s dans sa boîte, puis bondit ; Toutou-Tamponne gronde, fonce tout droit, puis reste sonné.
+- Ronde-Folle : 4 canards, puis 3, tournent autour du manège. Le capot rouge est fermé (on rebondit sans mal) ; quand il s'ouvre, une flèche verte montre le moteur. Des balles de jongleur tombent là où est le rond rouge. Au troisième tour, la lumière s'éteint.
+- Image : `aventure/js/foire.js`, planches `fond3.webp` et `fond3b.webp`. Thèmes `foraine`, `tunnel` (train fantôme et salles secrètes), `chapiteau`. `Vue.nuit(0 à 1)` règle la lumière. Stands, chapiteaux, carrousel et arches de néon viennent du kart.
+- Tests : `test/aventure-monde3.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 3-` ne lance que les niveaux du monde 3.
+- Reste à faire : l'accroche plus longue de Lulu vient avec « Jouer avec les 8 Zinzins » (C22).
 
 ## 7. Les dangers
 
@@ -415,7 +427,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [ ] 7. Les 4 pouvoirs (C11, C12)
 - [x] 8. Le premier monde complet (C13 à C15)
 - [x] 9. Les dessins (G1 à G7, C16)
-- [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21) : monde 2 fait
+- [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21) : mondes 2 et 3 faits
 - [ ] 11. Jouer avec les 8 Zinzins (C22)
 - [ ] 12. Musiques et bruitages (C23)
 - [ ] 13. De 1 à 4 joueurs en ligne (C24, C25)
