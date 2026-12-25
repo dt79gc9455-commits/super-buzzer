@@ -1,16 +1,69 @@
-/* Les sons des combats, fabriqués par calcul : chaque attaque du baron a le sien. Le reste du son viendra avec les musiques.
-   Le son ne démarre qu'après un premier toucher (règle des téléphones) et se tait quand on quitte la page. */
+/* Le son : musiques et bruitages. Tout est fabriqué par calcul (js/airs.js), à côté du jeu, pour ne jamais ralentir l'image.
+   Un téléphone n'autorise le son qu'après un vrai toucher : tout se prépare avant, puis démarre à ce moment. Le son se tait dès qu'on quitte la page.
+   Deux réglages : regle({ musique, bruits }). Ce qui se joue, et quand : js/ambiance.js. */
 'use strict';
 const Sons = (() => {
-  let ctx = null, out = null, noise = null, on = true;
-  function wake() { if (!on) return; try { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination); noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); let r = 7; for (let i = 0; i < d.length; i++) { r = (r * 16807) % 2147483647; d[i] = r / 1073741823 - 1; } } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); } catch (e) { ctx = null; } }
-  for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, wake, true);
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+  const VOLUME = { musique: .5, bruits: .5, tampon: 1.7 }, GARDE = 4, reg = { musique: true, bruits: true }; // GARDE : airs gardés en mémoire
+  let ctx = null, sortie = null, out = null, mus = null, filtre = null, noise = null;
+  /* ---------- Réveil ---------- */
+  function wake() {
+    try {
+      if (!ctx) {
+        const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); sortie = ctx.createDynamicsCompressor(); sortie.threshold.value = -10; sortie.ratio.value = 6; sortie.attack.value = .004; sortie.release.value = .16; sortie.connect(ctx.destination);
+        out = ctx.createGain(); out.gain.value = reg.bruits ? VOLUME.bruits : 0; out.connect(sortie); filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.Q.value = .4; filtre.frequency.value = clair(); mus = ctx.createGain(); mus.gain.value = force(); filtre.connect(mus); mus.connect(sortie);
+        noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); let r = 7; for (let i = 0; i < d.length; i++) { r = (r * 16807) % 2147483647; d[i] = r / 1073741823 - 1; } ctx.onstatechange = () => { if (vif()) lance(); };
+      }
+      if (ctx.state !== 'running' && !document.hidden) { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } else lance(); // iPhone : un son vide, joué pendant le toucher, ouvre le haut-parleur
+    } catch (e) { ctx = null; } // pas de son ici : le jeu marche sans
+  }
+  for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (!vif()) wake(); }, { capture: true, passive: true });
+  const dort = (oui) => { if (!ctx) return; const p = oui ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {}); };
+  document.addEventListener('visibilitychange', () => dort(document.hidden)); addEventListener('pagehide', () => dort(true)); addEventListener('pageshow', () => { if (!document.hidden) dort(false); });
+  const vif = () => !!ctx && ctx.state === 'running', glisse = (param, v, s) => { if (!ctx) return; const t = ctx.currentTime; param.cancelScheduledValues(t); param.setTargetAtTime(v, t, s); };
+
+  /* ---------- Fabrication : dans un « worker » si possible, sinon par petits bouts entre deux images ---------- */
+  const brut = new Map(), prets = new Map(), attente = new Set(), file = []; let ouvrier = null, coupe = false;
+  const estAir = (n) => !!ZAirs.air(n);
+  function recu(nom, b) { attente.delete(nom); brut.set(nom, b); if (nom === veut) lance(); }
+  try { if (typeof Worker === 'function' && !document.documentElement.dataset.seul) { ouvrier = new Worker(new URL('airs.js', document.currentScript.src)); ouvrier.onmessage = (e) => recu(e.data.nom, e.data.b); ouvrier.onerror = () => { ouvrier = null; const l = [...attente]; attente.clear(); l.forEach((n) => demande(n)); }; } } catch (e) { ouvrier = null; }
+  function demande(nom, vite) { if (!nom || brut.has(nom) || prets.has(nom)) return; if (attente.has(nom)) { const i = file.findIndex((o) => o.nom === nom); if (vite && i > 0) file.unshift(file.splice(i, 1)[0]); return; } attente.add(nom); if (ouvrier) { ouvrier.postMessage(nom); return; } file[vite ? 'unshift' : 'push']({ nom, g: ZAirs.fabrique(nom) }); if (!coupe) { coupe = true; setTimeout(travaille, 0); } }
+  function travaille() { const fin = performance.now() + 7; while (file.length && performance.now() < fin) { const o = file[0], r = o.g.next(); if (r.done) { file.splice(file.indexOf(o), 1); recu(o.nom, r.value); } } if (file.length) setTimeout(travaille, 9); else coupe = false; }
+  function tampon(nom) {
+    let b = prets.get(nom); if (b) { prets.delete(nom); prets.set(nom, b); return b; } if (!ctx || !brut.has(nom)) return null; const d = brut.get(nom); b = ctx.createBuffer(1, d.length, ZAirs.HZ); b.getChannelData(0).set(d); brut.delete(nom); prets.set(nom, b);
+    const vieux = [...prets.keys()].filter((n) => estAir(n) && n !== nom && !(joue && joue.nom === n)); while (vieux.length >= GARDE) prets.delete(vieux.shift()); return b;
+  }
+  function prepare(...airs) { if (reg.bruits) Object.keys(ZAirs.BRUITS).forEach((n) => demande(n)); if (reg.musique) airs.filter(Boolean).forEach((n) => demande(n)); }
+
+  /* ---------- Musique ---------- */
+  let veut = null, joue = null, allure = 1, eau = false, bas = false, retenue = 0, tu = null; const ou = {}; // ou : l'endroit où chaque air s'est arrêté, pour le reprendre là ; tu : l'air joué une seule fois, et fini
+  const force = () => (reg.musique ? VOLUME.musique * (bas ? .4 : 1) * (retenue > 0 ? .22 : 1) : 0), clair = () => (eau ? 520 : bas ? 1500 : 19000);
+  const place = () => (joue ? (joue.de + (ctx.currentTime - joue.t) * joue.v) % joue.dur : 0);
+  function vitesse(v) { if (!joue || Math.abs(v - joue.v) < 1e-4) return; joue.de = place(); joue.t = ctx.currentTime; joue.v = v; joue.src.playbackRate.setValueAtTime(v, ctx.currentTime); }
+  function arrete(s = .25) { if (!joue) return; const j = joue, t = ctx.currentTime; if (!j.once) ou[j.nom] = place(); joue = null; j.g.gain.cancelScheduledValues(t); j.g.gain.setTargetAtTime(0, t, s / 3); j.src.stop(t + s * 1.6); }
+  function lance(de = null, fondu = .3) { // démarre l'air voulu, à l'endroit « de »
+    if (!vif() || !reg.musique) return; if (!veut || veut === tu) { arrete(.5); return; } if (joue && joue.nom === veut && de === null) return; const b = tampon(veut); if (!b) { demande(veut, true); if (joue && joue.nom !== veut) arrete(.4); return; }
+    const once = !!ZAirs.air(veut).once, d = de === null ? once ? 0 : ou[veut] || 0 : de; if (joue) arrete(fondu); const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; src.buffer = b; src.loop = !once; src.playbackRate.value = allure; src.connect(g); g.connect(filtre); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (once ? .01 : Math.max(.03, fondu * .5))); src.start(t, d % b.duration);
+    joue = { nom: veut, src, g, t, de: d % b.duration, v: allure, dur: b.duration, once }; const moi = joue; src.onended = () => { if (joue === moi) { joue = null; tu = moi.nom; } };
+  }
+  function air(nom, { vite = 1, neuf = false, de = null } = {}) { if (nom !== tu || neuf) tu = null; if (neuf && nom) delete ou[nom]; if (nom === veut && !neuf) { if (vite !== allure) { allure = vite; if (vif()) vitesse(vite); } return; } veut = nom; allure = vite; if (nom) demande(nom, true); if (joue && joue.nom === nom && neuf) lance(0, .1); else lance(de); }
+  /* Le monde 5 : c'est le calcul du jeu qui bat la mesure. La musique le suit : un tout petit peu plus vite ou plus lentement, ou un saut si elle est loin. */
+  function cale(s) {
+    if (!joue || !vif() || joue.nom !== veut || ctx.currentTime - joue.t < .05 && joue.de === 0) return 0; const but = s + Math.min(.2, ctx.outputLatency || ctx.baseLatency || 0), d = joue.dur; let e = ((but - place()) % d + d) % d; if (e > d / 2) e -= d;
+    if (Math.abs(e) > .12) { lance(((but % d) + d) % d, .09); return 0; } vitesse(allure * (Math.abs(e) < .012 ? 1 : 1 + Math.max(-.03, Math.min(.03, e * .6)))); return e;
+  }
+  function mesure() { if (!joue || !vif() || joue.once) return; const A = ZAirs.air(joue.nom), m = A.bar * 15 / A.bpm, p = place(), n = Math.round(p / m) * m; if (Math.abs(n - p) > .03) lance(n % joue.dur, .08); } // au début d'une mesure
+  function reglage() { if (!ctx) return; glisse(mus.gain, force(), .12); glisse(filtre.frequency, clair(), .13); }
+  function regle(r) {
+    Object.assign(reg, r); if (!ctx) return; glisse(out.gain, reg.bruits ? VOLUME.bruits : 0, .03); if (!reg.musique) arrete(.2); reglage(); prepare(veut); lance();
+  }
+
+  /* ---------- Bruitages ---------- */
+  const der = {}; function bruit(nom, { v = 1, h = 0 } = {}) { const b = tampon(nom); if (!b) { demande(nom); return; } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = 2 ** (h / 12); g.gain.value = v * VOLUME.tampon; s.connect(g); g.connect(out); s.start(); } // h : plus haut, en demi-tons
   const env = (t, dur, vol) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, dur * .2)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); g.connect(out); return g; };
   function note(at, a, b, dur, vol = .3, type = 'triangle') { const t = ctx.currentTime + at, o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + dur); o.connect(env(t, dur, vol)); o.start(t); o.stop(t + dur + .02); }
   function souffle(at, a, b, dur, vol = .3, q = 1) { const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + dur); s.connect(f); f.connect(env(t, dur, vol)); s.start(t); s.stop(t + dur + .02); }
   const clac = (at, v = .25) => { note(at, 1900, 700, .05, v, 'square'); souffle(at, 3000, 1800, .05, v); }, grogne = (at) => { for (let i = 0; i < 4; i++) note(at + i * .13, 150 - i * 12 + (i % 2) * 45, 95, .12, .3, 'sawtooth'); };
-  const LISTE = {
+  const LISTE = { // les combats et les mondes : fabriqués au moment même
     baron: () => { grogne(.1); for (let i = 0; i < 5; i++) clac(.8 + i * .1, .12); note(.7, 60, 130, .8, .25, 'sawtooth'); },
     leve: () => { for (let i = 0; i < 5; i++) note(i * .17, 330 * Math.pow(1.12, i), 340 * Math.pow(1.12, i), .1, .2, 'square'); souffle(0, 300, 900, .8, .12); },
     tape: () => souffle(0, 2200, 300, .2, .4), boum: () => { note(0, 130, 38, .4, .7, 'sine'); souffle(0, 500, 90, .35, .6, .6); },
@@ -34,5 +87,11 @@ const Sons = (() => {
     coup: () => { note(0, 700, 180, .25, .5); clac(0, .4); note(.08, 260, 900, .22, .3); grogne(.35); }, change: () => { for (let i = 0; i < 8; i++) note(i * .14, 90 + (i % 2) * 40, 60, .09, .3, 'square'); },
     fuite: () => { grogne(.1); souffle(.7, 500, 2400, .9, .2); note(.8, 180, 620, 1, .16, 'sine'); grogne(1.9); }, libre: () => [523, 659, 784, 1047].forEach((f, i) => note(i * .11, f, f, .3, .25)), cage: () => { clac(0, .3); [659, 784, 988, 1319].forEach((f, i) => note(.12 + i * .12, f, f, .4, .28)); },
   };
-  return { joue(nom) { if (!on || !LISTE[nom]) return; wake(); if (ctx && ctx.state === 'running') LISTE[nom](); }, get noms() { return Object.keys(LISTE); }, get on() { return on; }, set on(v) { on = v; if (ctx) { if (v) ctx.resume(); else ctx.suspend(); } } };
+  function jouer(nom, o) { if (!reg.bruits || !(LISTE[nom] || ZAirs.BRUITS[nom]) || !vif()) return false; const t = ctx.currentTime; if (t - (der[nom] === undefined ? -9 : der[nom]) < .045) return false; der[nom] = t; if (LISTE[nom]) LISTE[nom](); else bruit(nom, o); return true; }
+  return {
+    joue: jouer, air, prepare, cale, mesure, regle, get noms() { return [...Object.keys(ZAirs.BRUITS), ...Object.keys(LISTE)]; }, get reglages() { return { ...reg }; }, reveille: wake,
+    set eau(v) { if (v !== eau) { eau = v; reglage(); } }, get eau() { return eau; }, set bas(v) { if (v !== bas) { bas = v; reglage(); } }, get bas() { return bas; },
+    retient(s) { retenue = s; reglage(); }, passe(dt) { if (retenue > 0 && (retenue -= dt) <= 0) reglage(); }, // la musique s'efface un instant
+    get etat() { return { contexte: ctx ? ctx.state : 'aucun', veut, air: joue && joue.nom, place: joue ? place() : 0, vite: joue ? joue.v : allure, prets: [...prets.keys()], volume: ctx ? mus.gain.value : 0, filtre: ctx ? filtre.frequency.value : 0, ouvrier: !!ouvrier }; }, get sortie() { return sortie; }, get ctx() { return ctx; },
+  };
 })();

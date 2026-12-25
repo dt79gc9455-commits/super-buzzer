@@ -34,7 +34,7 @@
       this.d = d || lire(this.get(CLE + '.avant') || '') || { version: VERSION, derniere: 0, reglages: {}, parties: [null, null, null] }; this.bon = d ? brut : null;
     }
     ecris() { const t = JSON.stringify(this.d); if (this.bon && this.bon !== t) this.set(CLE + '.avant', this.bon); this.ok = this.set(CLE, t); if (this.ok) this.bon = t; return this.ok; } // la version d'avant reste en secours
-    get reglages() { return { son: true, grand: false, ...this.d.reglages }; }
+    get reglages() { return { musique: true, son: true, grand: false, ...this.d.reglages }; }
     regle(nom, v) { this.d.reglages[nom] = v; this.ecris(); }
     get parties() { return this.d.parties.slice(0, PLACES); }
     get p() { return this.d.parties[this.d.derniere]; }

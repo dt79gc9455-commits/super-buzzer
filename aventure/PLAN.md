@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Monde 3, Nuit Foraine (C18) fait, testé et validé par l'utilisateur (T2), avec les dessins G10 et G11. Monde 4, Volcan Grenadine (C19) fait, testé et validé par l'utilisateur (T2), avec les dessins G12 et G13. Monde 5, Jungle Tambour (C20) fait, testé et validé par l'utilisateur (T2), avec les dessins G14 et G15. Monde 6, Planète Bonbon (C21) fait, testé et validé par l'utilisateur (T2), avec les dessins G16 et G17. Les 24 niveaux existent. Ensuite, au choix : jouer avec les 8 Zinzins (C22), ou musiques et bruitages (C23).
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Monde 3, Nuit Foraine (C18) fait, testé et validé par l'utilisateur (T2), avec les dessins G10 et G11. Monde 4, Volcan Grenadine (C19) fait, testé et validé par l'utilisateur (T2), avec les dessins G12 et G13. Monde 5, Jungle Tambour (C20) fait, testé et validé par l'utilisateur (T2), avec les dessins G14 et G15. Monde 6, Planète Bonbon (C21) fait, testé et validé par l'utilisateur (T2), avec les dessins G16 et G17. Les 24 niveaux existent. Les 8 Zinzins jouables (C22) et le son (C23) sont faits et testés, pas encore en ligne : ils attendent la validation.
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 25 décembre 2026 : jeu et page d’essai ouverts sans erreur, 93 fichiers, environ 2 Mo au premier chargement.
 
@@ -159,7 +159,7 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Pour ajouter un combat : une machine dans `MACHINES`, son image dans `MACHINES` de `aventure/js/baron.js`, ses sons dans `aventure/js/sons.js`, son robot dans `test/aventure-lutteur.js`. Les tests communs vérifient seuls que chaque attaque est annoncée au moins 0,8 s avant.
 - Caractères : `h` cœur, `V` grille du baron, `Q` cage. `boss: { machine, x0, x1, y }` et `ami` dans le niveau.
 - Pince-Tout : la pince suit Rouki, s'arrête 0,35 s, tape et reste coincée ; pince, bras, cockpit. Deuxième coup : deux frappes. Troisième : la pince balaie le sol, il faut sauter.
-- Les sons des combats sont faits par calcul. Le reste du son viendra avec l'étape 12.
+- Les sons des combats sont faits par calcul.
 
 ### Ce que C15 a mis en place
 
@@ -167,7 +167,6 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Gardé à chaque lanterne et à chaque fin de niveau. Une Clochette est acquise dès la lanterne suivante. « Continuer » repart de la dernière lanterne ; si elle n'existe plus dans une nouvelle version, on repart du début du niveau.
 - `aventure/js/carte.js` : une île par monde dans `ILES`. `aventure/js/menus.js` : accueil, choix de la partie, réglages (bruitages, grands boutons), aide.
 - La page d'essai ne garde rien : elle ne touche pas aux parties.
-- Reste à faire avec les mondes suivants : Pipa libérée à 30 Clochettes, et les pouvoirs des amis.
 
 ### Ce que C16 a mis en place
 
@@ -189,7 +188,6 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Image : `aventure/js/glace.js` (blocs, vent, luge, glaçons...), planches `fond2.webp` et `fond2b.webp`, chargées à l'ouverture de la carte. `Fond.monde(1 ou 2)` change le fond.
 - Carte : on passe le pont à pied d'une île à l'autre. Pour ouvrir une île, remplir `places` dans `ILES`.
 - Tests : `test/aventure-monde2.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes.
-- Reste à faire : les pouvoirs des amis (saut de Bulo, plongeon de Momo) viennent avec « Jouer avec les 8 Zinzins » (C22).
 
 ### Ce que C18 a mis en place
 
@@ -201,7 +199,6 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Ronde-Folle : 4 canards, puis 3, tournent autour du manège. Le capot rouge est fermé (on rebondit sans mal) ; quand il s'ouvre, une flèche verte montre le moteur. Des balles de jongleur tombent là où est le rond rouge. Au troisième tour, la lumière s'éteint.
 - Image : `aventure/js/foire.js`, planches `fond3.webp` et `fond3b.webp`. Thèmes `foraine`, `tunnel` (train fantôme et salles secrètes), `chapiteau`. `Vue.nuit(0 à 1)` règle la lumière. Stands, chapiteaux, carrousel et arches de néon viennent du kart.
 - Tests : `test/aventure-monde3.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 3-` ne lance que les niveaux du monde 3.
-- Reste à faire : l'accroche plus longue de Lulu vient avec « Jouer avec les 8 Zinzins » (C22).
 
 ### Ce que C19 a mis en place
 
@@ -212,7 +209,6 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Pince-Pelle : dalles fêlées (`$`). La pelle tape là où est le rond rouge et casse la dalle ; la machine fonce, tombe dans le trou et trempe dans le sirop. Au troisième tour, elle balaie le sol avec son long bras. Les dalles sont réparées entre deux tours. La caméra montre toute la salle.
 - Image : `aventure/js/volcan.js`, planches `fond4.webp` et `fond4b.webp`. Thèmes `volcan`, `cuve` (salles secrètes), `usine` (4-3 et forteresse).
 - Tests : `test/aventure-monde4.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 4-` ne lance que les niveaux du monde 4.
-- Reste à faire : Grizou, qui casse les caisses solides, vient avec « Jouer avec les 8 Zinzins » (C22).
 
 ### Ce que C20 a mis en place
 
@@ -224,7 +220,6 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Totem-Tournis : 4 étages, un de moins à chaque coup réussi. Les étages s'allument un par temps (3 ou 4 temps), puis l'attaque part. La couleur la dit d'avance : orange et flèches vers le haut (vague au sol, on saute), bleu et flèches vers le bas (maillet volant, on se baisse), rose (tambours qui tombent dans les ronds). Puis le totem tourne et un tambour rouge arrive : on rebondit dessus pour sauter sur le baron.
 - Image : `aventure/js/jungle.js`, planche `fond5.webp`. Thèmes `jungle`, `souche` (salles secrètes), `temple` (5-3), `totem` (forteresse).
 - Tests : `test/aventure-monde5.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 5-` ne lance que les niveaux du monde 5.
-- Reste à faire : Kiki, qui plane plus longtemps, vient avec « Jouer avec les 8 Zinzins » (C22).
 
 ### Ce que C21 a mis en place
 
@@ -236,7 +231,25 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - La forteresse 6-F reprend une idée de chaque monde, dans l'ordre : cordes, glace, grande roue, sirop et pierres, rythme, puis tête en bas.
 - Image : `aventure/js/bonbon.js`, planche `fond6.webp`. Thèmes `bonbon`, `gelee` (6-2), `sucre` (salles secrètes), `gateau` (forteresse).
 - Tests : `test/aventure-monde6.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 6-` ne lance que les niveaux du monde 6.
-- Reste à faire : Zed et son double saut viennent avec « Jouer avec les 8 Zinzins » (C22) ; la vraie fin de l'histoire avec C26.
+- Reste à faire : la vraie fin de l'histoire avec C26.
+
+### Ce que C22 a mis en place
+
+- `DONS` dans `shared/aventure.js` : le petit avantage de chacun. Les niveaux restent faits pour un Zinzin sans avantage : aucune Clochette n'en demande un.
+- Rouki : vrille plus longue. Bulo : une demi-case plus haut. Momo : son plongeon bat aussi les ennemis tout près. Lulu : reste accrochée aux murs 1,6 s. Grizou : casse les caisses de fer (`N`, 1 ou 2 par niveau, 15 pièces). Kiki : plane en gardant Saut appuyé après la vrille. Zed : double saut. Pipa : court plus vite, libre à 30 Clochettes.
+- Choix sur la carte (`zinzins` dans `carte.js`), gardé dans la partie (`heros`). Démarches et danses : `ALLURES` et `DANSES` dans `perso.js`. Portraits : `scripts/portraits-aventure.js`.
+- Dans une forteresse, si on joue avec l'ami prisonnier, c'est Rouki qui est dans la cage.
+- Test : `test/aventure-amis.test.js`, les 24 niveaux avec les 8 Zinzins et les 3 Clochettes. `node test/aventure-amis.test.js momo 3-` n'en lance qu'une partie.
+
+### Ce que C23 a mis en place
+
+- `aventure/js/airs.js` : 14 musiques originales et les bruitages, sur le système de Zinzin Party, dans un fichier à part. Tout est fabriqué sur le téléphone, à côté du jeu (« worker ») ; sans worker, par petits bouts.
+- `aventure/js/sons.js` : le son lui-même (réveil au premier toucher, boucles, étouffé sous l'eau, réglages). `aventure/js/ambiance.js` : quel air à quel moment, quel bruitage pour quel événement.
+- Monde 5 et forteresses : 100 temps par minute. La musique suit le calcul du jeu (`Sons.cale`), pas l'inverse. `jungle@120` : le même air à un autre rythme.
+- Dernier combat : 144 temps par minute, un demi-ton plus vite à chaque coup reçu. La musique s'efface pendant le compte des quatre lampes.
+- Réglages : Musique et Bruitages séparés.
+- `aventure/ecoute.html` : la page pour tout écouter. Elle n'est pas mise en ligne avec le jeu.
+- Test : `test/aventure-son.test.js`.
 
 ## 7. Les dangers
 
@@ -463,8 +476,8 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [x] 8. Le premier monde complet (C13 à C15)
 - [x] 9. Les dessins (G1 à G7, C16)
 - [x] 10. Les 5 autres mondes (G8 à G17, C17 à C21)
-- [ ] 11. Jouer avec les 8 Zinzins (C22)
-- [ ] 12. Musiques et bruitages (C23)
+- [ ] 11. Jouer avec les 8 Zinzins (C22) : fait et testé, à valider
+- [ ] 12. Musiques et bruitages (C23) : fait et testé, à écouter et à valider
 - [ ] 13. De 1 à 4 joueurs en ligne (C24, C25)
 - [ ] 14. L'histoire et la fin (G18, G19, C26)
 - [ ] 15. Bonus au choix (C27 à C31)

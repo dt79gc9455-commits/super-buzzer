@@ -34,7 +34,7 @@
     orgue: (f, d) => held(f, d, { dark: (k) => ({ 1: .5, 2: .34, 3: .2, 4: .2, 6: .08, 8: .09 }[k] || 0), att: .012, rel: .05, trem: .13, vib: .003, rate: 6.6 }),
     choeur: (f, d) => held(f, d, { dark: aah, att: .13, rel: .2, voices: [1, 1.006, .9945, 1.002], vib: .006, rate: 5.1 }),
     flute: (f, d) => held(f, d, { dark: (k) => ({ 1: .74, 2: .17, 3: .06, 4: .02 }[k] || 0), att: .045, rel: .09, vib: .007, rate: 5.2 }),
-    accordeon: (f, d) => held(f, d, { dark: (k) => (k < 15 ? .5 / k ** 1.05 : 0), att: .03, rel: .05, voices: [1, 1.007, .9935], vib: .002, trem: .06, rate: 6 }),
+    accordeon: (f, d) => held(f, d, { dark: (k) => (k < 15 ? .5 / k ** 1.05 : 0), att: .03, rel: .05, voices: [1, 1.004, .9965], vib: .002, trem: .06, rate: 6 }),
     synthe: (f, d) => held(f, d, { dark: (k) => (k % 2 ? .6 / k ** 1.25 : 0), bright: (k) => .5 / k, open: (t) => Math.exp(-t * 14), att: .004, rel: .05, dec: 3.2, voices: [1, 1.003] }),
   };
   // Batterie : (graine) → échantillons
@@ -131,24 +131,24 @@
   const BRUITS = {
     // le Zinzin
     saut: raw(() => plus(sweep(.2, 290, 640, .42, 11, 14), vent(.12, .1, .3, .6, (t) => 1 - t))), double: raw(() => plus(sweep(.26, 420, 1050, .4, 8, 12), vent(.24, .2, .3, .7, (t) => 1 - t))), mur: raw(() => plus(sweep(.18, 380, 820, .38, 11, 16), DRUM.w().map((x) => x * .3))), vrille: raw(() => vent(.34, .5, .25, .45, (t) => cloche(t) * (.6 + .4 * Math.sin(t * 26)))), plongeon: raw(() => plus(sweep(.3, 900, 230, .3, 4, 6), vent(.3, .22, .2, .5, (t) => t))),
-    plouf: raw(() => plus(sweep(.3, 170, 46, .85, 11, 22), vent(.2, .4, .05, .35, (t) => (1 - t) ** 3))), onde: raw(() => plus(sweep(.5, 130, 38, .9, 6, 14), vent(.4, .45, .04, .25, (t) => (1 - t) ** 2))), sol: raw(() => plus(sweep(.1, 170, 85, .3, 26), vent(.07, .16, .1, .4, (t) => 1 - t))), pas: raw(() => vent(.05, .2, .2, .5, (t) => (1 - t) ** 2)),
+    plouf: raw(() => plus(sweep(.3, 170, 46, .85, 11, 22), vent(.2, .4, .05, .35, (t) => (1 - t) ** 3))), onde: raw(() => plus(sweep(.5, 130, 38, .9, 6, 14), vent(.4, .45, .04, .25, (t) => (1 - t) ** 2))), sol: raw(() => plus(sweep(.1, 170, 85, .3, 26), vent(.07, .16, .1, .4, (t) => 1 - t))),
     // ce qu'on ramasse
     piece: line('cloche', .06, 'E6 A6', .3, .34), clochette: [...line('cloche', .085, 'G5 B5 D6 G6', .6, .42), hit('T', .3, .5)], coeur: line('marimba', .08, 'C5 F5 A5 C6', .3, .55), coffre: [hit('w', 0, .5), hit('W', .07, .4), ...line('xylo', .06, 'C5 E5 G5 C6', .25, .42, .14)], pouvoir: [...line('synthe', .055, 'C5 G5 E5 C6 G5 E6', .14, .32), ...line('cloche', .07, 'C6 E6 G6', .5, .28, .34)], lanterne: [hit('X', 0, .16), ...line('cloche', .11, 'A5 C#6 E6', .6, .36, .05)],
     // ce qu'on casse, ce qu'on touche
     caisse: [hit('w', 0, .8), hit('W', .03, .6), hit('C', .02, .5), hit('w', .09, .4)], fer: raw(() => plus(struck(410, .7, [[1, .4, 7], [2.41, .3, 9], [3.93, .22, 12], [6.2, .12, 18]], .3), sweep(.3, 150, 50, .6, 11, 20))), refuse: raw(() => struck(620, .22, [[1, .3, 22], [2.41, .22, 26], [3.93, .12, 34]], .15)), tete: raw(() => plus(sweep(.09, 230, 120, .4, 26), DRUM.w().map((x) => x * .25))), tambour: raw(() => plus(sweep(.34, 150, 420, .6, 7, 8), DRUM.g().map((x) => x * .5))), tambourfort: raw(() => plus(sweep(.44, 150, 640, .62, 5.5, 7), DRUM.M().slice(0, Math.floor(.4 * HZ)).map((x) => x * .55))), bouton: [hit('W', 0, .7), hit('K', .02, .5), ...line('marimba', .1, 'G4 C5', .2, .45, .12)], craque: raw(() => vent(.12, .5, .25, .5, (t) => (1 - t) * (.5 + .5 * Math.sin(t * 90) ** 2))),
     battu: raw(() => plus(sweep(.2, 620, 150, .5, 9, 15), vent(.12, .3, .1, .5, (t) => (1 - t) ** 2))), aie: raw(() => plus(sweep(.3, 520, 200, .42, 6, 8), sweep(.3, 392, 150, .3, 6, 8))), pouvoirperdu: line('synthe', .08, 'G5 E5 C5 A4', .13, .4), trou: raw(() => sweep(.7, 780, 110, .42, 2.2, 3.2)), perdu: line('tuba', .17, 'E3 Eb3 D3 C3', .2, .6), toboggan: raw(() => plus(sweep(.5, 640, 180, .32, 2.6, 4), vent(.5, .24, .12, .35, cloche))),
     // les pouvoirs
-    ruee: raw(() => vent(.42, .75, .06, .45, (t) => Math.min(1, t * 9) * (1 - t))), goutte: raw(() => plop(300, 620, .14, .4)), colle: raw(() => plus(plop(210, 130, .12, .4), vent(.1, .16, .1, .3, (t) => 1 - t))), bulle: raw(() => plus(sweep(.34, 240, 820, .4, 5, 7), sweep(.34, 243, 1240, .12, 6, 7))), eclate: raw(() => plus(plop(1300, 300, .09, .5, 24), vent(.06, .35, .3, .8, (t) => (1 - t) ** 2))), balle: raw(() => sweep(.13, 330, 560, .42, 14, 20)), rebond: raw(() => plus(sweep(.12, 240, 400, .4, 20, 24), DRUM.c().slice(0, 3000).map((x) => x * .2))),
+    ruee: raw(() => vent(.42, .75, .06, .45, (t) => Math.min(1, t * 9) * (1 - t))), goutte: raw(() => plop(300, 620, .14, .4)), miel: raw(() => plus(plop(210, 130, .12, .4), vent(.1, .16, .1, .3, (t) => 1 - t))), bulle: raw(() => plus(sweep(.34, 240, 820, .4, 5, 7), sweep(.34, 243, 1240, .12, 6, 7))), eclate: raw(() => plus(plop(1300, 300, .09, .5, 24), vent(.06, .35, .3, .8, (t) => (1 - t) ** 2))), balle: raw(() => sweep(.13, 330, 560, .42, 14, 20)), rebond: raw(() => plus(sweep(.12, 240, 400, .4, 20, 24), DRUM.c().slice(0, 3000).map((x) => x * .2))),
     // l'eau, les cordes
     plonge: raw(() => plus(vent(.45, .55, .06, .4, (t) => Math.min(1, t * 12) * (1 - t) ** 1.6), plop(420, 160, .16, .3))), brasse: raw(() => plus(vent(.2, .2, .05, .28, cloche), plop(220, 380, .1, .2))), corde: [hit('w', 0, .4), hit('s', .02, .5)], crue: raw(() => vent(1.6, .6, .02, .2, (t) => cloche(t))),
     // le gong de fin, et les menus
-    gong: raw(() => struck(116, 2.4, [[1, .5, 1.5], [1.52, .3, 1.9], [2.03, .26, 2.3], [2.71, .2, 3], [3.6, .14, 4], [5.1, .08, 6]], .2)), clic: line('marimba', .05, 'G5 C6', .1, .32), choix: line('xylo', .06, 'E5 G5 C6', .2, .42), marche: [hit('w', 0, .22)], niveau: [...line('cloche', .07, 'C6 G6', .3, .3), hit('K', 0, .4)],
+    gong: raw(() => struck(116, 2.4, [[1, .5, 1.5], [1.52, .3, 1.9], [2.03, .26, 2.3], [2.71, .2, 3], [3.6, .14, 4], [5.1, .08, 6]], .2)), clic: line('marimba', .05, 'G5 C6', .1, .32), choix: line('xylo', .06, 'E5 G5 C6', .2, .42), niveau: [...line('cloche', .07, 'C6 G6', .3, .3), hit('K', 0, .4)],
   };
 
   /* ---------- Mélange ---------- */
-  const seconds = (n) => { const a = AIRS[n]; return a.chords.split('|').length * a.bar * 15 / a.bpm; };
+  const air = (nom) => { const [n, bpm] = nom.split('@'), a = AIRS[n]; return a && bpm ? { ...a, bpm: +bpm } : a; }, seconds = (n) => { const a = air(n); return a.chords.split('|').length * a.bar * 15 / a.bpm; };
   function score(name) { // toutes les notes d'un air : [pas, instrument, hauteur, pas de durée, force]
-    const A = AIRS[name], chords = A.chords.split('|'), out = [];
+    const A = air(name), chords = A.chords.split('|'), out = [];
     for (const [inst, v, oct, text] of A.airs) { const bars = text.split('|'); if (bars.length !== chords.length) throw new Error(`${name}, ${inst} : ${bars.length} mesures au lieu de ${chords.length}`); bars.forEach((bar, m) => { let at = 0; for (const t of bar.trim().split(/\s+/)) { const [n, d] = t.split(':'); if (n !== '-') out.push([m * A.bar + at, inst, midi(n) + oct, +d, v * (at % 4 ? .88 : 1)]); at += +d; } if (at !== A.bar) throw new Error(`${name}, ${inst}, mesure ${m + 1} : ${at} pas au lieu de ${A.bar}`); }); }
     chords.forEach((bar, m) => { const l = bar.split(' ').map(chord), half = A.bar / l.length, end = A.once && m === chords.length - 1; if (end) return;
       for (const [inst, v, f] of A.fond) l.forEach((c, k) => { for (const [at, n, d] of f(c)) if (at >= k * half && at < (k + 1) * half) out.push([m * A.bar + at, inst, n, Math.min(d, (k + 1) * half - at + (l.length > 1 ? 0 : 1)), v]); else if (at < k * half && at + d > k * half && d > half) out.push([m * A.bar + k * half, inst, n, half - 1, v]); });
@@ -156,8 +156,8 @@
     return out;
   }
   const WET = { basse: .05, tuba: .12, K: 0, H: .1, s: .1, choeur: .5, cloche: .45, cuivre: .3, orgue: .3 };
-  function* fabrique(name) {
-    const A = AIRS[name], X = BRUITS[name]; if (X) { let b; if (X.raw) b = X.raw(); else { const l = []; let end = 0; for (const [at, inst, n, d, v] of X) { const s = DRUM[inst] ? DRUM[inst]() : VOICE[inst](hz(midi(n)), d); l.push([Math.floor(at * HZ), s, v]); end = Math.max(end, Math.floor(at * HZ) + s.length); } b = new Float32Array(end); for (const [o, s, v] of l) for (let i = 0; i < s.length; i++) b[o + i] += s[i] * v; } for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * 1.1); return fade(b); }
+  function* fabrique(name) { // « jungle@120 » : le même air à 120 temps par minute, sans changer sa hauteur
+    const A = air(name), X = BRUITS[name]; if (X) { let b; if (X.raw) b = X.raw(); else { const l = []; let end = 0; for (const [at, inst, n, d, v] of X) { const s = DRUM[inst] ? DRUM[inst]() : VOICE[inst](hz(midi(n)), d); l.push([Math.floor(at * HZ), s, v]); end = Math.max(end, Math.floor(at * HZ) + s.length); } b = new Float32Array(end); for (const [o, s, v] of l) for (let i = 0; i < s.length; i++) b[o + i] += s[i] * v; } for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * 1.1); return fade(b); }
     const s = 15 / A.bpm, total = Math.round(seconds(name) * HZ), dry = new Float32Array(total), wet = new Float32Array(total), made = new Map();
     let k = 0; for (const [at, inst, n, d, v] of score(name)) {
       if (++k % 12 === 0) yield;
@@ -171,5 +171,5 @@
   const fini = (name) => { const g = fabrique(name); let r; do r = g.next(); while (!r.done); return r.value; };
   /* Dans un worker : on lui envoie un nom, il renvoie les échantillons. */
   if (typeof importScripts === 'function' && typeof document === 'undefined') self.onmessage = (e) => { const b = fini(e.data); self.postMessage({ nom: e.data, b }, [b.buffer]); };
-  return { HZ, AIRS, BRUITS, VOICE, hz, fabrique, fini, score, seconds };
+  return { HZ, air, AIRS, BRUITS, VOICE, hz, fabrique, fini, score, seconds };
 });
