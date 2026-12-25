@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Ensuite : les dessins de Gemini (G1 à G7), puis C16.
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus et C16 fait et testé, à valider par l'utilisateur. Ensuite, au choix : musiques et bruitages (C23) ou le monde 2.
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -169,6 +169,16 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - La page d'essai ne garde rien : elle ne touche pas aux parties.
 - Reste à faire avec les mondes suivants : Pipa libérée à 30 Clochettes, et les pouvoirs des amis.
 
+### Ce que C16 a mis en place
+
+- Fond du monde 1 : `scripts/dessins-aventure.py` découpe le dessin en morceaux (nuages, îles, phare, dunes) dans une seule planche, `aventure/img/fond1.webp`. `aventure/js/fond.js` les pose sur 5 plans, plus ou moins loin : ils défilent à des vitesses différentes, sans bord visible. Un autre monde = un autre dessin, sa planche et ses plans.
+- Reconnaître sans les couleurs (`aventure/js/contour.js`) : trait sombre = danger (ennemis, machine), trait blanc = à ramasser, aucun trait = sol, caisses et décor. À garder pour tout nouvel élément. Vérifié en gris et en simulation de daltonisme.
+- Ennemis, objets et baron refaits d'après les dessins ; les règles et les zones de contact n'ont pas changé.
+- Affiche sur l'accueil et l'écran d'attente (`affiche.webp`). Tant que l'accueil est ouvert, la carte n'est pas dessinée.
+- Aperçu du lien : `aventure/img/apercu.jpg` (1200 x 630). L'adresse complète du jeu est écrite dans `aventure/index.html` : la changer si le jeu déménage.
+- Installation : `aventure/aventure.webmanifest` et trois icônes. Le script de construction corrige l'adresse de départ, car en ligne le jeu est à la racine.
+- Dossier en ligne : 1,97 Mo (1,62 Mo avant).
+
 ## 7. Les dangers
 
 - Quatre premiers ennemis (étape 4) : Pinçou le crabe, Boudin le ballon fâché, Cocopic la noix de coco à piquants, Bzzou le moustique. Puis 2 nouveaux par monde (chapitre 11).
@@ -227,7 +237,9 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 | `wrangler.jsonc` | réglages Cloudflare | 5 |
 | `aventure/js/boss.js` | base commune des combats | 8 |
 | `aventure/js/carte.js`, `aventure/js/sauvegarde.js` | carte et parties gardées | 8 |
-| `aventure/img/` | dessins propres à Zinzin Aventure | 9 |
+| `aventure/dessins/` | dessins d'origine de l'utilisateur, jamais mis en ligne | 9 |
+| `aventure/img/` | images prêtes pour le jeu, faites par `scripts/dessins-aventure.py` | 9 |
+| `aventure/js/fond.js`, `aventure/js/contour.js` | décor lointain ; traits autour des choses | 9 |
 | `aventure/js/airs.js` | airs et bruitages | 12 |
 | `aventure/js/net.js`, `server/aventure-salon.js` | jeu en ligne | 13 |
 
@@ -388,7 +400,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [ ] 6. Tester avec des amis (C10)
 - [ ] 7. Les 4 pouvoirs (C11, C12)
 - [x] 8. Le premier monde complet (C13 à C15)
-- [ ] 9. Les dessins (G1 à G7, C16)
+- [x] 9. Les dessins (G1 à G7, C16)
 - [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21)
 - [ ] 11. Jouer avec les 8 Zinzins (C22)
 - [ ] 12. Musiques et bruitages (C23)

@@ -4,7 +4,7 @@
 const Vue = (() => {
   const $ = (id) => document.getElementById(id), app = $('app'), view = $('view'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const FOV = 28, WIDE = 16, HIGH = 7.5, FRONT = .85, BACK = -2.7, SEA = .3, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 400); scene.fog = new THREE.Fog('#d9f1ea', 45, 190); scene.background = new THREE.Color('#fbe3b8');
+  const FOV = 28, WIDE = 16, HIGH = 7.5, FRONT = .85, BACK = -2.7, SEA = Fond.SEA, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 400); scene.fog = new THREE.Fog('#d9f1ea', 45, 190); scene.background = new THREE.Color('#f4f2df');
   const hemi = new THREE.HemisphereLight('#eefaff', '#f0c896', 1.7); scene.add(hemi); const sun = new THREE.DirectionalLight('#fff2d2', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   let W = 1, H = 1, turned = false, sharp = 2, dist = 20, T = 0, base = HIGH;
 
@@ -17,10 +17,7 @@ const Vue = (() => {
   const point = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
 
   /* ---------- Ciel, mer et îles au loin ---------- */
-  const sky = imageTex('ciel1', 1536, 1280, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#12a5cc'); g.addColorStop(.75, '#7fd9d8'); g.addColorStop(1, '#fbe3b8'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, null, true); sky.repeat.set(2, .8); sky.offset.y = .2;
-  const dome = new THREE.Mesh(new THREE.PlaneGeometry(400, 134), new THREE.MeshBasicMaterial({ map: sky, fog: false, depthWrite: false })); dome.renderOrder = -1; scene.add(dome);
-  const ripple = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#19b4ca'; c.fillRect(0, 0, w, h); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = (i * 97) % w, y = (i * 53) % h, l = 18 + (i * 31) % 30; c.strokeStyle = i % 3 ? 'rgba(255,255,255,.22)' : 'rgba(6,120,150,.28)'; c.lineWidth = 3; for (const ox of [0, -w]) { c.beginPath(); c.moveTo(x + ox, y); c.quadraticCurveTo(x + ox + l / 2, y - 7, x + ox + l, y); c.stroke(); } } }, true); ripple.repeat.set(70, 36);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 208, 14, 8), new THREE.MeshLambertMaterial({ map: ripple, transparent: true, opacity: .93 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  scene.add(Fond.all); // js/fond.js
 
   /* ---------- Le terrain, d'après les caractères du niveau ---------- */
   const LOOKS = { '#': ['#ffe3a1', '#f7c96f'], '+': ['#d9a05c', '#b9773a'], '*': ['#e9fdff', '#a9e6f2'], '>': ['#5b5566', '#ffd23f'], '<': ['#5b5566', '#ffd23f'], '%': ['#c98236', '#a3601f'] };
@@ -38,9 +35,9 @@ const Vue = (() => {
   let level = null, movers = [], palms = [], cave = false, high = 0;
   const plank = (len, deep, h, a, b) => [...Array(Math.max(1, Math.round(len * 2)))].map((_, i, l) => [G.round(len / l.length - .04, h, deep, .05), i % 2 ? a : b, [-len / 2 + (i + .5) * len / l.length, -h / 2, 0]]);
   function vide() { // enlève le décor en place ; renvoie le nouveau, vide
-    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull && m.map !== brique) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level); return level;
+    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull && m.map !== brique && m.map !== Fond.planche) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level); return level;
   }
-  function ciel(grotte) { cave = grotte; dome.visible = sea.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#fbe3b8'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); }
+  function ciel(grotte) { cave = grotte; Fond.all.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#f4f2df'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); }
   function build(def, world) {
     vide(); ciel(def.theme === 'grotte'); high = world.h; const top = cave ? ['#c9b3f2', '#9a7fd6'] : LOOKS['#'], looks = { ...LOOKS, '#': top };
     const roc = { pos: [], nor: [], uv: [] }, bois = { pos: [], nor: [], uv: [] }; let into = roc; const quad = (p, n, flat) => { const { pos, nor, uv } = into; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
@@ -86,10 +83,7 @@ const Vue = (() => {
       const A = bake(tour(9, 1.7, '#f0c07c')), B = bake(tour(13, 2.2, '#f4c988')), mur = bake([[G.round(13, 5.5, 1.4, .1), '#eab673', [0, 2.75, 0]], ...[...Array(9)].map((_, i) => [G.round(.8, .8, 1.4, .1), '#f7cf8e', [-6 + i * 1.5, 5.8, 0]]), ...[-3.5, 0, 3.5].map((x) => [G.sph(.35, 14, 8), '#fff0c8', [x, 3.4, .7], [0, 0, 0], [1, 1, .4]])]), sable = PAINT();
       for (let x = -4, i = 0; x < world.w + 12; x += 13, i++) { const put3 = (geo, dx, z) => { const m = new THREE.Mesh(geo, sable); m.position.set(x + dx, 0, z); level.add(m); }; put3(mur, 6.5, -11); put3(i % 2 ? A : B, 0, -10.5); }
     }
-    // Au loin : îles, phare, cabanes
-    const far = new THREE.Group(), hill = PAINT(), isle = bake([[G.sph(1, 22, 12), '#8fcf6a', [0, 0, 0], [0, 0, 0], [9, 5.2, 5]], [G.sph(1, 18, 10), '#7bc35c', [7, -.4, 1], [0, 0, 0], [6, 3.4, 4]], [G.cyl(13, 14, 1.2, 26), '#fbe3a8', [2, -.2, 1], [0, 0, 0], [1, 1, .5]]]);
-    for (let x = -10, i = 0; x < world.w + 60; x += 34, i++) { const z = -42 - (i % 3) * 16, k = 1 + (i % 2) * .35, m = new THREE.Mesh(isle, hill); m.position.set(x * 1.15, SEA, z); m.scale.setScalar(k); far.add(m); const add = (geo, dx, dy, dz, s) => { const q = new THREE.Mesh(geo, hill); q.position.set(x * 1.15 + dx * k, SEA + dy * k, z + dz * k); q.scale.setScalar(s); far.add(q); }; add(palm, -6, 2.4, 3.5, .8); add(palm, 10, 1.6, 4, .7); if (i % 3 === 0) add(SCENERY.lighthouse(), 2, 4, 0, .75); if (i % 3 === 1) add(SCENERY.cabin(), 4, 2.4, 4.5, .9); }
-    level.add(far);
+    Fond.build(level, world.w);
   }
 
   /* ---------- Poussière et éclaboussures ---------- */
@@ -109,14 +103,13 @@ const Vue = (() => {
     if (arene) { const a = arene.x0 + half - .6, b = arene.x1 - half + 4; eye.x += ((a > b ? (arene.x0 + arene.x1) / 2 : Math.max(a, Math.min(b, x))) - eye.x) * k(5); eye.y += (arene.y - 1.5 + tall / 2 - eye.y) * k(9); }
     if (cave) eye.y = Math.max(tall / 2 - .7, Math.min(high - tall / 2 + .5, eye.y));
     quake = Math.max(0, quake - dt); const q = quake ? Math.sin(T * 60) * .07 * Math.min(1, quake) : 0; cam.position.set(eye.x, eye.y + 1.3 + q, far); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
-    dome.position.set(eye.x, 46 + eye.y * .8, -175); sky.offset.x = eye.x * .0016; sea.position.set(eye.x, SEA, -96); // s'arrête devant la caméra : une mer qui passe derrière elle se dessine mal
-     ripple.offset.set((eye.x + T * .35) / 6, T * .03);
+    Fond.suit(eye.x, eye.y, T, calm);
   }
 
   /* draw : dt, perso (avec sa place interpolée), état du joueur, k = part du pas en cours */
   /* plan : la carte des mondes, vue d'en haut ; la caméra va où on lui dit */
   function plan(dt, x, z, near = 1) {
-    T += dt; if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); const d = Math.max(1, 24 / (base * cam.aspect * 1.12)) * near; cam.position.set(x, 13.5 * d, z + 21 * d); cam.lookAt(x, .8, z); eye.x = x; eye.y = 4; sun.target.position.set(x, 0, 0); sun.position.set(x - 8, 19, 12); dome.position.set(x, 24, -175); sky.offset.x = x * .0016; sea.position.set(x, -.75, -88); ripple.offset.set((x + T * .35) / 6, T * .03); blow(dt); renderer.render(scene, cam); snap = true;
+    T += dt; if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); const d = Math.max(1, 24 / (base * cam.aspect * 1.12)) * near; cam.position.set(x, 13.5 * d, z + 21 * d); cam.lookAt(x, .8, z); eye.x = x; eye.y = 4; sun.target.position.set(x, 0, 0); sun.position.set(x - 8, 19, 12); Fond.carte(x, T); blow(dt); renderer.render(scene, cam); snap = true;
   }
   let slow = 0, part = 1; function draw(dt, x, y, s, k, wide) {
     part = k;    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);

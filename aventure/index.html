@@ -7,6 +7,18 @@
 <meta name="description" content="Cours, saute et sauve les Zinzins avec Rouki le renard.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#19b4ca">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Zinzin Aventure">
+<meta property="og:description" content="Cours, saute et sauve les Zinzins avec Rouki le renard.">
+<meta property="og:url" content="https://zinzin-aventure.zinzins.workers.dev/">
+<meta property="og:image" content="https://zinzin-aventure.zinzins.workers.dev/aventure/img/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="aventure.webmanifest">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Zinzin Aventure">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Titan+One&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,9 +26,9 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
-  <symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><ellipse cx="11.5" cy="13" rx="5.5" ry="4.5" fill="#ff8f1c" transform="rotate(-25 11.5 13)"/><path d="M14 8c1-2.5 3-3 4.5-2.5C18 8 16 9 14 8z" fill="#3fa845"/></symbol>
+  <symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><ellipse cx="11.500" cy="13" rx="5.400" ry="4.400" fill="#ffe58a" stroke="#b87410" stroke-width="1.600" transform="rotate(-25 11.500 13)"/><path d="M14 8c1-2.500 3-3 4.500-2.500C18 8 16 9 14 8z" fill="#ffe58a" stroke="#b87410" stroke-width="1.200"/></symbol>
   <symbol id="i-ami" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.500" fill="#7cc231" stroke="#2a1a2e" stroke-width="2"/><circle cx="7.500" cy="6" r="3.200" fill="#fff" stroke="#2a1a2e" stroke-width="1.800"/><circle cx="16.500" cy="6" r="3.200" fill="#fff" stroke="#2a1a2e" stroke-width="1.800"/><circle cx="7.900" cy="6.200" r="1.200" fill="#2a1a2e"/><circle cx="16.100" cy="6.200" r="1.200" fill="#2a1a2e"/><path d="M8 15.500c2 2.500 6 2.500 8 0" fill="none" stroke="#2a1a2e" stroke-width="1.800" stroke-linecap="round"/></symbol>
-  <symbol id="i-chapeau" viewBox="0 0 24 24"><path d="M5.5 16c0-7 2-11 6.500-11s6.500 4 6.500 11z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><path d="M5.500 13.500h13" stroke="#c0392b" stroke-width="2.600"/><path d="M2 16.500c3 2.500 17 2.500 20 0" fill="none" stroke="#2a1a2e" stroke-width="3.600" stroke-linecap="round"/></symbol>
+  <symbol id="i-chapeau" viewBox="0 0 24 24"><path d="M5.5 16c0-7 2-11 6.500-11s6.500 4 6.500 11z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><path d="M5.500 13.500h13" stroke="#a7a1b3" stroke-width="2.600"/><path d="M2 16.500c3 2.500 17 2.500 20 0" fill="none" stroke="#2a1a2e" stroke-width="3.600" stroke-linecap="round"/></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M12 2.5c-4 0-6 3-6 7 0 4-1 5.5-3 7.5h18c-2-2-3-3.5-3-7.5 0-4-2-7-6-7z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="19.5" r="2.5" fill="currentColor" stroke="#2a1a2e" stroke-width="2"/></symbol>
 </svg>
 <div id="app">
@@ -43,7 +55,7 @@
       <button id="p-d" class="fl" aria-label="Niveau d'après">▶</button></div>
   </section>
   <section id="menus" hidden>
-    <div id="accueil"><h1 id="logo">Zinzin Aventure</h1><p>Le baron Ronchon a enfermé tes amis. Va les libérer !</p><button id="a-jouer" class="big">Jouer</button><div class="deux2"><button id="a-reglages">Réglages</button><button id="a-aide">Aide</button></div></div>
+    <div id="accueil"><h1 id="logo">Zinzin Aventure</h1><p>Le baron Ronchon a enfermé tes amis. Va les libérer !</p><div class="choix"><button id="a-jouer" class="big">Jouer</button><div class="deux2"><button id="a-reglages">Réglages</button><button id="a-aide">Aide</button></div></div></div>
     <div id="parties" class="feuille" hidden><div class="tete"><h2>Choisis ta partie</h2><button class="retour">Retour</button></div><div id="places"></div><p id="sur" role="status"></p></div>
     <div id="reglages" class="feuille" hidden><div class="tete"><h2>Réglages</h2><button class="retour">Retour</button></div><div class="ligne"><span id="l-son">Bruitages</span><button id="r-son" role="switch" aria-labelledby="l-son"></button></div><div class="ligne"><span id="l-grand">Grands boutons</span><button id="r-grand" role="switch" aria-labelledby="l-grand"></button></div></div>
     <div id="aide-page" class="feuille" hidden><div class="tete"><h2>Comment jouer</h2><button class="retour">Retour</button></div>
@@ -87,6 +99,8 @@
 <script src="niveaux/balle.js"></script>
 <script src="niveaux/essai.js"></script>
 <script src="js/perso.js"></script>
+<script src="js/contour.js"></script>
+<script src="js/fond.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/objets.js"></script>
 <script src="js/ennemis.js"></script>
