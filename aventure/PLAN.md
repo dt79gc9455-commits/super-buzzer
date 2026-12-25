@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés, à essayer par l'utilisateur. Ensuite : niveaux 1-2 et 1-3 (C13).** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits et testés : le monde 1 se joue en entier. En attente de la mise en ligne et de l'avis de l'utilisateur.
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Ensuite : les dessins de Gemini (G1 à G7), puis C16.
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -387,7 +387,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [x] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
 - [ ] 7. Les 4 pouvoirs (C11, C12)
-- [x] 8. Le premier monde complet (C13 à C15) : construit et testé, à essayer par l'utilisateur
+- [x] 8. Le premier monde complet (C13 à C15)
 - [ ] 9. Les dessins (G1 à G7, C16)
 - [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21)
 - [ ] 11. Jouer avec les 8 Zinzins (C22)
