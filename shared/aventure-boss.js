@@ -7,7 +7,8 @@
   const { DT, CFG } = moteur, HALF = CFG.width / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), doux = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
   /* Une machine : { cockpit: [demi-largeur, hauteur du dessus], places: où elle se met à chaque phase (0 à 1 dans la salle), phases: [[geste, options], ...], gestes, debut(c), ponts(c), dangers(c) }.
-     Un geste : { temps, annonce: vrai si c'est un avertissement, debut(c, o, p), pendant(c, o, p, k), fin(c, o, p) } ; k va de 0 à 1. ponts : les surfaces où marcher ; dangers : des boîtes [x, y, demi-largeur, hauteur] qui font mal. */
+     Un geste : { temps, annonce: vrai si c'est un avertissement, debut(c, o, p), pendant(c, o, p, k), fin(c, o, p) } ; k va de 0 à 1. ponts : les surfaces où marcher ; dangers : des boîtes [x, y, demi-largeur, hauteur] qui font mal.
+     En plus, pour une machine qu'on ne peut pas toucher soi-même : cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. */
   const FORCE = { arrive: 1.8, sonne: 1.5, change: 1.3, fuite: 4.2 };
   class Combat {
     constructor(def) { Object.assign(this, { def, M: MACHINES[def.machine], hits: 0, etat: 'dort', t: 0, n: 0, won: false, x: 0, from: 0, geste: null, o: {} }); this.x = this.from = this.place(0); this.M.debut(this); }
@@ -30,7 +31,9 @@
       else if (this.etat === 'fuite') { game.shield = Math.max(game.shield, .1); if (this.t >= FORCE.fuite) { this.va('fini'); this.won = true; W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'libre', cells: game.grille() }); } return; }
       W.ponts = [...W.ponts.filter((d) => !d.libre), ...(this.etat === 'geste' ? this.M.ponts(this) : [])];
 
-      const [w, h] = this.M.cockpit, top = this.sol + h; if (this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
+      if (this.M.front && Math.abs(p.x - this.x) < this.M.front && this.etat === 'geste') { p.x += (p.x < this.x ? -1 : 1) * Math.min(9 * DT, this.M.front - Math.abs(p.x - this.x)); if (p.x < x0 + HALF || p.x > x1 - HALF) p.x = this.x + (this.x > (x0 + x1) / 2 ? -1 : 1) * this.M.front; p.vx = 0; } // poussé doucement devant la machine
+      if (this.M.frappe && this.etat === 'geste' && this.M.frappe(this, p, ev)) { this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); ev.push({ t: 'coup', n: this.hits, x: this.x, y: this.sol + 4 }); return; }
+      const [w, h] = this.M.cockpit || [0, 0], top = this.sol + h; if (this.M.cockpit && this.etat === 'geste' && !p.ground && p.vy < 0 && Math.abs(p.x - this.x) < w + HALF * .6 && p.y < top && p.y > top - 1.1) { // sur le cockpit
         p.y = top; p.hop(); this.hits++; this.va('sonne'); game.shield = Math.max(game.shield, FORCE.sonne); this.M.debut(this); W.ponts = W.ponts.filter((d) => !d.libre); ev.push({ t: 'coup', n: this.hits, x: this.x, y: top }); return;
       }
       if (this.etat === 'geste' && game.shield <= 0) for (const [x, y, dw, dh] of this.M.dangers(this)) if (Math.abs(p.x - x) < dw + HALF - .1 && p.y < y + dh && p.y + p.h > y) { game.touche({ kind: 'baron', x }, ev); return; }
@@ -66,5 +69,40 @@
       dangers(c) { return c.bas ? [[c.pince.x, c.pince.y, PINCE.w, PINCE.h]] : c.ras ? [[c.pince.x, c.sol, .95, 1.25]] : []; },
     },
   };
-  return { Combat, MACHINES, FORCE, PINCE };
+
+  /* ---------- Monde 2 : le Pelle-Mêle, un chasse-neige qui lance des boules de neige ---------- */
+  /* boules : { x, y, vx, vy, dure, saute, retour } ; on saute sur une boule de neige pour la renvoyer dans la machine ; une boule de glace à piquants s'évite. vague : la neige poussée d'un bout à l'autre de la salle. */
+  const NEIGE = { r: .85, devant: 3.1, cible: 4.4, vol: .6, saut: 9.5, pull: 34 };
+  const vers = (c) => (c.x > (c.def.x0 + c.def.x1) / 2 ? -1 : 1);
+  const roule = (c, ev = []) => {
+    c.boules = c.boules.map((b) => { const n = { ...b, t: b.t + DT }; if (b.retour) { const k = Math.min(1, n.t / NEIGE.vol); n.x = mix(b.de[0], c.x, k); n.y = mix(b.de[1], c.sol + NEIGE.cible, k) + Math.sin(k * Math.PI) * 1.6; return n; } n.x = b.x + b.vx * DT; if (b.saute) { n.vy = b.vy - NEIGE.pull * DT; n.y = b.y + n.vy * DT; if (n.y <= c.sol) { n.y = c.sol; n.vy = NEIGE.saut; } } return n; })
+      .filter((b) => { const fin = !b.retour && (b.x < c.def.x0 + NEIGE.r || b.x > c.def.x1 - NEIGE.r); if (fin) ev.push({ t: 'eclat', x: b.x, y: b.y + NEIGE.r, dure: b.dure }); return !fin; });
+  };
+  const suit = (g) => ({ ...g, pendant(c, o, p, k) { if (g.pendant) g.pendant(c, o, p, k); roule(c, c.bruits); } });
+  MACHINES.pellemele = {
+    cockpit: null, front: 3.4, places: [.87, .13, .87],
+    debut(c) { c.boules = []; c.vague = null; c.recul = 0; c.cible = undefined; c.bruits = []; c.prochaine = null; },
+    phases: [
+      [['repos', { temps: 1.1 }], ['charge', { temps: 1.3 }], ['lance', { v: 5.2 }], ['roule', { temps: 3.5 }]],
+      [['repos', { temps: .8 }], ['charge', { temps: 1.1, dure: true }], ['lance', { v: 6.4, dure: true }], ['charge', { temps: 1.2 }], ['lance', { v: 6 }], ['roule', { temps: 3.1 }]],
+      [['repos', { temps: .7 }], ['recule', { temps: 1.2 }], ['fonce'], ['charge', { temps: 1.1 }], ['lance', { v: 5.4, saute: true }], ['roule', { temps: 3.4 }]],
+    ],
+    gestes: {
+      repos: suit({ temps: 1 }),
+      charge: suit({ temps: 1.2, annonce: true, debut(c, o) { c.prochaine = o.dure ? 'dure' : 'neige'; } }), // le canon se remplit : blanc, une boule à renvoyer ; bleu à piquants, une boule à éviter
+      lance: suit({ temps: .2, debut(c, o) { c.prochaine = null; c.boules = [...c.boules, { x: c.x + vers(c) * NEIGE.devant, y: c.sol, vx: vers(c) * o.v, vy: o.saute ? NEIGE.saut : 0, dure: !!o.dure, saute: !!o.saute, retour: false, t: 0 }]; } }),
+      roule: suit({ temps: 3.2 }),
+      recule: suit({ temps: 1.2, annonce: true, pendant(c, o, p, k) { c.recul = doux(k * 1.5); } }), // le moteur gronde, la pelle descend
+      fonce: suit({ temps: 2, debut(c) { c.vague = { x: c.x + vers(c) * 3 }; }, pendant(c, o, p, k) { const d = vers(c), a = c.x + d * 3, b = d < 0 ? c.def.x0 + 1 : c.def.x1 - 1; c.vague = { x: mix(a, b, k) }; c.recul = 1 - doux(k * 4); }, fin(c, o, p, ev) { ev.push({ t: 'eclat', x: c.vague.x, y: c.sol + .7 }); c.vague = null; } }),
+    },
+    ponts: () => [],
+    frappe(c, p, ev) {
+      if (c.bruits.length) { ev.push(...c.bruits); c.bruits = []; }
+      const b = c.boules.find((o) => !o.retour && !o.dure && !p.ground && p.vy < 0 && Math.abs(p.x - o.x) < NEIGE.r + .45 && p.y > o.y + NEIGE.r * .7 && p.y < o.y + NEIGE.r * 2 + .25);
+      if (b) { p.hop(); c.boules = c.boules.map((o) => (o === b ? { ...o, retour: true, t: 0, de: [o.x, o.y] } : o)); ev.push({ t: 'renvoi', x: b.x, y: b.y + NEIGE.r }); }
+      return c.boules.some((o) => o.retour && o.t >= NEIGE.vol);
+    },
+    dangers(c) { return [...c.boules.filter((b) => !b.retour).map((b) => [b.x, b.y, NEIGE.r * .7, NEIGE.r * (b.dure ? 1.8 : 1.35)]), ...(c.vague ? [[c.vague.x, c.sol, .9, 1.2]] : [])]; },
+  };
+  return { Combat, MACHINES, FORCE, PINCE, NEIGE };
 });

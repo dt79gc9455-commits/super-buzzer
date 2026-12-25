@@ -43,6 +43,6 @@ const run = (g, n, inp = {}) => { const ev = []; for (let i = 0; i < n; i++) for
   assert(hits > 20 && beaten > 20); assert(worst >= VU.time - .02, 'visible seulement ' + worst); ok(`40 minutes au hasard : ${beaten} ennemis battus, ${hits} coups reçus ; toujours visibles au moins ${worst.toFixed(2)} s avant de toucher`);
 }
 { // Le vérificateur refuse un ennemi au départ ; les quatre espèces ont toutes leur caractère
-  assert(verifier(niveau(['@..c...1.2.3..G'])).some((b) => b.includes('trop près'))); assert.equal(new Set(Object.values(ESPECES).map((s) => s.car)).size, 4); ok('le vérificateur refuse un ennemi trop près du départ, d’une lanterne ou d’un toboggan');
+  assert(verifier(niveau(['@..c...1.2.3..G'])).some((b) => b.includes('trop près'))); assert.equal(new Set(Object.values(ESPECES).map((s) => s.car)).size, Object.keys(ESPECES).length); ok('le vérificateur refuse un ennemi trop près du départ, d’une lanterne ou d’un toboggan');
 }
 console.log('Ennemis de Zinzin Aventure : tous les tests passent');

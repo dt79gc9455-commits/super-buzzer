@@ -1,4 +1,4 @@
-// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic et Bzzou. Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
+// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic, Bzzou (monde 1), Glagla (monde 2) ; et un copain, Glissou le pingouin (monde 2). Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
 // e.x = milieu, e.y = bas du corps. Règles : aventure/PLAN.md, chapitre 7.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./aventure')); else root.ZEnnemis = factory(root.ZAventure);
@@ -11,6 +11,8 @@
     boudin: { car: 'd', nom: 'Boudin, le ballon fâché', w: .5, h: 1.05, speed: 1.8, range: 3.5, hop: 12.5, pull: 30, rest: .22 }, // rebond de 2,6 cases, avec un petit temps au sol
     cocopic: { car: 'n', nom: 'Cocopic, la noix à piquants', w: .44, h: .9, speed: 1.3, range: 4, spikes: true },              // on ne saute pas dessus
     bzzou: { car: 'z', nom: 'Bzzou, le moustique', w: .44, h: .75, speed: 2.1, range: 4, wave: 1.1, beat: 2.6, fly: true },
+    glissou: { car: 's', nom: 'Glissou, le pingouin', w: .55, h: .8, speed: 4.4, range: 7, ami: true },       // un copain, jamais dangereux : il glisse sur le ventre, repart au mur et au bord, et fait rebondir très haut
+    glagla: { car: 'a', nom: 'Glagla, le glaçon à pattes', w: .46, h: .95, speed: 1.1, range: 3, bloc: true }, // devient un petit bloc à pousser quand on saute dessus
   };
   const GAINS = [1, 2, 4, 8, 10];                          // pièces de chaque ennemi battu d'affilée, sans toucher le sol
   const REVEIL = [12, 8];                                  // un ennemi ne bouge que près du joueur
@@ -21,16 +23,17 @@
 
   class Troupe {
     constructor(places = []) { this.serie = 0; this.list = places.map((o, n) => ({ n, kind: o.kind, x: o.x, y: o.y, homeX: o.x, homeY: o.y, dir: -1, vy: 0, t: 0, rest: 0, turned: 1, seen: 0, ground: true, awake: false, dead: false, slow: 0, dt: DT })); }
-    clone() { const c = Object.create(Troupe.prototype); c.serie = this.serie; c.list = this.list.map((e) => ({ ...e })); return c; }
+    clone() { const c = Object.create(Troupe.prototype); c.serie = this.serie; c.blocs = null; c.list = this.list.map((e) => ({ ...e })); return c; }
     unseen() { for (const e of this.list) e.seen = 0; }
 
     step(W, p) {
+      this.blocs = p.blocs || null;
       for (const e of this.list) {
         if (e.dead) continue; const dx = Math.abs(e.x - p.x), dy = e.y - p.y; e.awake = dx < REVEIL[0] && Math.abs(dy) < REVEIL[1]; if (!e.awake) { e.seen = 0; continue; }
         e.seen = dx < VU.x && dy < VU.up && dy > -VU.down ? e.seen + DT : 0; e.dt = e.slow > 0 ? DT * LENT : DT; e.slow = Math.max(0, e.slow - DT); e.t += e.dt; e.turned += e.dt; this[ESPECES[e.kind].fly ? 'fly' : ESPECES[e.kind].hop ? 'bounce' : 'walk'](W, e, ESPECES[e.kind]); if (e.y < -3) e.dead = true;
       }
     }
-    wall(W, x, y) { const t = W.tile(Math.floor(x), Math.floor(y + .1)); return x < 0 || x > W.w || (!!t && (!!t.solid || !!t.h)); }
+    wall(W, x, y) { const t = W.tile(Math.floor(x), Math.floor(y + .1)); if (this.blocs && this.blocs.some((b) => !b.gone && x > b.x && x < b.x + b.s && y + .1 > b.y && y + .1 < b.y + b.s)) return true; return x < 0 || x > W.w || (!!t && (!!t.solid || !!t.h)); }
     hold(W, x, cy) { const t = W.tile(Math.floor(x), cy); return !!t && (!!t.solid || !!t.over); }
     far(e, s) { return (e.x - e.homeX) * e.dir > s.range; }
     turn(e) { e.dir = -e.dir; e.turned = 0; }
@@ -49,12 +52,13 @@
     }
     fly(W, e, s) { if (this.wall(W, e.x + e.dir * (s.w + .05), e.y) || this.far(e, s)) { if (e.turned > .2) this.turn(e); } else e.x += e.dir * s.speed * e.dt; const y = e.homeY + Math.sin(e.t * s.beat) * s.wave; e.vy = (y - e.y) / e.dt; e.y = y; }
 
-    /* Après le pas du joueur : fait rebondir Rouki sur ceux qu'il écrase. Renvoie { battus, touche } : les ennemis battus et celui qui fait mal. */
+    /* Après le pas du joueur : fait rebondir Rouki sur ceux qu'il écrase. Renvoie { battus, touche, copains } : les ennemis battus, celui qui fait mal, et les copains sur qui on a rebondi. */
     meet(p) {
-      const out = { battus: [], touche: null }; if (p.ground) this.serie = 0;
+      const out = { battus: [], touche: null, copains: [] }; if (p.ground) this.serie = 0;
       for (const e of this.list) {
-        if (e.dead || !e.awake) continue; const s = ESPECES[e.kind], dx = Math.abs(p.x - e.x); if (dx > HALF + s.w + .06 || p.y >= e.y + s.h || p.y + p.h <= e.y) continue;
-        const high = !p.ground && p.y > e.y + s.h * .35; if (!s.spikes && high && p.vy - e.vy < 0) { e.dead = true; p.hop(); out.battus.push(e); continue; }
+        if (e.dead || !e.awake) continue; const s = ESPECES[e.kind]; if (s.ami) { if (!p.ground && p.vy < 0 && Math.abs(p.x - e.x) < HALF + s.w + .06 && p.y < e.y + s.h && p.y > e.y + s.h * .35) { p.hop(); p.vy = CFG.drum; p.rising = false; out.copains.push(e); } continue; } if (p.blocs && p.blocs.some((b) => !b.gone && (Math.abs(b.vx) > 1 || b.air) && b.x < e.x + s.w && b.x + b.s > e.x - s.w && b.y < e.y + s.h && b.y + b.s > e.y)) { e.dead = true; out.battus.push(e); continue; } // un bloc lancé l'emporte
+        const dx = Math.abs(p.x - e.x); if (dx > HALF + s.w + .06 || p.y >= e.y + s.h || p.y + p.h <= e.y) continue;
+        const high = !p.ground && p.y > e.y + s.h * .35; if (!s.spikes && high && p.vy - e.vy < 0) { e.dead = true; p.hop(); out.battus.push(e); if (s.bloc) p.blocs = [...(p.blocs || []), { n: (p.blocs || []).length, x: Math.floor(e.x), y: e.ground ? Math.round(e.y) : e.y, s: 1, vx: 0, vy: 0, dx: 0, dy: 0, air: !e.ground, gone: 0, home: null, glagla: e.n }]; continue; }
         if (dx > HALF + s.w - .12 || (!s.spikes && high) || e.seen < VU.time) continue; out.touche = out.touche || e;
       }
       return out;

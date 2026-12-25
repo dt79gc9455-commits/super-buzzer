@@ -6,7 +6,7 @@
   'use strict';
   const VERSION = 1, CLE = 'zinzin-aventure', PLACES = 3;
   const MONDES = [ // un monde sans niveau n'est pas encore construit
-    { nom: 'Plage Mangue', ami: 'bulo', niveaux: ['1-1', '1-2', '1-3', '1-F'] }, { nom: 'Glacier Menthe', ami: 'momo', niveaux: [] }, { nom: 'Nuit Foraine', ami: 'lulu', niveaux: [] },
+    { nom: 'Plage Mangue', ami: 'bulo', niveaux: ['1-1', '1-2', '1-3', '1-F'] }, { nom: 'Glacier Menthe', ami: 'momo', niveaux: ['2-1', '2-2', '2-3', '2-F'] }, { nom: 'Nuit Foraine', ami: 'lulu', niveaux: [] },
     { nom: 'Volcan Grenadine', ami: 'grizou', niveaux: [] }, { nom: 'Jungle Tambour', ami: 'kiki', niveaux: [] }, { nom: 'Planète Bonbon', ami: 'zed', niveaux: [] },
   ];
   const ETAPES = {}; // ETAPES[1] = (d) => { ... } : passe de la version 1 à la version 2, en gardant tout

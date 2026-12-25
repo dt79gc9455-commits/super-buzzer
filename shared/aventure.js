@@ -30,6 +30,9 @@
     swim: 5, swimAccel: 22, stroke: 7.2, sink: 2.2, deep: 5.5, heavy: 13, surge: 18, // nage : vitesse de côté, élan, une brasse (Saut), descente, descente voulue, pesanteur dans l'eau, saut hors de l'eau
     hang: 1.45, ropeClimb: 3.2, ropeJump: 15.5, ropeRest: .35, mast: 4.6,            // corde : des pieds aux mains, monter ou descendre, saut pour la quitter, temps avant d'en reprendre une ; mât : vitesse
     crumble: .6, regrow: 3.5,                    // planche fragile : temps avant de tomber, puis de revenir
+    glide: 10, luge: 13, glidePull: 24, keep: 3.5, // monde de glace : vitesse debout et baissé dans une pente, élan donné par la pente ; élan perdu par seconde au-dessus de la course
+    pushSnow: 3.2, pushIce: 6.5, blockBack: 1.2, // bloc de glace : vitesse poussé sur la neige, sur la glace ; temps avant de revenir s'il tombe dans un trou
+    shake: .75, icicle: 34, icicleBack: 4.5,     // glaçon : tremble, tombe, repousse
   };
   const DT = 1 / 60, E = 1e-7, HALF = CFG.width / 2, SLACK = .55; // SLACK : marche tolérée au bord d'une pente
 
@@ -47,6 +50,8 @@
     'V': { solid: true, door: 'V' },             // grille du baron, ouverte quand il est battu
     '+': { solid: true },                        // le bois du bateau : comme le sol
     '&': { solid: true, gate: true },            // vanne : fermée à marée haute, ouverte à marée basse
+    ':': { solid: true, fele: true },            // sol fissuré : un gros bloc de glace passe au travers
+    '~': { froid: true },                        // eau glacée : comme un trou ; un bloc de glace la bouche
     '|': { mast: true },                         // mât : on y grimpe
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
     '(': { h: [0, .5] }, ')': { h: [.5, 1] }, '[': { h: [1, .5] }, ']': { h: [.5, 0] }, // pentes douces, par deux
@@ -57,9 +62,12 @@
      cordes : { x, y, len, amp, time, late } : attache, longueur, angle le plus grand, secondes d'un aller-retour, retard (0 à 1). ponts : { x, y, w, amp, time } (ou { libre, x, w, y0, y1 } : le bras d'une machine, posé par le combat) : pont qui penche autour de son milieu ; amp : pente la plus forte.
      rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes ; flot : radeau posé sur l'eau, à cette hauteur au-dessus d'elle. */
   class World {
-    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [] }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
+    constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [], glace = false, vents = [], luges = [], boule = null }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
       this.sea = eau; this.maree = maree && { time: 12, rise: 1.8, ...maree }; this.cordes = cordes.map((c) => ({ len: 4, amp: .75, time: 3, late: 0, ...c })); this.ponts = ponts.map((d) => ({ amp: .24, time: 7, ...d }));
       this.h = rows.length; this.w = Math.max(...rows.map((r) => r.length)); this.rows = rows; this.tick = 0;
+      this.glace = glace; this.vents = vents.map((v) => ({ time: 6, siffle: 1, souffle: 2.4, late: 0, y0: 0, y1: 99, ...v })); this.luges = luges.map((l) => ({ thick: .4, ...l })); this.boule = boule && { v: 6.5, r: 1.4, ...boule }; this.blocs = []; this.glacons = [];
+      rows.forEach((row, i) => [...row].forEach((c, x) => { const y = this.h - 1 - i; if (c === 'g') this.blocs.push({ n: this.blocs.length, x, y, s: 2, vx: 0, vy: 0, dx: 0, dy: 0, air: false, gone: 0, home: [x, y] }); if (c === '!') { let sol = y; while (sol > 0 && !(this.tile(x, sol - 1) || {}).solid) sol--; this.glacons.push({ x: x + .5, y, sol: sol || -3 }); } }));
+      this.neige = !!(glace || this.vents.length || this.luges.length || boule || this.blocs.length || this.glacons.length); // il y a quelque chose du Glacier Menthe
       this.movers = movers.map((m) => ({ thick: .4, time: 4, ...m })); this.place();
     }
     tile(cx, cy) { const r = this.rows[this.h - 1 - cy]; return r === undefined ? undefined : TILES[r[cx]]; }
@@ -79,6 +87,11 @@
         m.dx = this.tick ? x - m.x : 0; m.dy = this.tick ? y - m.y : 0; m.x = x; m.y = y;
       }
     }
+    /* Le vent d'une zone : calme, puis il siffle, puis il souffle. phase(z) : 0 calme, 1 siffle, 2 souffle. */
+    phase(z, tick = this.tick) { const k = (tick * DT + z.late * z.time) % z.time; return k < z.time - z.siffle - z.souffle ? 0 : k < z.time - z.souffle ? 1 : 2; }
+    vent(x, y) { let v = 0; for (const z of this.vents) if (x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1 && this.phase(z) === 2) { const k = (this.tick * DT + z.late * z.time) % z.time - (z.time - z.souffle); v += z.v * Math.min(1, k / .25, (z.souffle - k) / .25); } return v; } // cases par seconde ; plus de 0 : vers la droite
+    luge(l, t) { const P = l.path; if (t <= P[0][0]) return [P[0][1], P[0][2]]; for (let i = 1; i < P.length; i++) if (t < P[i][0]) { const [a, x0, y0] = P[i - 1], [b, x1, y1, doux] = P[i], k = (t - a) / (b - a), s = doux ? k * k : k; return [x0 + (x1 - x0) * s, y0 + (y1 - y0) * s]; } return P[P.length - 1].slice(1, 3); } // path : [seconde, x, y, vrai : départ doux]
+    sol(x, y) { for (let cy = Math.min(this.h - 1, Math.floor(y)); cy >= 0; cy--) { const t = this.tile(Math.floor(x), cy); if (t && t.h) return cy + t.h[0] + (t.h[1] - t.h[0]) * (x - Math.floor(x)); if (t && t.solid) return cy + 1; } return null; } // hauteur du sol sous un point
     step() { this.tick++; this.place(); }
   }
 
@@ -90,16 +103,16 @@
       Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
         coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
         power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false,
-        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null }); // swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
+        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null, blocs: null, casse: null, glacons: null, boule: null, departs: null, propres: null, veut: 0, pousse: 0 }); // blocs : les blocs de glace, jamais modifiés sur place ; casse : sol fissuré ouvert ; glacons : { numéro: instant où il a tremblé } ; boule : la boule de neige qui poursuit ; departs : { luge: instant du départ } ; propres : les luges, à leur place pour ce joueur ; swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
       // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
-    at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
+    at(W, cx, cy) { const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.fele && this.casse && this.casse[cx + ',' + cy]) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
     gone(W, cx, cy) { const t = this.weak && this.weak[cx + ',' + cy]; if (t === undefined || t === null) return false; const s = (W.tick - t) * DT; return s > CFG.crumble && s < CFG.crumble + CFG.regrow; } // planche tombée
     water(W) { return this.flip ? null : W.maree ? W.tide(W.tick, this.flood) : W.sea; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
-    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.door && !t.gate; } // un sol qui sera encore là plus tard
+    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.door && !t.gate && !t.fele; } // un sol qui sera encore là plus tard
     under(W, kind) { const cy = Math.round(this.y) - 1; return [...new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])].filter((cx) => (this.at(W, cx, cy) || {})[kind]).map((cx) => [cx, this.flip ? W.h - 1 - cy : cy]); }
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
@@ -107,7 +120,8 @@
       return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
     }
 
-    step(W, inp = {}) {
+    step(W, inp = {}) { if (!W.neige) return this.move(W, inp); const ev = []; this.glacier(W, ev); return [...ev, ...this.move(W, inp)]; }
+    move(W, inp) {
       const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
       for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot', 'free0']) this[k] = Math.max(0, this[k] - DT);
@@ -140,12 +154,14 @@
       const s = this.ground && this.on || {}, slope = s.h ? s.h[1] - s.h[0] : 0;
 
       // Vitesse de côté
-      if (this.low && this.ground && down && slope) this.vx = toward(this.vx, -sign(slope) * C.sled, C.sledAccel * Math.abs(slope) * DT); // luge
+      if (W.glace && slope && !rushing) { // pente gelée : elle emporte vers le bas ; on la remonte moins vite
+        const bas = -sign(slope), k = Math.abs(slope); if (this.low && down) this.vx = toward(this.vx, bas * C.luge, C.glidePull * 1.5 * k * DT); else if (sign(want) === -bas) this.vx = toward(this.vx, want * (1 - .3 * k), (this.vx * want > want * want ? 9 : C.accel * .6) * DT); else this.vx = toward(this.vx, bas * (want ? C.glide : C.glide * .7), C.glidePull * k * DT);
+      } else if (this.low && this.ground && down && slope) this.vx = toward(this.vx, -sign(slope) * C.sled, C.sledAccel * Math.abs(slope) * DT); // luge
       else {
         if (this.low && this.ground) want = this.free(W, this.x, this.y, C.height) ? 0 : sign(want) * Math.min(Math.abs(want), C.crawl);
         want *= s.speed || 1; const slow = Math.abs(want) < Math.abs(this.vx) || want * this.vx < 0;
         const rate = this.ground ? (slow ? C.brake : C.accel) * (this.low && slow ? .25 : 1) * (s.grip || 1) : slow && !want ? C.airBrake : C.airAccel;
-        if (!this.dive) this.vx = toward(this.vx, want, rate * DT);
+        const fast = W.glace && Math.abs(this.vx) > C.run && want * this.vx >= 0 && (!this.ground || s.grip); if (!this.dive) this.vx = toward(this.vx, want, (fast ? this.low ? 2 : want ? C.keep : C.keep * 2 : rate) * DT); // plus vite que la course : la glace garde l'élan, même en sautant
       }
       if (rushing) { this.vx = this.dir * C.rush; this.vy = 0; } else if (inp.x && Math.abs(inp.x) >= C.tilt && !this.lock) this.dir = sign(inp.x);
 
@@ -179,15 +195,76 @@
         this.vy = Math.max(this.vy, -max);
       }
 
-      const x0 = this.x; if (this.moveX(W, (this.vx + (this.ground && s.belt || 0)) * DT)) { this.vx = 0; if (rushing) this.rush = DT; }
+      this.veut = this.ground && !this.low ? sign(want) : 0; const air = W.vents.length ? W.vent(this.x, this.y) * (!this.ground ? 1 : s.grip ? .3 : 0) : 0; // le vent pousse les sauts, un peu sur la glace, pas sur la neige
+      const x0 = this.x; if (this.moveX(W, (this.vx + (this.ground && s.belt || 0) + air) * DT)) { this.vx = this.pousse ? this.pousse * Math.min(Math.abs(this.vx), W.glace ? C.pushIce : C.pushSnow) : 0; if (rushing) this.rush = DT; }
       if (rushing) { // casse ce qu'il traverse, puis reprend sa course
         const cells = this.crates(W); if (cells.length) ev.push({ t: 'brise', cells }); this.rush = Math.max(0, this.rush - DT); if (this.rush < E) { this.rush = 0; this.hot = C.rushRest; this.vx = clamp(this.vx, -C.run, C.run); }
       }
       this.moveY(W, x0, ev); this.wallEnd(W);
       if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
       turn();
-      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back }); ev.push({ t: 'trou' }); }
+      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h || (W.neige && (this.at(W, Math.floor(this.x), Math.floor(this.y + .25)) || {}).froid)) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back, blocs: this.blocs, casse: this.casse }); ev.push({ t: 'trou' }); }
       return ev;
+    }
+
+    /* ---------- Glacier Menthe : blocs de glace, glaçons, boule de neige, luge, vent. Avant le mouvement de Rouki. ---------- */
+    glacier(W, ev) {
+      const C = CFG; this.veut = this.pousse = 0; if (this.blocs === null) this.blocs = W.blocs;
+      for (const z of W.vents) if (Math.abs(this.x - (z.x0 + z.x1) / 2) < (z.x1 - z.x0) / 2 + 6) { const f = W.phase(z); if (f && f !== W.phase(z, W.tick - 1)) ev.push({ t: f === 1 ? 'siffle' : 'souffle', dir: sign(z.v), z }); }
+      if (W.luges.length) { // chaque luge part quand on monte dessus
+        this.propres = W.luges.map((l, i) => { const t0 = this.departs && this.departs[i], t = t0 === undefined || t0 === null ? 0 : (W.tick - t0) * DT, [x, y] = W.luge(l, t), [px, py] = W.luge(l, Math.max(0, t - DT)); return { luge: i, x, y, dx: x - px, dy: y - py, w: l.w, thick: l.thick }; });
+        if (this.ride && this.ride.luge !== undefined) { const i = this.ride.luge; this.ride = this.propres[i]; if (!(this.departs && this.departs[i])) { this.departs = { ...this.departs, [i]: W.tick }; ev.push({ t: 'decroche', x: this.ride.x, y: this.ride.y }); } }
+      }
+      if (this.blocs.length) { this.roulent(W, ev); const n = this.ground && this.on ? this.on.bloc : undefined, b = n === undefined ? null : this.blocs[n]; if (b) { if (b.gone) this.leave(); else { this.y = b.y + b.s; if (b.dx) this.moveX(W, b.dx); } } } // un bloc emporte celui qui est dessus
+      for (let i = 0; i < W.glacons.length; i++) {
+        const g = W.glacons[i], t0 = this.glacons && this.glacons[i], t = t0 === undefined || t0 === null ? -1 : (W.tick - t0) * DT; if (Math.abs(g.x - this.x) > 3) continue;
+        if (t < 0 || t > C.icicleBack) { if (Math.abs(g.x - this.x) < 1.15 && this.y < g.y && this.y > g.sol - 1.5) { this.glacons = { ...this.glacons, [i]: W.tick }; ev.push({ t: 'tremble', x: g.x, y: g.y, i }); } continue; }
+        const y = this.pointe(g, t); if (y === null) continue; if (t > C.shake && y <= g.sol + .01 && this.pointe(g, t - DT) > g.sol + .01) ev.push({ t: 'glace-brise', x: g.x, y: g.sol });
+        if (t > C.shake && Math.abs(g.x - this.x) < HALF + .22 && this.y < y + .9 && this.y + this.h > y) ev.push({ t: 'glacon', x: g.x, y });
+      }
+      const B = W.boule; if (B) { // elle attend un peu celui qui avance : elle ne rattrape que celui qui s'arrête
+        if (!this.boule && this.x > B.x && this.x < B.x + 5) { const x = this.x - 10; this.boule = { x, y: W.sol(x, W.h) || 0, n: 0 }; ev.push({ t: 'avalanche', x, y: this.boule.y }); }
+        else if (this.boule && !this.boule.fin) {
+          const o = this.boule, gap = this.x - o.x, go = Math.max(0, this.vx), v = gap > 5 ? B.v : go > 1 ? Math.min(B.v, go * .95) : B.v * .6, x = Math.max(o.x + v * DT, this.x - 11.5), y = W.sol(x, o.y + 2), n = { x, y: y === null || y < o.y - 3 ? o.y : y, n: o.n + (x - o.x) / B.r };
+          if (x >= B.to) { ev.push({ t: 'boule-fin', x, y: n.y + 1 }); this.boule = { fin: true }; } else if (Math.abs(this.x - x) < B.r + .1 && this.y < n.y + 2 * B.r && this.y + this.h > n.y) { ev.push({ t: 'ecrase', x, y: n.y + 1 }); this.boule = { fin: true }; } else this.boule = n;
+        }
+      }
+    }
+    pointe(g, t) { const f = t - CFG.shake; if (f <= 0) return g.y; const y = g.y - .5 * CFG.icicle * f * f; return y > g.sol ? y : t < CFG.shake + Math.sqrt(2 * (g.y - g.sol) / CFG.icicle) + DT ? g.sol : null; } // hauteur du glaçon ; null : brisé
+    /* Les blocs. Un bloc glisse sans s'arrêter sur la glace, s'arrête tout de suite sur la neige, et ne tombe que lorsqu'il est entier au-dessus du vide : il bouche donc un trou de sa largeur. */
+    porte(W, b, x, y = b.y) { // quelque chose sous le bloc ?
+      for (let cx = Math.floor(x + E); cx <= Math.floor(x + b.s - E); cx++) { const t = this.at(W, cx, Math.round(y) - 1); if (t && (t.solid || t.over || t.h) && !(t.fele && b.s > 1)) return true; }
+      return this.blocs.some((o) => o !== b && o.n !== b.n && !o.gone && Math.abs(o.y + o.s - y) < .01 && o.x < x + b.s - E && o.x + o.s > x + E);
+    }
+    bute(W, b, x, y = b.y) { // ce qui arrête le bloc à cette place : la case d'un mur, un autre bloc, ou Rouki
+      for (let cy = Math.floor(y + E); cy <= Math.floor(y + b.s - E); cy++) for (let cx = Math.floor(x + E); cx <= Math.floor(x + b.s - E); cx++) { const t = this.at(W, cx, cy); if (t && (t.solid || t.h) && !(t.fele && b.s > 1)) return [cx, cx + 1]; }
+      const o = this.blocs.find((q) => q.n !== b.n && !q.gone && q.x < x + b.s - E && q.x + q.s > x + E && q.y < y + b.s - E && q.y + q.s > y + E); if (o) return [o.x, o.x + o.s];
+      return this.x + HALF > x + E && this.x - HALF < x + b.s - E && this.y < y + b.s - .05 && this.y + this.h > y + E ? [this.x - HALF, this.x + HALF] : null;
+    }
+    change(b, more) { this.blocs = this.blocs.map((o) => (o.n === b.n ? { ...o, ...more } : o)); }
+    roulent(W, ev) {
+      for (const b of this.blocs) {
+        if (b.gone) { if (b.gone === Infinity) continue; const t = b.gone - DT; if (t > 0) this.change(b, { gone: t }); else if (!this.bute(W, { ...b, gone: 0 }, ...b.home)) { this.change(b, { x: b.home[0], y: b.home[1], vx: 0, vy: 0, dx: 0, dy: 0, air: false, gone: 0 }); ev.push({ t: 'bloc-la', x: b.home[0] + b.s / 2, y: b.home[1] }); } continue; }
+        if (!b.air && !b.vx) { if (this.porte(W, b, b.x)) { if (b.dx || b.dy) this.change(b, { dx: 0, dy: 0 }); continue; } this.change(b, { air: true, vy: 0, dx: 0 }); continue; }
+        if (b.air) {
+          const vy = Math.max(-CFG.fall, b.vy - CFG.down * DT); let y = b.y + vy * DT, air = true; for (let k = Math.floor(b.y + E); k >= y; k--) if (this.porte(W, b, b.x, k)) { y = k; air = false; break; }
+          if (b.s > 1) { const cells = []; for (let cy = Math.floor(y + E); cy <= Math.floor(b.y); cy++) for (let cx = Math.floor(b.x + E); cx <= Math.floor(b.x + b.s - E); cx++) if ((this.at(W, cx, cy) || {}).fele) for (let q = cx; (this.at(W, q, cy) || {}).fele; q--) cells.push([q, cy]); for (const [cx, cy] of [...cells]) for (let q = cx + 1; (this.at(W, q, cy) || {}).fele; q++) cells.push([q, cy]); if (cells.length) { this.casse = { ...this.casse, ...Object.fromEntries(cells.map((c) => [c.join(), true])) }; ev.push({ t: 'fele', cells: [...new Set(cells.map((c) => c.join()))].map((c) => c.split(',').map(Number)) }); } }
+          if (y < -4) { this.change(b, { gone: b.home ? CFG.blockBack : Infinity, vy: 0, air: false }); continue; } if (!air) ev.push({ t: 'bloc-pose', x: b.x + b.s / 2, y, v: -vy }); this.change(b, { y, dy: y - b.y, dx: 0, vy: air ? vy : 0, air }); continue;
+        }
+        const ice = this.gele(W, b), vx = toward(b.vx, 0, (ice ? .5 : 45) * DT), d = sign(b.vx); let x = b.x + vx * DT, more = { vx }; const k = d > 0 ? Math.floor(x) : Math.ceil(x);
+        const stop = this.bute(W, b, x); if (stop) { x = d > 0 ? Math.min(x, stop[0] - b.s) : Math.max(x, stop[1]); if ((x - b.x) * d < 0) x = b.x; if (Math.abs(b.vx) > 2.5) ev.push({ t: 'bloc-mur', x: d > 0 ? x + b.s : x, y: b.y + b.s / 2 }); more = { vx: 0 }; }
+        if ((d > 0 ? k > b.x && k <= x : k < b.x && k >= x) && !this.porte(W, b, k)) { x = k; more = { vx: 0, vy: 0, air: true }; } // entier au-dessus du vide : il tombe droit
+        this.change(b, { x, dx: x - b.x, dy: 0, ...more });
+      }
+    }
+    gele(W, b) { const t = this.at(W, Math.floor(b.x + b.s / 2), Math.round(b.y) - 1); return !!t && !!t.grip; }
+    contre(W, d, nx) { // un bloc sur le chemin ? Rouki le pousse, la ruée le fait fondre
+      for (const b of this.blocs) {
+        if (b.gone || this.y > b.y + b.s - .02 || this.y + this.h < b.y + .02) continue; const edge = d > 0 ? b.x : b.x + b.s; if ((edge - this.x) * d < HALF - .02 || (edge - nx) * d >= HALF) continue;
+        if (this.rush > 0) { this.change(b, { gone: Infinity }); (this.fondus = this.fondus || []).push(b); continue; }
+        if (this.veut === d && !b.air && !this.bute(W, b, b.x + d * .02)) { const v = this.gele(W, b) ? CFG.pushIce : CFG.pushSnow; this.pousse = d; if (Math.abs(b.vx) < v || b.vx * d < 0) this.change(b, { vx: d * v }); }
+        this.x = d > 0 ? Math.max(this.x, edge - HALF) : Math.min(this.x, edge + HALF); return true;
+      } return false;
     }
 
     /* Miel : sur un mur, vers le mur ou vers le haut on monte, vers le bas on descend ; au plafond, à gauche et à droite. Saut : quitte le mur, ou lâche le plafond. */
@@ -266,7 +343,8 @@
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
     wallEnd(W) { if (this.x < HALF) { this.x = HALF; this.vx = Math.max(0, this.vx); } else if (this.x > W.w - HALF) { this.x = W.w - HALF; this.vx = Math.min(0, this.vx); } }
     free(W, x, y, h) { // la place est-elle libre ? (le bas ne compte pas : on peut avoir un pied dans une pente)
-      for (let cy = Math.floor(y + SLACK); cy <= Math.floor(y + h - E); cy++) for (let cx = Math.floor(x - HALF + E); cx <= Math.floor(x + HALF - E); cx++) if (this.solid(W, cx, cy)) return false; return true;
+      for (let cy = Math.floor(y + SLACK); cy <= Math.floor(y + h - E); cy++) for (let cx = Math.floor(x - HALF + E); cx <= Math.floor(x + HALF - E); cx++) if (this.solid(W, cx, cy)) return false;
+      if (this.blocs) for (const b of this.blocs) if (!b.gone && x + HALF > b.x + E && x - HALF < b.x + b.s - E && y + SLACK < b.y + b.s && y + h > b.y + E) return false; return true;
     }
     touch(W) { // -1 ou 1 : mur juste à côté
       if (this.ground) return 0; for (const d of [this.dir, -this.dir]) { const cx = Math.floor(this.x + d * (HALF + .06)); if (this.solid(W, cx, Math.floor(this.y + .3)) && this.solid(W, cx, Math.floor(this.y + 1.1))) return d; } return 0;
@@ -284,6 +362,7 @@
           const stop = d > 0 ? cx - HALF : cx + 1 + HALF; if (d > 0 ? stop < nx : stop > nx) { this.x = d > 0 ? Math.max(this.x, stop) : Math.min(this.x, stop); return true; } }
       }
       if (!this.flip) for (const q of W.ponts) { const edge = d > 0 ? q.x : q.x + q.w, y = W.deck(q, edge); if ((edge - this.x) * d >= HALF - E && (edge - nx) * d < HALF && y > this.y + .3 && y - 1.2 < this.y + this.h) { this.x = edge - d * HALF; return true; } } // le bout levé d'un pont arrête : il faut sauter dessus
+      if (this.blocs && this.blocs.length && this.contre(W, d, nx)) return true;
       this.x = nx; return false;
     }
 
@@ -299,7 +378,8 @@
       }
       if (!this.flip && movers) for (const d of W.ponts) if (this.x > d.x && this.x < d.x + d.w) { const y = W.deck(d, this.x), k = W.pente(d); if (y <= y0 + (this.ground ? .3 : .12) && y >= y1 - (this.ground ? .12 : 0)) take(y, d.libre ? { bras: true } : { h: [0, k], belt: -k * 14 }); } // pont penché : on glisse vers le bas
       if (best) best.y = Math.abs(best.y - Math.round(best.y)) < E ? Math.round(best.y) : best.y;
-      if (movers) for (const m of W.movers) if (this.x + HALF > m.x && this.x - HALF < m.x + m.w) { const y = this.top(W, m), was = y - (this.flip ? -m.dy : m.dy); if (y0 >= Math.min(y, was) - .02 && y >= y1 && this.free(W, this.x, y, this.h)) take(y, {}, m); } // jamais écrasé : sous un plafond, on passe à travers
+      if (this.blocs) for (const b of this.blocs) if (!b.gone && this.x + HALF > b.x + E && this.x - HALF < b.x + b.s - E) { const y = b.y + b.s; if (y <= y0 + .02 && y >= y1) take(y, { bloc: b.n }); }
+      if (movers) for (const m of this.propres ? [...W.movers, ...this.propres] : W.movers) if (this.x + HALF > m.x && this.x - HALF < m.x + m.w) { const y = this.top(W, m), was = y - (this.flip ? -m.dy : m.dy); if (y0 >= Math.min(y, was) - .02 && y >= y1 && this.free(W, this.x, y, this.h)) take(y, {}, m); } // jamais écrasé : sous un plafond, on passe à travers
       return best;
     }
 
@@ -314,6 +394,7 @@
           else { this.y = cy - this.h; this.vy = 0; const y = this.flip ? W.h - 1 - cy : cy; ev.push({ t: 'tete', cells: [...new Set([L, R])].filter(full).map((x) => [x, y]) });
             if (this.power === 'miel' && this.held && !this.low && this.solid(W, Math.floor(this.x), cy) && ![L, R].some((x) => (this.at(W, x, cy) || {}).crate)) this.grip(2, ev); } // Miel : Saut tenu, il reste collé au plafond
         } else this.y = ny;
+        if (this.blocs) for (const b of this.blocs) if (!b.gone && this.x + HALF > b.x + E && this.x - HALF < b.x + b.s - E && y0 + this.h <= b.y + .1 && this.y + this.h > b.y) { this.y = b.y - this.h; this.vy = 0; }
         const mid = Math.floor(this.x), r = Math.floor(this.y), t = this.at(W, mid, r); if (t && t.h && this.y < r + t.h[0] + (t.h[1] - t.h[0]) * (this.x - mid)) { this.x = x0; this.vx = 0; } // saut arrêté par un plafond bas, dans une pente : on ne s'y enfonce pas
         return;
       }
