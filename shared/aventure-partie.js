@@ -66,6 +66,10 @@
     get world() { return this.rooms[this.room].world; }
     enter({ room, x, y }, held = {}) { this.room = room; this.drops = []; this.balls = []; this.p = new Player({ x, y }); Object.assign(this.p, { ground: true, on: {} }, held); this.foes.unseen(); }
     get eau() { return this.world.maree ? this.p.water(this.world) : null; } // hauteur de l'eau, dans une salle à marée
+    etat() { const L = this.map.lanterns.find((l) => l.room === this.check.room && l.x === this.check.x && l.y === this.check.y); return { lanterne: L ? this.key(L) : null, kept: [...this.kept], lit: [...this.lit], taken: [...this.taken], emptied: [...this.emptied], opened: [...this.opened], pressed: [...this.pressed], coins: this.coins, time: this.time, power: this.power }; } // à garder quand une lanterne s'allume
+    reprendre(e) { // repart de cette lanterne ; faux si le niveau a changé depuis et qu'elle n'existe plus
+      const L = e && this.map.lanterns.find((l) => this.key(l) === e.lanterne); if (!L) return false; for (const k of ['kept', 'lit', 'taken', 'emptied', 'opened', 'pressed']) this[k] = new Set(Array.isArray(e[k]) ? e[k] : []); this.coins = Math.max(0, +e.coins || 0); this.time = Math.max(0, +e.time || 0); this.power = ['piment', 'miel', 'bulle', 'balle'].includes(e.power) ? e.power : null; for (const b of this.map.buttons) if (this.pressed.has(this.key(b))) this.open(b); this.check = { room: L.room, x: L.x, y: L.y }; this.enter(this.check); return true;
+    }
     bells() { return [1, 2, 3].map((n) => this.kept.has(n) ? 'gardée' : this.bag.has(n) ? 'prise' : null); }
     key(o) { return `${o.room}:${o.cx},${o.cy}`; }
     touch(o, w, h) { return o.room === this.room && Math.abs(this.p.x - o.x) < w && this.p.y < o.y + h && this.p.y + this.p.h > o.y; }

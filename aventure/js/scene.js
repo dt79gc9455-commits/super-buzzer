@@ -37,9 +37,12 @@ const Vue = (() => {
   }, true);
   let level = null, movers = [], palms = [], cave = false, high = 0;
   const plank = (len, deep, h, a, b) => [...Array(Math.max(1, Math.round(len * 2)))].map((_, i, l) => [G.round(len / l.length - .04, h, deep, .05), i % 2 ? a : b, [-len / 2 + (i + .5) * len / l.length, -h / 2, 0]]);
+  function vide() { // enlève le décor en place ; renvoie le nouveau, vide
+    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull && m.map !== brique) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level); return level;
+  }
+  function ciel(grotte) { cave = grotte; dome.visible = sea.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#fbe3b8'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); }
   function build(def, world) {
-    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull && m.map !== brique) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
-    cave = def.theme === 'grotte'; high = world.h; dome.visible = sea.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#fbe3b8'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); const top = cave ? ['#c9b3f2', '#9a7fd6'] : LOOKS['#'], looks = { ...LOOKS, '#': top };
+    vide(); ciel(def.theme === 'grotte'); high = world.h; const top = cave ? ['#c9b3f2', '#9a7fd6'] : LOOKS['#'], looks = { ...LOOKS, '#': top };
     const roc = { pos: [], nor: [], uv: [] }, bois = { pos: [], nor: [], uv: [] }; let into = roc; const quad = (p, n, flat) => { const { pos, nor, uv } = into; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
     const char = (x, y) => (world.rows[world.h - 1 - y] || '')[x] || '.', T1 = (x, y) => { const t = world.tile(x, y); return t && (t.crate || t.drum || t.door || t.gate || t.mast || t.weak) ? undefined : t; }, /* caisses, tambours, portes, vannes, mâts et planches : dessinés par objets.js */ full = (x, y) => { const t = T1(x, y); return !!t && !!t.solid; }, some = (x, y) => { const t = T1(x, y); return !!t && !t.over; }, tops = [], bake1 = (parts, mat) => { const m = new THREE.Mesh(bake(parts), mat || PAINT()); m.castShadow = m.receiveShadow = true; level.add(m); return m; };
     for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
@@ -111,9 +114,13 @@ const Vue = (() => {
   }
 
   /* draw : dt, perso (avec sa place interpolée), état du joueur, k = part du pas en cours */
+  /* plan : la carte des mondes, vue d'en haut ; la caméra va où on lui dit */
+  function plan(dt, x, z, near = 1) {
+    T += dt; if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); const d = Math.max(1, 24 / (base * cam.aspect * 1.12)) * near; cam.position.set(x, 13.5 * d, z + 21 * d); cam.lookAt(x, .8, z); eye.x = x; eye.y = 4; sun.target.position.set(x, 0, 0); sun.position.set(x - 8, 19, 12); dome.position.set(x, 24, -175); sky.offset.x = x * .0016; sea.position.set(x, -.75, -88); ripple.offset.set((x + T * .35) / 6, T * .03); blow(dt); renderer.render(scene, cam); snap = true;
+  }
   let slow = 0, part = 1; function draw(dt, x, y, s, k, wide) {
     part = k;    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
     slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && sharp > 1) { sharp -= .5; slow = 0; resize(); } // téléphone à la peine : image un peu moins fine
   }
-  return { get level() { return level; }, get eye() { return eye; }, get part() { return part; }, get size() { return [W, H]; }, get tall() { return base * big; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, shake(s) { quake = s; }, set arene(d) { arene = d; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
+  return { get level() { return level; }, get eye() { return eye; }, get part() { return part; }, get size() { return [W, H]; }, get tall() { return base * big; }, scene, camera: cam, info: renderer.info, build, vide, ciel, plan, sway(m) { palms.push(m); return m; }, draw, puff, point, resize, SEA, cut() { snap = true; }, shake(s) { quake = s; }, set arene(d) { arene = d; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
 })();

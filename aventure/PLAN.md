@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés, à essayer par l'utilisateur. Ensuite : niveaux 1-2 et 1-3 (C13).**
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés, à essayer par l'utilisateur. Ensuite : niveaux 1-2 et 1-3 (C13).** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits et testés : le monde 1 se joue en entier. En attente de la mise en ligne et de l'avis de l'utilisateur.
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 24 décembre 2026 : jeu et page d'essai ouverts sans erreur, 34 fichiers, moins de 1,5 Mo au premier chargement.
 
@@ -145,6 +145,29 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Boutons et portes : `i` ouvre les portes `H` (rouges), `j` les portes `J` (bleues), dans la même salle. Une balle ou Rouki les enfonce ; une porte ouverte le reste, même après avoir perdu tous ses cœurs. Le vérificateur signale un bouton sans porte ou une porte sans bouton.
 - Les quatre coffres sont dans le 1-1 : Balle (58), Bulle (124), Miel (163), Piment (191). Aucun n'est obligatoire. L'objet flotte au-dessus du coffre ; un pouvoir perdu le remplit dès qu'on s'éloigne de 5 cases.
 - Terrains `bulle` et `balle` : finissables sans pouvoir ; leurs Clochettes demandent le pouvoir.
+
+### Ce que C13 a mis en place
+
+- Marée : `maree` dans un niveau (`bas`, `haut`, `time`, et `crue` pour l'eau qui monte sans redescendre). Nage : un appui sur Saut = une brasse, on coule doucement. Radeaux (`flot`), vannes `&` fermées à marée haute ; une vanne ne coince jamais Rouki.
+- Bateau : `cordes` (on s'y accroche tout seul, haut et bas pour grimper, Saut pour lâcher), mâts `|`, planches fragiles `=` (tombent après 0,6 s, reviennent), `ponts` qui penchent, bois `+`.
+- Tout suit l'horloge du niveau. Ce qui dépend du joueur (planches, crue) est dans `Player`, pour que le robot de test puisse chercher son chemin.
+- Robot : buts `{ eau: 'haute' }` et `{ corde: n }`. Tests : `test/aventure-monde1.test.js`.
+
+### Ce que C14 a mis en place
+
+- `shared/aventure-boss.js` : base commune `Combat` (salle fermée, 3 coups, une méthode par coup, réveil, fuite, retour au début après une défaite) et `MACHINES`. Une machine = `cockpit`, `places`, 3 `phases` (suites de gestes), `gestes`, `ponts` (où marcher), `dangers` (ce qui fait mal).
+- Pour ajouter un combat : une machine dans `MACHINES`, son image dans `MACHINES` de `aventure/js/baron.js`, ses sons dans `aventure/js/sons.js`, son robot dans `test/aventure-lutteur.js`. Les tests communs vérifient seuls que chaque attaque est annoncée au moins 0,8 s avant.
+- Caractères : `h` cœur, `V` grille du baron, `Q` cage. `boss: { machine, x0, x1, y }` et `ami` dans le niveau.
+- Pince-Tout : la pince suit Rouki, s'arrête 0,35 s, tape et reste coincée ; pince, bras, cockpit. Deuxième coup : deux frappes. Troisième : la pince balaie le sol, il faut sauter.
+- Les sons des combats sont faits par calcul. Le reste du son viendra avec l'étape 12.
+
+### Ce que C15 a mis en place
+
+- `shared/aventure-sauvegarde.js` : `MONDES`, 3 parties, réglages, dans `localStorage` (`zinzin-aventure`). Une copie de l'écriture d'avant sert de secours ; ce qui est inconnu ou illisible n'est jamais effacé. Changer le format : augmenter `VERSION`, ajouter une étape dans `ETAPES` et un exemple dans `test/aventure-sauvegarde.test.js`, sans toucher aux anciens.
+- Gardé à chaque lanterne et à chaque fin de niveau. Une Clochette est acquise dès la lanterne suivante. « Continuer » repart de la dernière lanterne ; si elle n'existe plus dans une nouvelle version, on repart du début du niveau.
+- `aventure/js/carte.js` : une île par monde dans `ILES`. `aventure/js/menus.js` : accueil, choix de la partie, réglages (bruitages, grands boutons), aide.
+- La page d'essai ne garde rien : elle ne touche pas aux parties.
+- Reste à faire avec les mondes suivants : Pipa libérée à 30 Clochettes, et les pouvoirs des amis.
 
 ## 7. Les dangers
 
@@ -364,7 +387,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [x] 5. Mettre le jeu sur Cloudflare (C8, C9)
 - [ ] 6. Tester avec des amis (C10)
 - [ ] 7. Les 4 pouvoirs (C11, C12)
-- [ ] 8. Le premier monde complet (C13 à C15)
+- [x] 8. Le premier monde complet (C13 à C15) : construit et testé, à essayer par l'utilisateur
 - [ ] 9. Les dessins (G1 à G7, C16)
 - [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21)
 - [ ] 11. Jouer avec les 8 Zinzins (C22)

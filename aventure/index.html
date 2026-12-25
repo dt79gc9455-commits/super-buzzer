@@ -15,6 +15,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-piece" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc21f" stroke="#2a1a2e" stroke-width="2"/><ellipse cx="11.5" cy="13" rx="5.5" ry="4.5" fill="#ff8f1c" transform="rotate(-25 11.5 13)"/><path d="M14 8c1-2.5 3-3 4.5-2.5C18 8 16 9 14 8z" fill="#3fa845"/></symbol>
+  <symbol id="i-ami" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.500" fill="#7cc231" stroke="#2a1a2e" stroke-width="2"/><circle cx="7.500" cy="6" r="3.200" fill="#fff" stroke="#2a1a2e" stroke-width="1.800"/><circle cx="16.500" cy="6" r="3.200" fill="#fff" stroke="#2a1a2e" stroke-width="1.800"/><circle cx="7.900" cy="6.200" r="1.200" fill="#2a1a2e"/><circle cx="16.100" cy="6.200" r="1.200" fill="#2a1a2e"/><path d="M8 15.500c2 2.500 6 2.500 8 0" fill="none" stroke="#2a1a2e" stroke-width="1.800" stroke-linecap="round"/></symbol>
   <symbol id="i-chapeau" viewBox="0 0 24 24"><path d="M5.5 16c0-7 2-11 6.500-11s6.500 4 6.500 11z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><path d="M5.500 13.500h13" stroke="#c0392b" stroke-width="2.600"/><path d="M2 16.500c3 2.500 17 2.500 20 0" fill="none" stroke="#2a1a2e" stroke-width="3.600" stroke-linecap="round"/></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M12 2.5c-4 0-6 3-6 7 0 4-1 5.5-3 7.5h18c-2-2-3-3.5-3-7.5 0-4-2-7-6-7z" fill="currentColor" stroke="#2a1a2e" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="19.5" r="2.5" fill="currentColor" stroke="#2a1a2e" stroke-width="2"/></symbol>
 </svg>
@@ -34,14 +35,26 @@
   <b id="alerte-g" class="alerte" aria-hidden="true" hidden>!</b><b id="alerte-d" class="alerte" aria-hidden="true" hidden>!</b>
   <div id="debut" aria-hidden="true" hidden><b></b><i></i></div>
   <p id="mot" role="status" hidden></p>
+  <section id="plan" aria-label="La carte" hidden>
+    <div id="p-haut"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloche"/></svg><b id="p-total">0</b><i>Clochettes</i></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-piece"/></svg><b id="p-pieces">0</b><i>pièces</i></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ami"/></svg><b id="p-amis">0</b><i>sur 7 amis</i></span></div>
+    <button id="p-menu">Accueil</button>
+    <div id="p-bas"><button id="p-g" class="fl" aria-label="Niveau d'avant">◀</button>
+      <div id="p-fiche"><div class="nom"><b id="p-nom"></b><span id="p-num"></span></div><div class="res"><div id="p-cloches" class="trois" role="img"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><span id="p-temps"></span></div><div class="act"><button id="p-go" class="big">Jouer</button><button id="p-debut" class="fl" aria-label="Recommencer le niveau depuis le début" hidden><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.300-5.200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.500 2.500v7h-7z" fill="currentColor"/></svg></button></div></div>
+      <button id="p-d" class="fl" aria-label="Niveau d'après">▶</button></div>
+  </section>
+  <section id="menus" hidden>
+    <div id="accueil"><h1 id="logo">Zinzin Aventure</h1><p>Le baron Ronchon a enfermé tes amis. Va les libérer !</p><button id="a-jouer" class="big">Jouer</button><div class="deux2"><button id="a-reglages">Réglages</button><button id="a-aide">Aide</button></div></div>
+    <div id="parties" class="feuille" hidden><div class="tete"><h2>Choisis ta partie</h2><button class="retour">Retour</button></div><div id="places"></div><p id="sur" role="status"></p></div>
+    <div id="reglages" class="feuille" hidden><div class="tete"><h2>Réglages</h2><button class="retour">Retour</button></div><div class="ligne"><span id="l-son">Bruitages</span><button id="r-son" role="switch" aria-labelledby="l-son"></button></div><div class="ligne"><span id="l-grand">Grands boutons</span><button id="r-grand" role="switch" aria-labelledby="l-grand"></button></div></div>
+    <div id="aide-page" class="feuille" hidden><div class="tete"><h2>Comment jouer</h2><button class="retour">Retour</button></div>
+      <div id="aide"><ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li><li><b>Dans l'eau :</b> appuie plusieurs fois sur Saut pour nager.</li><li><b>Corde ou mât :</b> haut et bas pour grimper, Saut pour lâcher.</li></ul>
+      <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li><li><b>Dans l'eau :</b> appuie plusieurs fois sur Espace pour nager.</li><li><b>Corde ou mât :</b> haut et bas pour grimper, Espace pour lâcher.</li><li><b>Majuscule :</b> utiliser ton pouvoir.</li></ul></div></div>
+  </section>
   <section id="carte" aria-labelledby="titre" hidden>
     <div class="feuille">
-      <h1 id="logo">Zinzin Aventure</h1>
       <h2 id="titre"></h2>
-      <div id="aide"><ul class="doigt"><li><b>Pouce gauche :</b> courir. Vers le bas : se baisser, ou plonger en l'air.</li><li><b>Pouce droit :</b> sauter. Reste appuyé pour sauter plus haut.</li><li><b>Saut encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Saut pour rebondir.</li></ul>
-      <ul class="touches"><li><b>Flèches :</b> courir. Bas : se baisser, ou plonger en l'air.</li><li><b>Espace :</b> sauter, plus haut si tu restes appuyé.</li><li><b>Espace encore, en l'air :</b> vrille, pour aller plus loin.</li><li><b>Contre un mur :</b> Espace pour rebondir.</li></ul></div>
-      <div id="bilan" hidden><div id="b-cloches" class="trois" role="img" aria-label="Clochettes"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><dl><div><dt>Pièces</dt><dd id="b-pieces"></dd></div><div><dt>Temps</dt><dd id="b-temps"></dd></div></dl><p id="b-gong"></p><p id="b-suite" hidden>Le prochain niveau arrive bientôt.</p></div>
-      <div class="deux"><button id="encore" hidden>Recommencer</button><button id="go" class="big">Jouer</button></div>
+      <div id="bilan" hidden><div id="b-cloches" class="trois" role="img" aria-label="Clochettes"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><dl><div><dt>Pièces</dt><dd id="b-pieces"></dd></div><div><dt>Temps</dt><dd id="b-temps"></dd></div></dl><p id="b-gong"></p><p id="b-suite" hidden></p></div>
+      <div class="deux"><button id="sortir" hidden>Carte</button><button id="encore" hidden>Recommencer</button><button id="go" class="big">Jouer</button></div>
     </div>
   </section>
   <div id="voile"></div>
@@ -61,6 +74,7 @@
 <script src="../shared/aventure-ennemis.js"></script>
 <script src="../shared/aventure-boss.js"></script>
 <script src="../shared/aventure-partie.js"></script>
+<script src="../shared/aventure-sauvegarde.js"></script>
 <script src="niveaux/1-1.js"></script>
 <script src="niveaux/1-2.js"></script>
 <script src="niveaux/1-3.js"></script>
@@ -80,6 +94,8 @@
 <script src="js/baron.js"></script>
 <script src="js/grille.js"></script>
 <script src="js/commandes.js"></script>
+<script src="js/carte.js"></script>
+<script src="js/menus.js"></script>
 <script src="js/essai.js"></script>
 <script src="js/main.js"></script>
 </body>
