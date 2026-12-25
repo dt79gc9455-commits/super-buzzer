@@ -107,6 +107,11 @@ for k in range(2000): r = np.arange(max(860, int(y) - 4), min(1040, int(y) + 5))
 crete4 = np.convolve(np.pad(crete4, 14, 'edge'), np.ones(29) / 29, 'valid'); al = np.clip(np.arange(860, 1125)[:, None] - crete4[None] + .5, 0, 1); Image.fromarray(np.dstack([D4[860:], al * 255]).astype('uint8'), 'RGBA').resize((1024, 136), Image.LANCZOS).save(os.path.join(OUT, 'fond4b.webp'), quality=82, alpha_quality=88, method=6)
 print('ciel 4', [hexa(ciel4[k]) for k in (4, 100, 200, 300, 400, 500, 600)], 'terre 4', [hexa(np.median(D4[k], 0)) for k in (900, 960, 1010, 1060, 1118)], 'crete', crete4[[0, 500, 1000, 1500, 1999]])
 
+# Jungle Tambour : fond5.webp = la forêt entière (posée à l'endroit puis en miroir) ; le haut se fond dans les feuilles sombres, le bas dans la brume
+D5 = np.asarray(Image.open(os.path.join(IN, 'fond-5.jpg')).convert('RGB').resize((2000, 1125), Image.LANCZOS)).astype(float); y5 = np.arange(1125); al = np.repeat((smooth(y5, 0, 150) * (1 - smooth(y5, 960, 1120)) * 255)[:, None], 2000, 1)
+Image.fromarray(np.dstack([D5, al]).astype('uint8'), 'RGBA').resize((1536, 864), Image.LANCZOS).save(os.path.join(OUT, 'fond5.webp'), quality=80, alpha_quality=84, method=6)
+print('jungle', [hexa(np.median(D5[k], 0)) for k in (4, 60, 150, 400, 700, 900, 1000, 1100)], 'brume', hexa(np.median(D5[1000:1090, 1000:1300], (0, 1))))
+
 # Affiche : écran d'accueil
 aff = Image.open(os.path.join(IN, 'affiche.jpg')).convert('RGB'); aff.resize((1680, 945), Image.LANCZOS).save(os.path.join(OUT, 'affiche.webp'), quality=80, method=6)
 # Icônes : l'image touche tous les bords ; un peu de marge pour les téléphones qui coupent en rond

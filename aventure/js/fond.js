@@ -85,18 +85,24 @@ const Fond = (() => {
       nuit(l) { const k = .07 + .93 * l; for (const m of teints) m.color.setScalar(k); for (const f of feux) f.visible = l > .5; },
     };
   })();
+  const suite = (group, x0, x1, l, h, y, z, m, o) => { const b = []; for (let x = x0, i = 0; x < x1; x += l, i++) b.push([x, y, x + l, y + h, z, i % 2 ? 1 : 0, 0, i % 2 ? 0 : 1, 1]); const q = new THREE.Mesh(quads(b), m); q.renderOrder = o; q.frustumCulled = false; group.add(q); }; // une image sur deux est retournée : les bords se rejoignent
   /* ---------- Volcan Grenadine : le soir rose, le volcan qui crache son sirop, puis des collines violettes plus près ---------- */
   const Grenadine = (() => {
     const g = new THREE.Group(), SOIR = '#e4b6bd', TERRE = ['#947098', '#87668e', '#7b5c82', '#7b5c82', '#76577e', '#6f5178', '#694b72'], loin = image('fond4.webp'), pres = image('fond4b.webp'), KM = .058, LM = 2000 * KM, HM = 1125 * KM; g.visible = false; all.add(g);
     const voute = new THREE.Mesh(new THREE.PlaneGeometry(460, 170), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false, color: SOIR })); voute.renderOrder = -9; g.add(voute); const terre = nappe(TERRE); terre.renderOrder = -8; g.add(terre);
-    const suite = (group, x0, x1, l, h, y, z, m, o) => { const b = []; for (let x = x0, i = 0; x < x1; x += l, i++) b.push([x, y, x + l, y + h, z, i % 2 ? 1 : 0, 0, i % 2 ? 0 : 1, 1]); const q = new THREE.Mesh(quads(b), m); q.renderOrder = o; q.frustumCulled = false; group.add(q); }; // une image sur deux est retournée : les bords se rejoignent
     return { g, loin, pres, charge() { loin.charge(); pres.charge(); },
       build(group, width) { suite(group, -LM * 1.32, width + LM * 1.2, LM, HM, SEA - 12, -150, mat(loin), -6); const l = 2000 * .042; suite(group, -l * 1.6, width + l, l, 265 * .042, SEA - 8.6, -70, mat(pres), -5); },
       suit(x, y) { voute.position.set(x, y, -178); terre.position.set(x, SEA, 0); },
     };
   })();
-  const AUTRES = { 2: Glacier, 3: Foraine, 4: Grenadine };
-  function monde(n) { ici = n; plage.visible = n === 1; Glacier.g.visible = n === 2; Foraine.g.visible = n === 3; Grenadine.g.visible = n === 4; if (n === 2) Glacier.charge(); if (n === 3) { Foraine.charge(); Foraine.nuit(1); } if (n === 4) Grenadine.charge(); }
+  /* ---------- Jungle Tambour : la forêt du dessin, entière ; au-dessus, l'ombre des feuilles ; en bas, la brume ---------- */
+  const Tambour = (() => {
+    const g = new THREE.Group(), OMBRE = '#4d6c5b', TERRE = ['#c3d8c8', '#b4cdbb', '#a5c0ad', '#98b5a1', '#8ba79a', '#86a294', '#7f9b8c'], loin = image('fond5.webp'), KM = .058, LM = 2000 * KM, HM = 1125 * KM; g.visible = false; all.add(g);
+    const voute = new THREE.Mesh(new THREE.PlaneGeometry(460, 170), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false, color: OMBRE })); voute.renderOrder = -9; g.add(voute); const terre = nappe(TERRE); terre.renderOrder = -8; g.add(terre);
+    return { g, loin, charge() { loin.charge(); }, build(group, width) { suite(group, -LM * 1.32, width + LM * 1.2, LM, HM, SEA - 12, -150, mat(loin), -6); }, suit(x, y) { voute.position.set(x, y, -178); terre.position.set(x, SEA, 0); } };
+  })();
+  const AUTRES = { 2: Glacier, 3: Foraine, 4: Grenadine, 5: Tambour };
+  function monde(n) { ici = n; plage.visible = n === 1; Glacier.g.visible = n === 2; Foraine.g.visible = n === 3; Grenadine.g.visible = n === 4; Tambour.g.visible = n === 5; if (n === 2) Glacier.charge(); if (n === 3) { Foraine.charge(); Foraine.nuit(1); } if (n === 4) Grenadine.charge(); if (n === 5) Tambour.charge(); }
   function carte(x, T) { mer.position.set(x, -.75, 4); vagues.position.set(x, -.74, -88); traits.offset.set((x + T * .4) / (460 / 13), T * .006); }
-  return { all, ready, planches: [planche, Glacier.monts, Glacier.rives, Foraine.loin, Foraine.pres, Grenadine.loin, Grenadine.pres], monde, nuit: Foraine.nuit, prepare() { Glacier.charge(); Foraine.charge(); Grenadine.charge(); }, build, suit, carte, SEA };
+  return { all, ready, planches: [planche, Glacier.monts, Glacier.rives, Foraine.loin, Foraine.pres, Grenadine.loin, Grenadine.pres, Tambour.loin], monde, nuit: Foraine.nuit, prepare() { Glacier.charge(); Foraine.charge(); Grenadine.charge(); Tambour.charge(); }, build, suit, carte, SEA };
 })();
