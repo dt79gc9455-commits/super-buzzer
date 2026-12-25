@@ -8,7 +8,7 @@
 
   /* Une machine : { cockpit: [demi-largeur, hauteur du dessus], places: où elle se met à chaque phase (0 à 1 dans la salle), phases: [[geste, options], ...], gestes, debut(c), ponts(c), dangers(c) }.
      Un geste : { temps, annonce: vrai si c'est un avertissement, debut(c, o, p), pendant(c, o, p, k), fin(c, o, p) } ; k va de 0 à 1. ponts : les surfaces où marcher ; dangers : des boîtes [x, y, demi-largeur, hauteur] qui font mal.
-     En plus, pour une machine qu'on ne peut pas toucher soi-même : ouvert(c) : faux tant que le capot est fermé. cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. toujours(c, W) : à chaque pas, même quand le baron dort. */
+     En plus, pour une machine qu'on ne peut pas toucher soi-même : ouvert(c) : faux tant que le capot est fermé. cockpit: null, frappe(c, p, ev) : vrai quand elle reçoit un coup ; front : on ne passe pas plus près de son milieu. toujours(c, W, p) : à chaque pas, même quand le baron dort. Un geste avec si(c) est sauté quand si dit non. */
   const FORCE = { arrive: 1.8, sonne: 1.5, change: 1.3, fuite: 4.2 };
   class Combat {
     constructor(def) { Object.assign(this, { def, M: MACHINES[def.machine], hits: 0, etat: 'dort', t: 0, n: 0, won: false, x: 0, from: 0, geste: null, o: {} }); this.x = this.from = this.place(0); this.M.debut(this); }
@@ -17,12 +17,13 @@
     place(n) { const { x0, x1 } = this.def; return mix(x0, x1, this.M.places[Math.min(n, this.M.places.length - 1)]); }
     va(etat) { this.etat = etat; this.t = 0; }
     joue(ev, p) { // le geste suivant de la phase
-      const l = this.M.phases[Math.min(this.hits, this.M.phases.length - 1)], [nom, o = {}] = l[this.n++ % l.length], g = this.M.gestes[nom]; this.geste = nom; this.o = o; this.duree = o.temps || g.temps; this.va('geste'); if (g.debut) g.debut(this, o, p); ev.push({ t: 'geste', nom, annonce: !!g.annonce, x: this.cible === undefined ? this.x : this.cible, y: this.sol });
+      const l = this.M.phases[Math.min(this.hits, this.M.phases.length - 1)]; let [nom, o = {}] = l[this.n++ % l.length]; for (let k = 0; k < l.length && this.M.gestes[nom].si && !this.M.gestes[nom].si(this); k++) [nom, o = {}] = l[this.n++ % l.length]; const g = this.M.gestes[nom]; this.geste = nom; this.o = o; this.duree = o.temps || g.temps; this.va('geste'); if (g.debut) g.debut(this, o, p); ev.push({ t: 'geste', nom, annonce: !!g.annonce, x: this.cible === undefined ? this.x : this.cible, y: this.sol });
     }
     step(game, ev) {
-      const p = game.p, { x0, x1 } = this.def, W = game.world; this.t += DT; if (this.M.toujours) this.M.toujours(this, W);
+      const p = game.p, { x0, x1 } = this.def, W = game.world; this.t += DT; if (this.M.toujours) this.M.toujours(this, W, p);
       if (this.etat === 'dort') { if (p.x > x0 + 1.5 && p.x < x1) { this.va('arrive'); ev.push({ t: 'baron', x: this.x, y: this.sol }); } else return; }
       if (this.etat === 'fini') return;
+      if (this.etat !== 'geste' && this.M.toujours && this.bruits && this.bruits.length) { ev.push(...this.bruits); this.bruits = []; }
       if (p.x < x0 + HALF) { p.x = x0 + HALF; p.vx = Math.max(0, p.vx); } if (p.x > x1 - HALF) { p.x = x1 - HALF; p.vx = Math.min(0, p.vx); } // la salle est fermée pendant le combat
       if (this.etat === 'arrive') { if (this.t >= FORCE.arrive) this.joue(ev, p); }
       else if (this.etat === 'geste') { const g = this.M.gestes[this.geste], k = this.t / this.duree; if (g.pendant) g.pendant(this, this.o, p, Math.min(1, k)); if (k >= 1) { if (g.fin) g.fin(this, this.o, p, ev); this.joue(ev, p); } }
@@ -141,5 +142,40 @@
     ponts: () => [],
     dangers(c) { return c.balles.map((b) => [b.x, b.y, RONDE.r * .75, RONDE.r * 1.7]); },
   };
-  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE };
+
+  /* ---------- Monde 4 : la Pince-Pelle, une pelleteuse sur des pattes de homard ---------- */
+  /* pelle : { x, y } ; elle se lève au-dessus de Rouki et tape. Sur l'acier, rien. Sur une dalle de roche ($ dans le niveau), la dalle se fêle, puis tombe dans le sirop : la machine fonce ensuite vers Rouki et bascule dans le trou qu'elle a fait.
+     dalles : { x0, x1, t (secondes avant de tomber, ou null), trou }. pattes : là où est le bord du trou qu'elle va rencontrer. */
+  const PELLE = { w: 1.35, h: 2.1, haut: 7, pres: 5.2, loin: 21, vite: 7.5, tombe: .7, patte: 2.6 };
+  const portee = (c, x) => { const d = vers(c), k = clamp((x - c.x) * d, PELLE.pres, PELLE.loin); return clamp(c.x + d * k, c.def.x0 + 1.3, c.def.x1 - 1.3); };
+  const trouDevant = (c) => { const d = vers(c); return (c.dalles || []).filter((o) => o.trou && ((o.x0 + o.x1) / 2 - c.x) * d > 0).map((o) => (d < 0 ? o.x1 : o.x0)).sort((a, b) => (a - b) * d)[0]; }; // le bord le plus proche
+  MACHINES.pincepelle = {
+    cockpit: null, front: 4, places: [.86, .14, .86],
+    debut(c) { c.pelle = { x: c.x + vers(c) * 4.6, y: c.sol + 3.4 }; c.cible = undefined; c.bas = c.ras = c.chute = false; c.bruits = []; c.marche = 0; },
+    toujours(c, W, p) {
+      const { x0, x1 } = c.def, y = c.sol - 1; if (!c.dalles) { c.dalles = []; for (let x = Math.floor(x0); x < x1; x++) if ((W.tile(x, y) || {}).roc) { const o = c.dalles[c.dalles.length - 1]; if (o && o.x1 === x) o.x1++; else c.dalles.push({ x0: x, x1: x + 1, t: null, trou: false }); } }
+      const pose = (o, car) => { const cells = []; for (let x = o.x0; x < o.x1; x++) for (const k of [y, y - 1]) { W.set(x, k, car); cells.push([x, k]); } return cells; };
+      for (const o of c.dalles) if (o.t !== null) { o.t -= DT; if (o.t <= 0) { o.t = null; o.trou = true; c.bruits.push({ t: 'dalle', x: (o.x0 + o.x1) / 2, y: c.sol, cells: pose(o, '.') }); } }
+      if (c.etat === 'sonne' && c.hits < 3 ? c.t > 1.1 : c.etat === 'change' || (c.etat === 'fuite' && c.t > 2.4)) c.repare = true; if (c.repare) { let reste = false; for (const o of c.dalles) if (o.trou) { if (p.x > o.x0 - .5 && p.x < o.x1 + .5 && p.y < c.sol) reste = true; else { o.trou = false; pose(o, '$'); c.bruits.push({ t: 'repare', x: (o.x0 + o.x1) / 2, y: c.sol }); } } c.repare = reste; } // le sirop refroidit : une dalle neuve
+    },
+    phases: [
+      [['repos', { temps: 1 }], ['leve', { temps: 1.35 }], ['tape'], ['retire', { temps: .9 }], ['arme', { temps: 1.2 }], ['fonce']],
+      [['repos', { temps: .8 }], ['leve', { temps: 1.15 }], ['tape'], ['retire', { temps: .5 }], ['leve', { temps: .95 }], ['tape'], ['retire', { temps: .9 }], ['arme', { temps: 1 }], ['fonce']],
+      [['repos', { temps: .7 }], ['etend', { temps: 1.2 }], ['ratisse'], ['leve', { temps: 1 }], ['tape'], ['retire', { temps: .9 }], ['arme', { temps: .9 }], ['fonce']],
+    ],
+    gestes: {
+      repos: { temps: 1, debut(c) { c.a = { ...c.pelle }; }, pendant(c, o, p, k) { c.pelle = { x: mix(c.a.x, c.x + vers(c) * 4.6, doux(k)), y: mix(c.a.y, c.sol + 3.4, doux(k)) }; } },
+      leve: { temps: 1.3, annonce: true, debut(c, o, p) { c.a = { ...c.pelle }; c.cible = portee(c, p.x); }, pendant(c, o, p, k) { if ((1 - k) * c.duree > .4) c.cible += clamp(portee(c, p.x) - c.cible, -11 * DT, 11 * DT); const s = doux(k * 1.6); c.pelle = { x: mix(c.a.x, c.cible, s), y: mix(c.a.y, c.sol + PELLE.haut, s) }; } }, // l'ombre suit Rouki, puis s'arrête 0,4 s avant
+      tape: { temps: .17, debut(c) { c.bas = true; c.pelle.x = c.cible; }, pendant(c, o, p, k) { c.pelle.y = mix(c.sol + PELLE.haut, c.sol, k * k); }, fin(c, o, p, ev) { c.pelle.y = c.sol; c.bas = false; const q = (c.dalles || []).find((r) => !r.trou && r.t === null && c.pelle.x > r.x0 - .4 && c.pelle.x < r.x1 + .4); if (q) q.t = PELLE.tombe; ev.push({ t: q ? 'fend' : 'cling', x: c.pelle.x, y: c.sol, ...(q ? { x0: q.x0, x1: q.x1 } : {}) }); } },
+      retire: { temps: .9, debut(c) { c.a = { ...c.pelle }; c.cible = undefined; }, pendant(c, o, p, k) { const s = doux(k * 2 - 1); c.pelle = { x: mix(c.a.x, c.x + vers(c) * 5, s), y: mix(c.a.y, c.sol + 4, s) }; } }, // la pelle reste d'abord plantée
+      arme: { temps: 1.1, annonce: true, si: (c) => trouDevant(c) !== undefined, debut(c) { c.de = c.x; c.bord = trouDevant(c); }, pendant(c, o, p, k) { c.x = c.de - vers(c) * .5 * doux(k * 1.5); } }, // elle recule un peu et piétine : elle va foncer
+      fonce: { temps: 1, si: (c) => trouDevant(c) !== undefined, debut(c) { c.de = c.x; c.d = vers(c); c.but = c.bord - c.d * (PELLE.patte - 1.1); c.duree = Math.max(.25, Math.abs(c.but - c.de) / PELLE.vite); }, pendant(c, o, p, k) { c.x = mix(c.de, c.but, k); c.marche += DT; }, fin(c) { c.chute = true; } },
+      etend: { temps: 1.2, annonce: true, debut(c) { c.a = { ...c.pelle }; c.d = vers(c); }, pendant(c, o, p, k) { const s = doux(k * 1.4), x = c.d < 0 ? c.def.x0 + 1.4 : c.def.x1 - 1.4; c.pelle = { x: mix(c.a.x, x, s), y: mix(c.a.y, c.sol, s) + Math.sin(s * Math.PI) * 3.5 }; } }, // la pelle se pose tout au bout de la salle
+      ratisse: { temps: 1.9, debut(c) { c.a = { ...c.pelle }; c.ras = true; }, pendant(c, o, p, k) { c.pelle.x = mix(c.a.x, c.x + c.d * 4.6, k); }, fin(c) { c.ras = false; } }, // puis elle racle le sol en revenant : on saute
+    },
+    ponts: () => [],
+    frappe(c, p, ev) { if (c.bruits.length) { ev.push(...c.bruits); c.bruits = []; } return c.chute; },
+    dangers(c) { return c.bas ? [[c.pelle.x, c.pelle.y, PELLE.w, PELLE.h]] : c.ras ? [[c.pelle.x, c.sol, .85, 1.2]] : []; },
+  };
+  return { Combat, MACHINES, FORCE, PINCE, NEIGE, RONDE, PELLE };
 });

@@ -17,7 +17,7 @@ const Glace = (() => {
 
   let group = null, room = '', T = 0, L = null, bris = []; const V = new THREE.Matrix4();
   function build(game) {
-    const W = game.world; room = game.room; bris = []; L = null; group = null; if (['foraine', 'tunnel', 'chapiteau'].includes(game.rooms[room].def.theme) || !W.neige && !W.rows.some((r) => /[~:!g]/.test(r))) return; group = new THREE.Group(); Vue.level.add(group); L = { blocs: [], sol: [], pics: [], eaux: [], luges: [], vents: [], retours: [], boule: null };
+    const W = game.world; room = game.room; bris = []; L = null; group = null; if (['foraine', 'tunnel', 'chapiteau', ...Volcan.THEMES].includes(game.rooms[room].def.theme) || !W.neige && !W.rows.some((r) => /[~:!g]/.test(r))) return; group = new THREE.Group(); Vue.level.add(group); L = { blocs: [], sol: [], pics: [], eaux: [], luges: [], vents: [], retours: [], boule: null };
     const add = (m, x, y, z = 0) => { m.position.set(x, y, z); group.add(m); return m; }, ch = (x, y) => (W.rows[W.h - 1 - y] || '')[x];
     for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++) { const c = ch(x, y); if (c === ':') L.sol.push({ x, y, m: add(fissure(), x + .5, y + 1), k: 0 }); if (c === '~' && ch(x - 1, y) !== '~' && ch(x, y + 1) !== '~') { let n = 1, h = 1; while (ch(x + n, y) === '~') n++; while (ch(x, y - h) === '~') h++; L.eaux.push({ m: add(eau(n, h - .3), x, y - h + 1) }); } }
     W.glacons.forEach((g, i) => L.pics.push({ g, i, m: add(pic(), g.x, g.y) })); W.luges.forEach((l) => { const m = add(luge(l.w), 0, 0, -.35); L.luges.push({ l, m, x: l.path[0][1], y: l.path[0][2] }); });

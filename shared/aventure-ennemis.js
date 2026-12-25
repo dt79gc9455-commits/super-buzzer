@@ -1,4 +1,4 @@
-// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic, Bzzou (monde 1), Glagla (monde 2), Boing et Toutou (monde 3) ; et un copain, Glissou le pingouin (monde 2). Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
+// Les ennemis de Zinzin Aventure : Pinçou, Boudin, Cocopic, Bzzou (monde 1), Glagla (monde 2), Boing et Toutou (monde 3), Flamèche et Théo (monde 4) ; et un copain, Glissou le pingouin (monde 2). Même fichier pour le navigateur, les tests et le robot ; aucun affichage, aucun hasard.
 // e.x = milieu, e.y = bas du corps. Règles : aventure/PLAN.md, chapitre 7.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./aventure')); else root.ZEnnemis = factory(root.ZAventure);
@@ -15,6 +15,8 @@
     glagla: { car: 'a', nom: 'Glagla, le glaçon à pattes', w: .46, h: .95, speed: 1.1, range: 3, bloc: true }, // devient un petit bloc à pousser quand on saute dessus
     boing: { car: 'k', nom: 'Boing, la boîte à surprise', w: .48, h: 1, speed: 2.8, range: 3, saut: 16, pull: 40, voit: 6, tremble: .65, rest: 1.1 }, // reste dans sa boîte ; tout près de Rouki, elle tremble, puis bondit vers lui
     toutou: { car: 't', nom: 'Toutou-Tamponne, l’auto bougonne', w: .62, h: .95, speed: 6.6, range: 8, voit: 8, gronde: .6, sonne: 1.2 },               // voit Rouki à sa hauteur, gronde, fonce tout droit, puis reste sonnée
+    flameche: { car: 'f', nom: 'Flamèche, la petite flamme', w: .42, h: .95, speed: 2, range: 4, trace: 1 }, // laisse derrière elle une trace qui reste chaude 1 s
+    theo: { car: 'v', nom: 'Théo-Tortue, la théière', w: .6, h: 1.05, speed: .8, range: 1.4, dur: true, marche: 1.8, siffle: .7, vapeur: 2, jet: 7.5, large: .95 }, // siffle, puis souffle un jet de vapeur qui porte Rouki ; rien ne le bat : un saut dessus le fait siffler tout de suite
   };
   const GAINS = [1, 2, 4, 8, 10];                          // pièces de chaque ennemi battu d'affilée, sans toucher le sol
   const REVEIL = [12, 8];                                  // un ennemi ne bouge que près du joueur
@@ -32,7 +34,7 @@
       this.blocs = p.blocs || null;
       for (const e of this.list) {
         if (e.dead) continue; const dx = Math.abs(e.x - p.x), dy = e.y - p.y; e.awake = dx < REVEIL[0] && Math.abs(dy) < REVEIL[1]; if (!e.awake) { e.seen = 0; continue; }
-        e.seen = dx < VU.x && dy < VU.up && dy > -VU.down ? e.seen + DT : 0; e.dt = e.slow > 0 ? DT * LENT : DT; e.slow = Math.max(0, e.slow - DT); e.t += e.dt; e.turned += e.dt; this.px = p.x; this.py = p.y; const s = ESPECES[e.kind]; this[s.fly ? 'fly' : s.saut ? 'surprise' : s.gronde ? 'tampon' : s.hop ? 'bounce' : 'walk'](W, e, s); if (e.y < -3) e.dead = true;
+        e.seen = dx < VU.x && dy < VU.up && dy > -VU.down ? e.seen + DT : 0; e.dt = e.slow > 0 ? DT * LENT : DT; e.slow = Math.max(0, e.slow - DT); e.t += e.dt; e.turned += e.dt; this.px = p.x; this.py = p.y; const s = ESPECES[e.kind]; this[s.fly ? 'fly' : s.jet ? 'theiere' : s.saut ? 'surprise' : s.gronde ? 'tampon' : s.hop ? 'bounce' : 'walk'](W, e, s, p); if (s.trace) this.chauffe(e, s); if (e.y < -3) e.dead = true;
       }
     }
     wall(W, x, y) { const t = W.tile(Math.floor(x), Math.floor(y + .1)); if (this.blocs && this.blocs.some((b) => !b.gone && x > b.x && x < b.x + b.s && y + .1 > b.y && y + .1 < b.y + b.s)) return true; return x < 0 || x > W.w || (!!t && (!!t.solid || !!t.h)); }
@@ -52,6 +54,12 @@
       const lead = e.x + e.dir * (s.w + s.speed * e.dt); let below = false; for (let k = 0; k < 6 && !below; k++) below = this.hold(W, lead, Math.floor(e.y + .01) - 1 - k); // jamais au-dessus du vide
       if (this.wall(W, lead, e.y) || !below || this.far(e, s)) { if (e.turned > .2) this.turn(e); } else e.x += e.dir * s.speed * e.dt; e.ground = this.fall(W, e, s, s.pull);
     }
+    chauffe(e, s) { const l = (e.traces || []).filter((o) => e.t - o.t < s.trace); if (e.ground && (!l.length || Math.abs(l[l.length - 1].x - e.x) > .4)) l.push({ x: e.x, y: e.y, t: e.t }); e.traces = l; } // jamais modifiée sur place
+    theiere(W, e, s, p) { // e.mode : marche, siffle, vapeur
+      if (e.mode === 'dort') e.mode = 'marche'; e.rest += e.dt; if (e.mode === 'marche') { this.walk(W, e, s); if (e.rest >= s.marche && e.ground) { e.mode = 'siffle'; e.rest = 0; } }
+      else if (e.mode === 'siffle') { if (e.rest >= s.siffle) { e.mode = 'vapeur'; e.rest = 0; } } else if (e.rest >= s.vapeur) { e.mode = 'marche'; e.rest = 0; }
+      const top = e.y + s.h + s.jet; if (e.mode === 'vapeur' && Math.abs(p.x - e.x) < s.large && p.y > e.y + s.h * .5 && p.y < top && !p.flip) { const want = Math.min(14, (top - p.y) * 5); if (p.vy < want) { if (p.ground && want > 2) p.leave(); p.vy = Math.min(want, p.vy + 2.6); p.dive = p.spun = p.rising = false; p.spin = p.last = p.cling = p.rush = 0; } } // la vapeur le porte
+    }
     vide(W, e, x) { for (let k = 0; k < 6; k++) if (this.hold(W, x, Math.floor(e.y + .01) - 1 - k)) return false; return true; }
     surprise(W, e, s) { // e.mode : dort, tremble, vole
       e.rest += e.dt; if (e.mode === 'vole') { const lead = e.x + e.dir * (s.w + s.speed * e.dt); if (!this.wall(W, lead, e.y) && !this.vide(W, e, lead) && !this.far(e, s)) e.x += e.dir * s.speed * e.dt; if (this.fall(W, e, s, s.pull)) { e.mode = 'dort'; e.rest = 0; e.ground = true; } return; }
@@ -70,12 +78,14 @@
       const out = { battus: [], touche: null, copains: [] }; if (p.ground) this.serie = 0;
       for (const e of this.list) {
         if (e.dead || !e.awake) continue; const s = ESPECES[e.kind]; if (s.ami) { if (!p.ground && p.vy < 0 && Math.abs(p.x - e.x) < HALF + s.w + .06 && p.y < e.y + s.h && p.y > e.y + s.h * .35) { p.hop(); p.vy = CFG.drum; p.rising = false; out.copains.push(e); } continue; } if (p.blocs && p.blocs.some((b) => !b.gone && (Math.abs(b.vx) > 1 || b.air) && b.x < e.x + s.w && b.x + b.s > e.x - s.w && b.y < e.y + s.h && b.y + b.s > e.y)) { e.dead = true; out.battus.push(e); continue; } // un bloc lancé l'emporte
+        if (s.trace && p.ground && e.seen >= VU.time && !out.touche) { const o = (e.traces || []).find((q) => Math.abs(q.x - p.x) < .5 && Math.abs(q.y - p.y) < .25 && e.t - q.t > .1); if (o) out.touche = { ...e, x: o.x }; }
         const dx = Math.abs(p.x - e.x); if (dx > HALF + s.w + .06 || p.y >= e.y + s.h || p.y + p.h <= e.y) continue;
-        const high = !p.ground && p.y > e.y + s.h * .35; if (!s.spikes && high && p.vy - e.vy < 0) { e.dead = true; p.hop(); out.battus.push(e); if (s.bloc) p.blocs = [...(p.blocs || []), { n: (p.blocs || []).length, x: Math.floor(e.x), y: e.ground ? Math.round(e.y) : e.y, s: 1, vx: 0, vy: 0, dx: 0, dy: 0, air: !e.ground, gone: 0, home: null, glagla: e.n }]; continue; }
+        const high = !p.ground && p.y > e.y + s.h * .35; if (s.dur) { if (p.rush > 0) { this.reveille(e); continue; } if (high) { if (p.vy <= 0) { p.hop(); this.reveille(e); out.copains.push(e); } continue; } } if (!s.spikes && high && p.vy - e.vy < 0) { e.dead = true; p.hop(); out.battus.push(e); if (s.bloc) p.blocs = [...(p.blocs || []), { n: (p.blocs || []).length, x: Math.floor(e.x), y: e.ground ? Math.round(e.y) : e.y, s: 1, vx: 0, vy: 0, dx: 0, dy: 0, air: !e.ground, gone: 0, home: null, glagla: e.n }]; continue; }
         if (dx > HALF + s.w - .12 || (!s.spikes && high) || e.seen < VU.time) continue; out.touche = out.touche || e;
       }
       return out;
     }
+    reveille(e) { if (e.mode !== 'vapeur') { e.mode = 'siffle'; e.rest = ESPECES[e.kind].siffle - .3; } } // il va souffler tout de suite
     gain() { return GAINS[Math.min(GAINS.length - 1, this.serie++)]; }
   }
   return { ESPECES, PAR_CAR, GAINS, VU, Troupe };

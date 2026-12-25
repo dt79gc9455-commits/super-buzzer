@@ -101,5 +101,5 @@ const Objets = (() => {
     near = null; for (const o of L.slides) { const d = Math.abs(game.p.x - o.s.x) < 2.4 && Math.abs(game.p.y - o.s.y) < 2; if (d) near = o; o.arrow.visible = d && !game.slide; o.arrow.position.set(0, 3.7 + Math.sin(T * 7) * .16, .1); }
     if (L.gong) { L.gong.k += dt; for (const d of L.gong.discs) { d.hit += dt; d.hang.rotation.x = d.hit < 3 ? Math.sin(d.hit * 13) * .7 * Math.exp(-d.hit * 1.3) : 0; } const k = L.gong.k; L.gong.wave.material.opacity = k < .7 ? .8 * (1 - k / .7) : 0; L.gong.wave.scale.setScalar(1 + k * 6); }
   }
-  return { build, event, frame, geo, luit(k) { or.emissive.setRGB(.55 * k, .33 * k, .04 * k); }, dry: (game) => /foraine|tunnel|chapiteau|grotte|crevasse|palais|neige/.test(game.rooms[game.room].def.theme) };
+  return { build, event, frame, geo, luit(k) { or.emissive.setRGB(.55 * k, .33 * k, .04 * k); }, dry: (game) => /volcan|cuve|usine|foraine|tunnel|chapiteau|grotte|crevasse|palais|neige/.test(game.rooms[game.room].def.theme) };
 })();

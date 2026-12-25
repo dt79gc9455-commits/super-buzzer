@@ -52,4 +52,12 @@ const rondefolle = (i, g) => {
   if (i % 3 === 0) for (let k = 0; k < L.length; k++) { const m = L[k]; if (m.y < c.sol + 4 && Math.abs(m.x + RONDE.w / 2 - p.x) < 5 && essaie(g, Math.sign(m.x + RONDE.w / 2 - p.x), k)) return vise(k); }
   return { x: vers(p, mid + 1.5, .6) };
 };
-module.exports = { pincetout, pellemele, rondefolle };
+/* La Pince-Pelle : attendre sur une dalle de roche, s'écarter du coup vers le bout de la salle, et laisser la machine foncer dans le trou. */
+const pincepelle = (i, g) => {
+  const c = g.combat, p = g.p, up = !p.ground && p.vy > 0; if (c.etat === 'dort' || c.etat === 'fini') return { x: 1 }; const d = c.x > (c.def.x0 + c.def.x1) / 2 ? -1 : 1, D = c.dalles || [], L = D.filter((o) => !o.trou && o.t === null).sort((a, b) => (a.x0 - b.x0) * d), o = L[0], fin = d < 0 ? c.def.x0 + 2.5 : c.def.x1 - 2.5, sur = D.find((q) => (q.t !== null || q.trou) && p.x > q.x0 - 1 && p.x < q.x1 + 1);
+  if (c.etat !== 'geste') { if (D.some((q) => q.trou || q.t !== null)) return { x: sur ? d : 0, jump: up }; const loin = c.hits % 2 ? c.def.x1 - 3 : c.def.x0 + 3; return { x: vers(p, loin, .6) }; } // elle change de côté : aller de l'autre
+  if (c.ras || c.geste === 'etend') return { x: 0, jump: up || (c.ras && p.ground && Math.abs(c.pelle.x - p.x) < 3.2 && (p.x - c.pelle.x) * -d > 0) };
+  if (sur) return { x: d, jump: up }; if (D.some((q) => q.trou || q.t !== null)) return { x: (p.x - fin) * d < 0 ? d : 0 };
+  const but = o ? (o.x0 + o.x1) / 2 : fin; if (c.geste === 'leve') return { x: c.duree - c.t > .42 ? vers(p, but, .3) : d }; if (c.geste === 'tape') return { x: d }; return { x: vers(p, but, .3) };
+};
+module.exports = { pincetout, pellemele, rondefolle, pincepelle };
