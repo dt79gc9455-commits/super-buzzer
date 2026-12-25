@@ -101,8 +101,14 @@ const Fond = (() => {
     const voute = new THREE.Mesh(new THREE.PlaneGeometry(460, 170), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false, color: OMBRE })); voute.renderOrder = -9; g.add(voute); const terre = nappe(TERRE); terre.renderOrder = -8; g.add(terre);
     return { g, loin, charge() { loin.charge(); }, build(group, width) { suite(group, -LM * 1.32, width + LM * 1.2, LM, HM, SEA - 12, -150, mat(loin), -6); }, suit(x, y) { voute.position.set(x, y, -178); terre.position.set(x, SEA, 0); } };
   })();
-  const AUTRES = { 2: Glacier, 3: Foraine, 4: Grenadine, 5: Tambour };
-  function monde(n) { ici = n; plage.visible = n === 1; Glacier.g.visible = n === 2; Foraine.g.visible = n === 3; Grenadine.g.visible = n === 4; Tambour.g.visible = n === 5; if (n === 2) Glacier.charge(); if (n === 3) { Foraine.charge(); Foraine.nuit(1); } if (n === 4) Grenadine.charge(); if (n === 5) Tambour.charge(); }
+  /* ---------- Planète Bonbon : tout l'espace du dessin, sans horizon. Il suit la caméra en hauteur : il est très loin. ---------- */
+  const Sucrerie = (() => {
+    const g = new THREE.Group(), loin = image('fond6.webp'), KM = .088, LM = 2000 * KM, HM = 1125 * KM, TONS = ['#a99fcf', '#b0a3d4', '#c4a8d6', '#d3add4', '#c0a6d6', '#b6a2d4']; let ciel = null; g.visible = false; all.add(g);
+    const voute = new THREE.Mesh(new THREE.PlaneGeometry(460, 200), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false, map: canvasTex(4, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); TONS.forEach((k, i) => q.addColorStop(.25 + i / (TONS.length - 1) * .5, k)); c.fillStyle = q; c.fillRect(0, 0, w, h); }) })); voute.renderOrder = -9; g.add(voute);
+    return { g, loin, charge() { loin.charge(); }, build(group, width) { suite(group, -LM * 1.32, width + LM * 1.2, LM, HM, -HM / 2, -150, mat(loin), -6); ciel = group.children[group.children.length - 1]; }, suit(x, y) { voute.position.set(x, y, -178); if (ciel) ciel.position.y = y * .94 + 1; } };
+  })();
+  const AUTRES = { 6: Sucrerie, 2: Glacier, 3: Foraine, 4: Grenadine, 5: Tambour };
+  function monde(n) { ici = n; plage.visible = n === 1; Glacier.g.visible = n === 2; Foraine.g.visible = n === 3; Grenadine.g.visible = n === 4; Tambour.g.visible = n === 5; Sucrerie.g.visible = n === 6; if (n === 6) Sucrerie.charge(); if (n === 2) Glacier.charge(); if (n === 3) { Foraine.charge(); Foraine.nuit(1); } if (n === 4) Grenadine.charge(); if (n === 5) Tambour.charge(); }
   function carte(x, T) { mer.position.set(x, -.75, 4); vagues.position.set(x, -.74, -88); traits.offset.set((x + T * .4) / (460 / 13), T * .006); }
-  return { all, ready, planches: [planche, Glacier.monts, Glacier.rives, Foraine.loin, Foraine.pres, Grenadine.loin, Grenadine.pres, Tambour.loin], monde, nuit: Foraine.nuit, prepare() { Glacier.charge(); Foraine.charge(); Grenadine.charge(); Tambour.charge(); }, build, suit, carte, SEA };
+  return { all, ready, planches: [planche, Glacier.monts, Glacier.rives, Foraine.loin, Foraine.pres, Grenadine.loin, Grenadine.pres, Tambour.loin, Sucrerie.loin], monde, nuit: Foraine.nuit, prepare() { Glacier.charge(); Foraine.charge(); Grenadine.charge(); Tambour.charge(); Sucrerie.charge(); }, build, suit, carte, SEA };
 })();

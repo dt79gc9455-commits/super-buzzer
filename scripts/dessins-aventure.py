@@ -112,6 +112,11 @@ D5 = np.asarray(Image.open(os.path.join(IN, 'fond-5.jpg')).convert('RGB').resize
 Image.fromarray(np.dstack([D5, al]).astype('uint8'), 'RGBA').resize((1536, 864), Image.LANCZOS).save(os.path.join(OUT, 'fond5.webp'), quality=80, alpha_quality=84, method=6)
 print('jungle', [hexa(np.median(D5[k], 0)) for k in (4, 60, 150, 400, 700, 900, 1000, 1100)], 'brume', hexa(np.median(D5[1000:1090, 1000:1300], (0, 1))))
 
+# Planète Bonbon : fond6.webp = tout l'espace du dessin (posé à l'endroit puis en miroir) ; le haut et le bas se fondent dans le ciel ; un peu éclairci, pour que le chemin ressorte
+D6 = np.asarray(Image.open(os.path.join(IN, 'fond-6.jpg')).convert('RGB').resize((2000, 1125), Image.LANCZOS)).astype(float); D6 = D6 * .9 + np.array([226, 208, 232]) * .1; y6 = np.arange(1125); al = np.repeat((smooth(y6, 0, 120) * (1 - smooth(y6, 1010, 1122)) * 255)[:, None], 2000, 1)
+Image.fromarray(np.dstack([D6, al]).astype('uint8'), 'RGBA').resize((1536, 864), Image.LANCZOS).save(os.path.join(OUT, 'fond6.webp'), quality=80, alpha_quality=84, method=6)
+print('bonbon', [hexa(np.median(D6[k], 0)) for k in (4, 60, 200, 500, 800, 1000, 1100)])
+
 # Affiche : écran d'accueil
 aff = Image.open(os.path.join(IN, 'affiche.jpg')).convert('RGB'); aff.resize((1680, 945), Image.LANCZOS).save(os.path.join(OUT, 'affiche.webp'), quality=80, method=6)
 # Icônes : l'image touche tous les bords ; un peu de marge pour les téléphones qui coupent en rond

@@ -40,7 +40,7 @@ const Volcan = (() => {
 
   let group = null, room = '', T = 0, L = null;
   function build(game) {
-    const W = game.world, def = game.rooms[game.room].def; room = game.room; L = null; group = null; if (!THEMES.includes(def.theme)) return; group = new THREE.Group(); Vue.level.add(group); L = { cuves: [], pierres: [], luges: [], pistons: [], dalles: [], tapis: [], theos: 0 };
+    const W = game.world, def = game.rooms[game.room].def; room = game.room; L = null; group = null; if (!THEMES.includes(def.theme) && !W.volcan) return; group = new THREE.Group(); Vue.level.add(group); L = { cuves: [], pierres: [], luges: [], pistons: [], dalles: [], tapis: [], theos: 0 };
     const add = (m, x, y, z = 0) => { m.position.set(x, y, z); group.add(m); return m; }, car = (x, y) => (W.rows[W.h - 1 - y] || '')[x] || '.';
     W.sirops.forEach((z, i) => { const c = cuve(z.x1 - z.x0); add(c.g, (z.x0 + z.x1) / 2, z.y); L.cuves.push({ z, i, ...c }); });
     W.pierres.forEach((q, i) => { const m = mesh(roche(q.w, q.thick)); add(m, q.x + q.w / 2, q.y, -.1); L.pierres.push({ q, i, m, px: 0 }); });

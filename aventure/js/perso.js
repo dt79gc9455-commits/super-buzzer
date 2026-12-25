@@ -29,9 +29,9 @@ function makePerso(racer, tenue = null) {
   const set = (o) => Object.assign(goal, o), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 
   /* s : { state, vx, vy, dir, wall, slope } ; x : place, pour que les pas suivent le sol. */
-  let hang = 0;
+  let hang = 0, tourne = 0;
   function update(dt, s, x, y = 0) {
-    t += dt; const v = Math.abs(s.vx), speed = Math.min(1, v / 8), st = s.state; run = x * Math.PI * 2 / 2.5;
+    if (s.envers) s = { ...s, dir: -s.dir, wall: -s.wall }; /* tête en bas : tout est vu à l'envers */ t += dt; const v = Math.abs(s.vx), speed = Math.min(1, v / 8), st = s.state; run = x * Math.PI * 2 / 2.5;
     if (st !== was) { if (st === 'saut') punch = -.16; if (st === 'plongeon') roll = 0; was = st; }
     set({ yaw: s.dir * 1.02, lean: 0, legL: 0, legR: 0, lx: -.5, ly: .8, lz: .1, rx: .5, ry: .8, rz: .1, sink: 0, nod: 0, tail: Math.sin(t * 2.6) * .16, wag: 0, tilt: 0 });
     if (st === 'course') { // bras et jambes opposés, le corps penche et rebondit
@@ -63,7 +63,7 @@ function makePerso(racer, tenue = null) {
     roll = st === 'plongeon' ? Math.min(1, roll + dt * 7) : 0;
     punch = damp(punch, 0, 11, dt); const pull = st === 'saut' || st === 'chute' || st === 'plongeon' ? Math.min(.13, Math.abs(s.vy) * .0065) : 0, low = st === 'baisse' ? .8 : 1;
     now.tall = damp(now.tall, (1 + pull) * low, 20, dt); const tall = now.tall * (1 - punch), wide = 1 / Math.sqrt(Math.max(.4, tall));
-    over = damp(over, st === 'plafond' ? 1 : 0, 16, dt); root.scale.set(wide, tall, wide); hang = damp(hang, s.angle || 0, 30, dt); root.rotation.z = now.tilt + hang; turn.rotation.z = over * Math.PI; turn.position.y = over * 1.5; // au plafond : les pieds en haut
+    over = damp(over, st === 'plafond' || s.envers ? 1 : 0, s.envers || tourne > 0 ? 11 : 16, dt); tourne = s.envers ? .4 : Math.max(0, tourne - dt); root.scale.set(wide, tall, wide); hang = damp(hang, s.angle || 0, 30, dt); root.rotation.z = now.tilt + hang; turn.rotation.z = over * Math.PI; turn.position.y = over * (s.haut || 1.5) / (s.envers ? tall : 1); // au plafond : les pieds en haut
     turn.rotation.y = now.yaw + spin; flip.rotation.x = st === 'plongeon' && roll < 1 ? roll * 6.2832 : now.lean;
     k.body.position.y = now.sink; k.head.rotation.set(now.nod, 0, 0); k.legs[0].rotation.x = now.legL; k.legs[1].rotation.x = now.legR; k.legs[0].position.y = k.legs[1].position.y = .5; k.hands([now.lx, now.ly, now.lz], [now.rx, now.ry, now.rz]);
     if (k.tail) k.tail.rotation.set(now.wag, 0, now.tail);

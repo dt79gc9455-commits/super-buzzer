@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Monde 3, Nuit Foraine (C18) fait, testé et validé par l'utilisateur (T2), avec les dessins G10 et G11. Monde 4, Volcan Grenadine (C19) fait, testé et validé par l'utilisateur (T2), avec les dessins G12 et G13. Monde 5, Jungle Tambour (C20) fait, testé et validé par l'utilisateur (T2), avec les dessins G14 et G15. Ensuite, au choix : le monde 6, Planète Bonbon (C21), ou musiques et bruitages (C23).
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait, testé et validé par l'utilisateur (T2), avec les dessins G8 et G9. Monde 3, Nuit Foraine (C18) fait, testé et validé par l'utilisateur (T2), avec les dessins G10 et G11. Monde 4, Volcan Grenadine (C19) fait, testé et validé par l'utilisateur (T2), avec les dessins G12 et G13. Monde 5, Jungle Tambour (C20) fait, testé et validé par l'utilisateur (T2), avec les dessins G14 et G15. Monde 6, Planète Bonbon (C21) fait et testé, avec les dessins G16 et G17 : à valider par l'utilisateur (T2), pas encore en ligne. Les 24 niveaux existent. Ensuite, au choix : jouer avec les 8 Zinzins (C22), ou musiques et bruitages (C23).
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 25 décembre 2026 : jeu et page d'essai ouverts sans erreur, 60 fichiers, environ 2 Mo au premier chargement.
 
@@ -225,6 +225,18 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Image : `aventure/js/jungle.js`, planche `fond5.webp`. Thèmes `jungle`, `souche` (salles secrètes), `temple` (5-3), `totem` (forteresse).
 - Tests : `test/aventure-monde5.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 5-` ne lance que les niveaux du monde 5.
 - Reste à faire : Kiki, qui plane plus longtemps, vient avec « Jouer avec les 8 Zinzins » (C22).
+
+### Ce que C21 a mis en place
+
+- `pesanteur` : la pesanteur du niveau (0,5 en 6-1 : on saute deux fois plus haut). `planetes` : des planètes rondes et un donut géant ; on marche dessus, et dans le donut.
+- `envers` : des zones où la pesanteur se renverse. Rouki marche au plafond, ses commandes gauche et droite ne changent pas. Voile violet et flèches turquoise vers le haut dedans, flèches jaunes vers le bas juste à côté.
+- Caramel (`%`) : on marche lentement et on saute moins haut. Gelée (`U`) : elle renvoie, plus haut si on garde Saut appuyé ; elle marche aussi au plafond. Des chevrons blancs montrent le sens.
+- Ennemis : Gélatou (`u`) se coupe en deux petits quand on lui saute dessus ; Tournicotte (`l`) tourne, s'arrête avec des étoiles autour de la tête (on peut alors sauter dessus), tremble et repart.
+- Cuillère-Fusée, le dernier combat : 1. des bonbons à renvoyer en sautant dessus (monde 1) ; 2. le sol chauffe d'un côté, quatre lampes comptent, et des biscuits sautent en rythme pour monter (mondes 4 et 5) ; 3. la pesanteur se renverse, toujours annoncée par de grandes flèches, et on retombe sur le baron.
+- La forteresse 6-F reprend une idée de chaque monde, dans l'ordre : cordes, glace, grande roue, sirop et pierres, rythme, puis tête en bas.
+- Image : `aventure/js/bonbon.js`, planche `fond6.webp`. Thèmes `bonbon`, `gelee` (6-2), `sucre` (salles secrètes), `gateau` (forteresse).
+- Tests : `test/aventure-monde6.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes. `node test/aventure-partie.test.js 6-` ne lance que les niveaux du monde 6.
+- Reste à faire : Zed et son double saut viennent avec « Jouer avec les 8 Zinzins » (C22) ; la vraie fin de l'histoire avec C26.
 
 ## 7. Les dangers
 
@@ -450,7 +462,7 @@ Ordre : le monde 1 en entier (étape 8), puis les mondes dans l'ordre (étape 10
 - [ ] 7. Les 4 pouvoirs (C11, C12)
 - [x] 8. Le premier monde complet (C13 à C15)
 - [x] 9. Les dessins (G1 à G7, C16)
-- [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21) : mondes 2, 3 et 4 faits
+- [ ] 10. Les 5 autres mondes (G8 à G17, C17 à C21) : mondes 2 à 5 validés, monde 6 fait, à valider
 - [ ] 11. Jouer avec les 8 Zinzins (C22)
 - [ ] 12. Musiques et bruitages (C23)
 - [ ] 13. De 1 à 4 joueurs en ligne (C24, C25)

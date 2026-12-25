@@ -43,7 +43,7 @@ const Foire = (() => {
 
   let group = null, room = '', T = 0, L = null, nuit = 1, signes = null; const M = new THREE.Matrix4();
   function build(game) {
-    const W = game.world, def = game.rooms[game.room].def; room = game.room; L = null; group = null; Objets.luit(0); if (!['foraine', 'tunnel', 'chapiteau'].includes(def.theme)) return; group = new THREE.Group(); Vue.level.add(group); L = { roues: [], wagons: [], barres: [], bords: null, lampe: null, coupe: null, fin: 0 }; nuit = 1; signes = signes || Object.fromEntries(['haut', 'bas', 'change'].map((n) => [n, signe(n)]));
+    const W = game.world, def = game.rooms[game.room].def; room = game.room; L = null; group = null; Objets.luit(0); if (!['foraine', 'tunnel', 'chapiteau'].includes(def.theme) && !W.roues.length) return; group = new THREE.Group(); Vue.level.add(group); L = { roues: [], wagons: [], barres: [], bords: null, lampe: null, coupe: null, fin: 0 }; nuit = 1; signes = signes || Object.fromEntries(['haut', 'bas', 'change'].map((n) => [n, signe(n)]));
     const add = (m, x, y, z = 0) => { m.position.set(x, y, z); group.add(m); return m; }, grotte = def.theme === 'tunnel';
     for (const q of W.roues) { const g = add(grande(q.r, q.n), q.x, q.y, -1.75); add(pieds(q.r, q.y + 2), q.x, q.y, -2.15); L.roues.push({ q, g }); }
     W.luges.forEach((l, i) => {
@@ -59,7 +59,7 @@ const Foire = (() => {
     if (W.pannes.length) { // le bord des plateformes, qui luit pendant une panne
       const cells = []; for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++) { if (!W.pannes.some((z) => x > z.x0 - 6 && x < z.x1 + 6)) continue; const t = W.tile(x, y), u = W.tile(x, y + 1); if (t && (t.solid || t.over) && !(u && u.solid)) cells.push([x + .5, y + 1.02, t.over ? .62 : .9]); } const m = new THREE.InstancedMesh(G.box(.86, .07, .07), phospho, cells.length); cells.forEach((c, i) => m.setMatrixAt(i, M.makeTranslation(...c))); m.frustumCulled = false; group.add(m);
     }
-    if (W.pannes.length || game.combat && game.combat.nuit !== undefined || def.boss) { L.lampe = new THREE.PointLight('#ffe0b0', 0, 9, 1.1); group.add(L.lampe); }
+    if (W.pannes.length || game.combat && game.combat.nuit !== undefined || def.boss && def.theme === 'chapiteau') { L.lampe = new THREE.PointLight('#ffe0b0', 0, 9, 1.1); group.add(L.lampe); }
   }
   function event(e, game) {
     if (!L) return; const p = game.p; if (['clignote', 'noir', 'lumiere', 'panneau', 'capot'].includes(e.t)) Sons.joue(e.t);
