@@ -2,13 +2,14 @@
 /* Le robot des combats : lit les gestes annoncés de la machine, comme un joueur attentif, et rend les commandes d'un pas. */
 const { DT } = require('../shared/aventure'), { NEIGE, RONDE } = require('../shared/aventure-boss');
 const vers = (p, x, tol = .25) => Math.abs(x - p.x) < tol ? 0 : Math.sign(x - p.x);
+let perche = false; // Bulo saute assez haut pour passer par-dessus la pince : il doit d’abord se poser dessus
 const pincetout = (i, g) => {
-  const c = g.combat, p = g.p, up = !p.ground && p.vy > 0; if (c.etat === 'dort') return { x: 1 }; if (c.etat === 'fini') return { x: 1 };
+  const c = g.combat, p = g.p; if (p.ground) perche = p.y > c.sol + 1.95; const up = !p.ground && p.vy > 0; if (c.etat === 'dort') return { x: 1 }; if (c.etat === 'fini') return { x: 1 };
   const mid = (c.def.x0 + c.def.x1) / 2, side = c.x > mid ? -1 : 1, lure = c.x + side * 6.5, left = c.duree - c.t; if (c.etat !== 'geste') return { x: vers(p, lure) };
   if (c.geste === 'leve') return { x: left > .5 ? vers(p, lure, .6) : -side };
   if (c.geste === 'tape') return { x: -side };
   if (c.geste === 'coince') {
-    const top = c.sol + 2, on = p.y > top - .05, d = Math.abs(p.x - c.x); if (!on) { const edge = c.pince.x + side * 1.9; if (p.ground && Math.abs(p.x - c.pince.x) < 2.4) return { x: vers(p, c.pince.x), jump: true }; if (p.ground) return { x: vers(p, c.pince.x - side * 2) || side }; return { x: vers(p, c.pince.x), jump: up }; }
+    const on = p.don.jump ? perche : p.y > c.sol + 1.95, d = Math.abs(p.x - c.x); if (!on) { const edge = c.pince.x + side * 1.9; if (p.ground && Math.abs(p.x - c.pince.x) < 2.4) return { x: vers(p, c.pince.x), jump: true }; if (p.ground) return { x: vers(p, c.pince.x - side * 2) || side }; return { x: vers(p, c.pince.x), jump: up }; }
     return { x: vers(p, c.x), jump: up || (p.ground && d < 3.4 && p.y > c.sol + 3) };
   }
   if (c.geste === 'arme') return { x: vers(p, mid) };
@@ -84,4 +85,6 @@ let saut = null; const cuillere = (i, g) => {
   saut = null; if (c.etat !== 'geste') return { x: vers(p, mid, 1) }; const b = c.billes.find((q) => Math.abs(q.x - p.x) < 3.5 && (p.x - q.x) * q.d > -.4); if (b && p.flip) return { x: 0, jump: monte || p.ground };
   if (c.geste === 'bille') return { x: 0, jump: monte }; if (c.geste === 'charge' || c.geste === 'renverse') return { x: vers(p, c.x + (p.x < c.x ? -5 : 5), 1) }; return { x: vers(p, c.x, .3) };
 };
-module.exports = { pincetout, pellemele, rondefolle, pincepelle, totem, cuillere };
+/* Zed : ne pas gâcher un saut par le deuxième, il retomberait à côté. */
+const sage = (f) => (i, g) => { const c = f(i, g); return g.p.don.double && c.jump && !g.p.ground && !g.p.held ? { ...c, jump: false } : c; };
+module.exports = Object.fromEntries(Object.entries({ pincetout, pellemele, rondefolle, pincepelle, totem, cuillere }).map(([k, f]) => [k, sage(f)]));

@@ -57,13 +57,19 @@
     '+': { solid: true },                        // le bois du bateau : comme le sol
     '&': { solid: true, gate: true },            // vanne : fermée à marée haute, ouverte à marée basse
     ':': { solid: true, fele: true },            // sol fissuré : un gros bloc de glace passe au travers
+    'N': { solid: true, fer: true },             // caisse de fer : solide pour tous, sauf pour Grizou
     '$': { solid: true, roc: true },             // dalle de roche fêlée : la machine du baron la casse
     '~': { froid: true },                        // eau glacée : comme un trou ; un bloc de glace la bouche
     '|': { mast: true },                         // mât : on y grimpe
     '/': { h: [0, 1] }, '\\': { h: [1, 0] },     // pentes raides
     '(': { h: [0, .5] }, ')': { h: [.5, 1] }, '[': { h: [1, .5] }, ']': { h: [.5, 0] }, // pentes douces, par deux
   };
-  const sign = Math.sign, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, to, by) => v < to ? Math.min(to, v + by) : Math.max(to, v - by);
+  /* Le petit avantage de chaque Zinzin. Sans personnage (qui: null), tout le monde a les mêmes règles : les niveaux sont faits pour elles, donc aucun avantage n'est jamais obligatoire.
+     spin : secondes de vrille ; jump : départ du saut ; onde : le plongeon bat aussi les ennemis au sol, à cette distance ; accroche : secondes sans glisser contre un mur ; fer : casse les caisses de fer ; plane, planeFall : secondes de vol plané après la vrille, Saut tenu, et vitesse de descente ; double : vitesse du deuxième saut ; run : vitesse de course. */
+  const DONS = {
+    rouki: { spin: .46 }, bulo: { jump: 20.55 }, momo: { onde: 2.6 }, lulu: { accroche: 1.6 }, grizou: { fer: true }, kiki: { plane: .8, planeFall: 3.4 }, zed: { double: 15.5 }, pipa: { run: 8.9 },
+  };
+  const RIEN = {}, sign = Math.sign, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, to, by) => v < to ? Math.min(to, v + by) : Math.max(to, v - by);
 
   /* maree : { bas, haut, time, rise, crue } : hauteur de l'eau à marée basse et haute, secondes pour un cycle, pour monter ou descendre ; crue { x, to, speed } : passé x, l'eau monte jusqu'à to sans redescendre.
      cordes : { x, y, len, amp, time, late } : attache, longueur, angle le plus grand, secondes d'un aller-retour, retard (0 à 1). ponts : { x, y, w, amp, time } (ou { libre, x, w, y0, y1 } : le bras d'une machine, posé par le combat) : pont qui penche autour de son milieu ; amp : pente la plus forte.
@@ -139,42 +145,44 @@
 
   /* Un personnage. commandes : { x: -1 à 1, up, down, jump, power }, où jump, down et power disent si le bouton est tenu ; up ne sert qu'à grimper.
      power (le champ) : le pouvoir porté, donné par la partie. Piment et Miel changent le mouvement.
-     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache' | 'bulle' | 'eclate' | 'plonge' | 'brasse' | 'corde' | 'mat' | 'quitte' | 'craque' | 'crue' | 'gelee' | 'bascule', ... } */
+     step renvoie les événements à montrer : { t: 'saut' | 'mur' | 'vrille' | 'plongeon' | 'sol' | 'plouf' | 'tambour' | 'tete' | 'trou' | 'ruee' | 'brise' | 'colle' | 'lache' | 'bulle' | 'eclate' | 'plonge' | 'brasse' | 'corde' | 'mat' | 'quitte' | 'craque' | 'crue' | 'gelee' | 'bascule' | 'double' | 'fer', ... } */
   class Player {
-    constructor({ x, y, g = 1 }) {
-      Object.assign(this, { x, y, g, vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
+    constructor({ x, y, g = 1, qui = null }) {
+      Object.assign(this, { x, y, g, qui, agrippe: 0, plane: 0, double: false, // qui : son personnage ; agrippe : temps passé accroché au mur ; plane : vol plané qui reste ; double : deuxième saut déjà fait
+         vx: 0, vy: 0, h: CFG.height, dir: 1, ground: false, low: false, spin: 0, spun: false, dive: false, wall: 0, last: 0, // last : côté du dernier saut de mur
         coyote: 0, buffer: 0, lock: 0, still: 0, boing: 0, boingY: 0, slope: 0, slopeY: 0, rising: false, ride: null, on: null, held: false, ducked: false, safe: { x, y, g },
         power: null, shot: false, rush: 0, hot: 0, cling: 0, loose: 0, bubble: 0, wet: false, aired: false,
-        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null, blocs: null, casse: null, glacons: null, boule: null, departs: null, propres: null, wagon: null, veut: 0, pousse: 0, montes: null, enfonce: null, fil: null, tours: null, tourne: null, tires: null, levier: -1 }); // fil : la liane tendue où il glisse ; tours : quarts de tour de chaque salle, jamais modifié sur place ; tourne : le quart de tour en cours ; tires : combien de fois chaque levier a servi ; levier : celui sur lequel il se tient déjà
+        swim: false, flood: null, rope: null, along: 0, pole: null, free0: 0, weak: null, blocs: null, casse: null, glacons: null, boule: null, departs: null, propres: null, wagon: null, veut: 0, pousse: 0, montes: null, enfonce: null, fil: null, tours: null, tourne: null, tires: null, levier: -1, cogne: null }); // fil : la liane tendue où il glisse ; tours : quarts de tour de chaque salle, jamais modifié sur place ; tourne : le quart de tour en cours ; tires : combien de fois chaque levier a servi ; levier : celui sur lequel il se tient déjà
       // blocs : les blocs de glace, jamais modifiés sur place ; casse : sol fissuré ouvert ; glacons : { numéro: instant où il a tremblé } ; boule : la boule de neige qui poursuit ; departs : { luge: instant du départ } ; propres : les luges, à leur place pour ce joueur ; wagon : numéro du wagon quitté en sautant, tant qu'il est en l'air au-dessus ; swim : dans l'eau ; flood : début de la crue ; rope, along : corde tenue, et à quelle distance de l'attache ; pole : mât tenu ; free0 : temps avant de s'accrocher à nouveau ; weak : planches touchées, { 'x,y': instant }, jamais modifié sur place
       // bubble : temps qu'il reste dans la bulle ; wet : elle flotte ; aired : déjà servie depuis le dernier sol ; rush : ruée en cours ; hot : recharge ; cling : collé à un mur (-1, 1) ou au plafond (2)
     }
     /* g : pesanteur (1 normale, 0,5 faible, -1 tête en bas). Tout se calcule « pieds en bas » : à l'envers, on retourne le monde. */
     get flip() { return this.g < 0; }
+    get don() { return DONS[this.qui] || RIEN; }
     at(W, cx, cy) { if (this.tours) [cx, cy] = W.source(this.tours, cx, cy); const t = W.tile(cx, this.flip ? W.h - 1 - cy : cy); if (t && t.weak && this.gone(W, cx, cy)) return undefined; if (t && t.fele && this.casse && this.casse[cx + ',' + cy]) return undefined; if (t && t.gate && (!W.shut(this.flood) || (this.x + HALF > cx && this.x - HALF < cx + 1 && this.y + this.h > cy && this.y < cy + 1))) return undefined; /* jamais coincé dans une vanne */ return t && t.h && this.flip ? TILES['#'] : t; }
     gone(W, cx, cy) { const t = this.weak && this.weak[cx + ',' + cy]; if (t === undefined || t === null) return false; const s = (W.tick - t) * DT; return s > CFG.crumble && s < CFG.crumble + CFG.regrow; } // planche tombée
     water(W) { return this.flip ? null : W.maree ? W.tide(W.tick, this.flood) : W.sea; }
     solid(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid; }
-    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.gelee && !t.door && !t.gate && !t.fele && !t.roc; } // un sol qui sera encore là plus tard
+    firm(W, cx, cy) { const t = this.at(W, cx, cy); return !!t && !!t.solid && !t.crate && !t.drum && !t.gelee && !t.door && !t.gate && !t.fele && !t.roc && !t.fer; } // un sol qui sera encore là plus tard
     under(W, kind) { const cy = Math.round(this.y) - 1; return [...new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])].filter((cx) => (this.at(W, cx, cy) || {})[kind]).map((cx) => [cx, this.flip ? W.h - 1 - cy : cy]); }
     top(W, m) { return this.flip ? W.h - m.y + m.thick : m.y; } // dessus d'une plateforme mobile
 
     get state() {
-      return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.fil !== null ? 'fil' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.vy > 0 ? 'saut' : 'chute';
+      return this.bubble > 0 ? 'bulle' : this.rope !== null ? 'corde' : this.fil !== null ? 'fil' : this.pole !== null ? 'mat' : this.swim ? 'nage' : this.rush > 0 ? 'ruee' : this.cling === 2 ? 'plafond' : this.cling ? 'grimpe' : this.dive ? 'plongeon' : this.still > 0 && this.still <= CFG.thud ? 'plouf' : this.ground ? this.low ? 'baisse' : Math.abs(this.vx) > .3 ? 'course' : 'attente' : this.wall ? 'mur' : this.spin > 0 ? 'vrille' : this.plane > 0 && this.held && this.vy < 0 ? 'plane' : this.vy > 0 ? 'saut' : 'chute';
     }
 
     step(W, inp = {}) { if (!W.neige && !W.foire && !W.volcan && !W.jungle && !W.bonbon) return this.move(W, inp); const ev = []; if (W.bonbon) this.bascule(W, ev); if (W.jungle && this.bat(W, inp, ev)) return ev; if (W.neige) this.glacier(W, ev); if (W.foire) this.fete(W, ev); if (W.volcan) this.fournaise(W, ev); ev.push(...this.move(W, inp)); if (W.foire) this.assis(); if (W.volcan) this.brule(W, ev); return ev; }
     move(W, inp) {
-      const ev = [], C = CFG, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
+      const ev = [], C = CFG, D = DONS[this.qui] || RIEN, RUN = D.run || C.run, jump = !!inp.jump, down = !!inp.down, duck = down && !this.ducked; let press = jump && !this.held; const fire = !!inp.power && !this.shot; this.held = jump; this.ducked = down; this.shot = !!inp.power;
       const turn = () => { if (this.flip) this.y = W.h - this.y - this.h; }; turn();
       for (const k of ['coyote', 'buffer', 'lock', 'still', 'slope', 'boing', 'hot', 'free0']) this[k] = Math.max(0, this[k] - DT);
       const sea = this.water(W); if (W.maree && W.maree.crue && this.flood === null && this.x > W.maree.crue.x) { this.flood = W.tick; ev.push({ t: 'crue' }); }
       if (this.rope !== null) { this.swing(W, inp, press, ev); return ev; } if (this.fil !== null) { this.zip(W, inp, press, ev); return ev; } if (this.pole !== null) { this.climbing(W, inp, press, ev); return ev; }
       if (this.cling) { if (this.power !== 'miel') this.cling = 0; else { this.stick(W, inp, press, duck, ev); turn(); return ev; } }
-      if (this.ground) this.aired = false;
+      if (this.ground) { this.aired = this.double = false; this.agrippe = this.plane = 0; }
       if (this.bubble > 0) { this.fly(W, inp, press, fire, ev); turn(); return ev; }
       if (fire && this.power === 'bulle' && !this.hot && !this.still && (!this.aired || (sea !== null && this.y < sea + 1.2)) && this.free(W, this.x, this.y, C.height)) { // Bulle : une fois par saut, et toujours au ras de l'eau
-        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.dive = this.spun = this.rising = false; this.swim = false; this.wet = sea !== null && !inp.up && (W.maree ? this.y < sea : this.y < sea + 1.2 && !this.floor(W, this.y + .1, -1, 0)); this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
+        this.leave(); this.setLow(false); this.bubble = C.bubble; this.aired = true; this.dive = this.spun = this.rising = this.double = false; this.swim = false; this.wet = sea !== null && !inp.up && (W.maree ? this.y < sea : this.y < sea + 1.2 && !this.floor(W, this.y + .1, -1, 0)); this.spin = this.lock = this.wall = this.buffer = this.last = 0; this.vy = Math.max(-6, Math.min(this.vy, C.rise)); ev.push({ t: 'bulle' }); this.fly(W, inp, false, false, ev); turn(); return ev;
       }
       if (fire && this.power === 'piment' && !this.rush && !this.hot && !this.still) { // Piment : la ruée, tout droit
         this.rush = C.rushTime; if (Math.abs(inp.x || 0) >= C.tilt) this.dir = sign(inp.x); this.dive = this.rising = false; this.spin = this.lock = 0; ev.push({ t: 'ruee', dir: this.dir });
@@ -182,7 +190,7 @@
       if (W.maree && !this.rush && sea !== null && this.y + .75 < sea) { this.paddle(W, inp, press, sea, ev); return ev; } this.swim = false;
       if (!this.flip && !this.rush && !this.dive && !this.free0 && !this.lock && !this.bubble && (!this.ground || inp.up) && this.catch(W, ev, this.ground)) return ev;
       const rushing = this.rush > 0; if (rushing) press = false;
-      let want = clamp(inp.x || 0, -1, 1); want = Math.abs(want) < C.tilt ? 0 : sign(want) * (Math.abs(want) < C.push ? C.walk : C.run);
+      let want = clamp(inp.x || 0, -1, 1); want = Math.abs(want) < C.tilt ? 0 : sign(want) * (Math.abs(want) < C.push ? C.walk : RUN);
       if (this.lock > 0) want = this.vx; if (this.still > 0) want = 0;
 
       if (this.ride) { // emporté par la plateforme
@@ -204,7 +212,7 @@
         if (this.low && this.ground) want = this.free(W, this.x, this.y, C.height) ? 0 : sign(want) * Math.min(Math.abs(want), C.crawl);
         want *= s.speed || 1; const slow = Math.abs(want) < Math.abs(this.vx) || want * this.vx < 0;
         const rate = this.ground ? (slow ? C.brake : C.accel) * (this.low && slow ? .25 : 1) * (s.grip || 1) : slow && !want ? C.airBrake : C.airAccel;
-        const fast = W.glace && Math.abs(this.vx) > C.run && want * this.vx >= 0 && (!this.ground || s.grip); if (!this.dive) this.vx = toward(this.vx, want, (fast ? this.low ? 2 : want ? C.keep : C.keep * 2 : rate) * DT); // plus vite que la course : la glace garde l'élan, même en sautant
+        const fast = W.glace && Math.abs(this.vx) > RUN && want * this.vx >= 0 && (!this.ground || s.grip); if (!this.dive) this.vx = toward(this.vx, want, (fast ? this.low ? 2 : want ? C.keep : C.keep * 2 : rate) * DT); // plus vite que la course : la glace garde l'élan, même en sautant
       }
       if (rushing) { this.vx = this.dir * C.rush; this.vy = 0; } else if (inp.x && Math.abs(inp.x) >= C.tilt && !this.lock) this.dir = sign(inp.x);
 
@@ -216,11 +224,12 @@
         if (this.ground || this.coyote > 0) {
           if (!this.low || this.free(W, this.x, this.y, C.height)) {
             if (this.low) this.setLow(false); const m = this.ride; if (m) { if (m.wagon) this.wagon = m.luge; else this.vx += this.elan(m); } if (s.belt) this.vx += s.belt;
-            this.vy = C.jump * (s.jump || 1) * (Math.abs(this.g) < 1 ? .85 : 1); this.leave(); this.buffer = 0; this.rising = true; ev.push({ t: 'saut' });
+            this.vy = (D.jump || C.jump) * (s.jump || 1) * (Math.abs(this.g) < 1 ? .85 : 1); this.leave(); this.buffer = 0; this.rising = true; ev.push({ t: 'saut' });
           }
         } else if (near && near !== this.last) { // jamais deux fois de suite sur le même mur : un seul mur ne se grimpe pas
-          this.vx = -near * C.wallX; this.vy = C.wallY; this.dir = -near; this.last = near; this.lock = C.wallLock; this.buffer = 0; this.rising = true; this.spun = false; this.spin = 0; ev.push({ t: 'mur' });
-        } else if (press && !this.spun && !this.soon(W)) { this.spun = true; this.spin = C.spin; this.buffer = 0; ev.push({ t: 'vrille' }); }
+          this.vx = -near * C.wallX; this.vy = C.wallY; this.dir = -near; this.last = near; this.lock = C.wallLock; this.buffer = 0; this.rising = true; this.spun = this.double = false; this.spin = this.agrippe = this.plane = 0; ev.push({ t: 'mur' });
+        } else if (press && D.double && !this.double && !this.spun && !this.soon(W)) { this.double = true; this.vy = Math.max(this.vy, D.double * (Math.abs(this.g) < 1 ? .85 : 1)); this.rising = true; this.buffer = 0; ev.push({ t: 'double' }); // Zed : un deuxième saut, puis la vrille
+        } else if (press && !this.spun && !this.soon(W)) { this.spun = true; this.spin = D.spin || C.spin; this.plane = D.plane || 0; this.buffer = 0; ev.push({ t: 'vrille' }); }
       }
       if (duck && !this.ground && !this.dive && !rushing) { this.dive = true; this.vx = 0; this.spin = 0; this.rising = false; this.vy = -C.dive; ev.push({ t: 'plongeon' }); }
       if (this.rising && !jump) { this.vy = Math.min(this.vy, C.cut); this.rising = false; } if (this.vy <= 0) this.rising = false;
@@ -234,7 +243,8 @@
       if (!this.ground && !this.dive && !rushing) {
         this.vy -= (this.vy > 0 ? C.up : C.down) * G * DT; let max = G < 1 ? C.float : C.fall;
         if (this.spin > 0 && this.vy <= 0) { this.spin = Math.max(0, this.spin - DT); max = C.spinFall; }
-        else if (near && this.vy < 0 && sign(want) === near && !this.lock) { this.wall = near; max = C.slide; }
+        else if (near && this.vy < 0 && sign(want) === near && !this.lock) { this.wall = near; max = C.slide; if (this.agrippe < (D.accroche || 0)) { this.agrippe += DT; max = 0; } } // Lulu : ses griffes la tiennent un moment
+        else if (this.plane > 0 && jump && this.vy < 0) { this.plane = Math.max(0, this.plane - DT); max = D.planeFall; } // Kiki : il bat des ailes
         this.vy = Math.max(this.vy, -max);
       }
 
@@ -243,17 +253,18 @@
       if (rushing) { // casse ce qu'il traverse, puis reprend sa course
         const cells = this.crates(W); if (cells.length) ev.push({ t: 'brise', cells }); this.rush = Math.max(0, this.rush - DT); if (this.rush < E) { this.rush = 0; this.hot = C.rushRest; this.vx = clamp(this.vx, -C.run, C.run); }
       }
+      if (this.cogne) { ev.push({ t: 'fer', cells: [this.cogne] }); this.cogne = null; this.vx = this.dir * 2; } // Grizou fonce dans une caisse de fer
       this.moveY(W, x0, ev); this.wallEnd(W);
-      if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - this.h : this.y, g: this.g };
+      if (this.ground && !this.ride && !(this.on && this.on.h) && this.firm(W, Math.floor(this.x - HALF), Math.round(this.y) - 1) && this.firm(W, Math.floor(this.x + HALF), Math.round(this.y) - 1)) this.safe = { x: this.x, y: this.flip ? W.h - this.y - C.height : this.y, g: this.g }; // debout, même s’il est baissé
       turn();
-      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h || (W.neige && (this.at(W, Math.floor(this.x), Math.floor(this.y + .25)) || {}).froid)) { const at = this.safe; Object.assign(this, new Player(at), { held: jump, ducked: down, still: CFG.back, blocs: this.blocs, casse: this.casse, montes: this.montes, tours: this.tours, tires: this.tires, levier: this.levier }); ev.push({ t: 'trou' }); }
+      if (this.flip ? this.y > W.h + 2 : this.y < -2 - this.h || (W.neige && (this.at(W, Math.floor(this.x), Math.floor(this.y + .25)) || {}).froid)) { const at = this.safe; Object.assign(this, new Player({ ...at, qui: this.qui }), { held: jump, ducked: down, still: CFG.back, blocs: this.blocs, casse: this.casse, montes: this.montes, tours: this.tours, tires: this.tires, levier: this.levier }); ev.push({ t: 'trou' }); }
       return ev;
     }
 
     /* ---------- Planète Bonbon : la pesanteur de l'endroit. En passant dans une zone renversée, il garde son élan et retombe de l'autre côté. ---------- */
     bascule(W, ev) {
       const g = W.gravite(this.x, this.y + this.h / 2); if (g === this.g) return; const turn = g * this.g < 0; this.g = g; if (!turn) return;
-      this.leave(); this.vy = -this.vy; this.rope = this.fil = this.pole = null; this.cling = this.last = this.spin = this.wall = this.lock = this.boing = 0; this.rising = this.dive = this.spun = false; ev.push({ t: 'bascule', envers: g < 0, x: this.x, y: this.y + this.h / 2 });
+      this.leave(); this.vy = -this.vy; this.rope = this.fil = this.pole = null; this.cling = this.last = this.spin = this.wall = this.lock = this.boing = 0; this.rising = this.dive = this.spun = this.double = false; ev.push({ t: 'bascule', envers: g < 0, x: this.x, y: this.y + this.h / 2 });
     }
     /* ---------- Jungle Tambour : les temps qui battent, et les salles qui tournent. Vrai : une salle tourne, Rouki attend. ---------- */
     elan(m) { const v = m.dx / DT; return m.pas ? clamp(v, -4, 4) : v; } // une plateforme du rythme part vite : elle ne le lance pas au loin
@@ -313,7 +324,7 @@
     }
     brule(W, ev) { // dans le sirop : comme un trou ; mais si le sirop a déjà noyé le dernier sol sûr, il bondit
       const l = this.sirop(W); if (l === null || this.y > l - CFG.dip2) return; const s = this.safe, m = this.sirop(W, s.x), at = { x: this.x, y: l };
-      if (m === null || s.y > m + .5) { Object.assign(this, new Player(s), { held: this.held, ducked: this.ducked, still: CFG.back, montes: this.montes }); ev.push({ t: 'trou', sirop: true, ...at }); }
+      if (m === null || s.y > m + .5) { Object.assign(this, new Player({ ...s, qui: this.qui }), { held: this.held, ducked: this.ducked, still: CFG.back, montes: this.montes }); ev.push({ t: 'trou', sirop: true, ...at }); }
       else { this.setLow(false); this.leave(); this.cling = this.bubble = this.rush = this.last = this.spin = this.still = 0; this.rising = this.dive = this.spun = false; this.y = l; this.vy = CFG.burn; ev.push({ t: 'brule', ...at }); }
     }
     assis() { // on ne sort pas d'un wagon qui roule
@@ -433,7 +444,7 @@
     }
     crates(W) { const l = []; for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) for (let cx = Math.floor(this.x - HALF + E); cx <= Math.floor(this.x + HALF - E); cx++) if ((this.at(W, cx, cy) || {}).crate) l.push([cx, this.flip ? W.h - 1 - cy : cy]); return l; } // les caisses que le corps traverse
 
-    hop() { this.leave(); this.cling = this.bubble = 0; this.rope = this.pole = this.fil = null; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
+    hop() { this.leave(); this.cling = this.bubble = this.agrippe = this.plane = 0; this.double = false; this.rope = this.pole = this.fil = null; this.aired = false; this.vy = this.held ? CFG.hopHigh : CFG.hop; this.rising = this.held; this.dive = this.spun = false; this.spin = this.last = this.still = this.buffer = 0; } // rebondit sur un ennemi
     recoil(d) { this.cling = this.rush = this.bubble = 0; this.rope = this.pole = this.fil = null; this.free0 = .5; if (!this.low) { this.leave(); this.vy = CFG.hitY; this.lock = CFG.hitLock; } this.vx = d * CFG.hitX; this.dive = this.rising = false; this.spin = this.still = this.buffer = 0; } // repoussé par un ennemi
     setLow(on) { this.low = on; this.h = on ? CFG.low : CFG.height; }
     leave() { this.ground = false; this.ride = null; this.on = null; this.coyote = 0; }
@@ -454,6 +465,7 @@
       for (let cy = Math.floor(this.y + E); cy <= Math.floor(this.y + this.h - E); cy++) {
         const t = this.at(W, cx, cy), side = !t || (t.crate && this.rush > 0) ? 0 : t.solid ? 1 : t.h && enter ? t.h[d > 0 ? 0 : 1] : 0;
         if (side && this.y < cy + side - E && !(this.slope > 0 && cy + side <= this.slopeY + SLACK)) { // au bord d'une pente, on ne bute pas sur le palier
+          if (t.fer && this.don.fer && Math.abs(this.vx) > 5) { this.cogne = [cx, this.flip ? W.h - 1 - cy : cy]; return true; }
           if (this.vy <= 0 && cy + side - this.y <= .12 && this.free(W, nx, cy + side, this.h)) { this.y = cy + side; continue; } // petit rebord : on monte dessus
           const stop = d > 0 ? cx - HALF : cx + 1 + HALF; if (d > 0 ? stop < nx : stop > nx) { this.x = d > 0 ? Math.max(this.x, stop) : Math.min(this.x, stop); return true; } }
       }
@@ -497,13 +509,13 @@
       const ny = was ? y0 - run - .05 : y0 + this.vy * DT, look = () => this.floor(W, y0, ny, run); let f = look();
       if (f && f.y > y0 && !this.free(W, this.x, f.y, this.h)) { this.x = x0; this.vx = run = 0; f = look(); if (f && f.y > y0 && !this.free(W, x0, f.y, this.h)) f.y = y0; } // la pente monte vers un plafond : on s'arrête
       if (f && f.tile.drum) { // rebond
-        const fort = this.dive || this.buffer > 0; this.y = this.boingY = f.y; this.leave(); this.vy = fort ? CFG.drumHigh : CFG.drum; this.boing = fort ? 0 : CFG.drumTime + E; this.buffer = 0; this.dive = this.spun = this.rising = false; this.spin = 0; this.last = 0; ev.push({ t: 'tambour', fort, cells: this.under(W, 'drum') });
+        const fort = this.dive || this.buffer > 0; this.y = this.boingY = f.y; this.leave(); this.vy = fort ? CFG.drumHigh : CFG.drum; this.boing = fort ? 0 : CFG.drumTime + E; this.buffer = 0; this.dive = this.spun = this.rising = this.double = false; this.spin = 0; this.last = 0; ev.push({ t: 'tambour', fort, cells: this.under(W, 'drum') });
       } else if (f && f.tile.gelee) { // la gelée fait toujours rebondir ; Saut tenu : plus haut
-        const fort = this.held || this.dive; this.y = f.y; this.leave(); this.vy = fort ? CFG.gelHigh : CFG.gel; this.buffer = this.spin = this.last = 0; this.dive = this.spun = this.rising = false; ev.push({ t: 'gelee', fort, x: this.x, y: this.flip ? W.h - f.y : f.y });
+        const fort = this.held || this.dive; this.y = f.y; this.leave(); this.vy = fort ? CFG.gelHigh : CFG.gel; this.buffer = this.spin = this.last = 0; this.dive = this.spun = this.rising = this.double = false; ev.push({ t: 'gelee', fort, x: this.x, y: this.flip ? W.h - f.y : f.y });
       } else if (f) {
         if (f.tile.weak) { const cy = Math.round(f.y) - 1; for (const cx of new Set([Math.floor(this.x - HALF + E), Math.floor(this.x + HALF - E)])) { const k = cx + ',' + cy, t = this.weak && this.weak[k]; if ((this.at(W, cx, cy) || {}).weak && (t === undefined || t === null || (W.tick - t) * DT > CFG.crumble)) { this.weak = { ...this.weak, [k]: W.tick }; ev.push({ t: 'craque', cx, cy }); } } }
         this.y = f.y; this.on = f.tile; this.ride = f.ride; this.ground = true; if (f.tile.h) { this.slope = .1; this.slopeY = f.y; }
-        if (!was) { if (f.ride && !(f.ride.wagon && this.wagon !== null)) this.vx -= this.elan(f.ride); if (this.dive) { this.still = CFG.thud; ev.push({ t: 'plouf', v: -this.vy, cells: this.under(W, 'crate') }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
+        if (!was) { if (f.ride && !(f.ride.wagon && this.wagon !== null)) this.vx -= this.elan(f.ride); if (this.dive) { this.still = CFG.thud; const fer = this.don.fer ? this.under(W, 'fer') : [], onde = this.don.onde; ev.push({ t: 'plouf', v: -this.vy, cells: [...this.under(W, 'crate'), ...fer], ...(onde ? { onde } : {}) }); } else ev.push({ t: 'sol', v: -this.vy }); this.dive = this.spun = false; this.spin = 0; this.last = 0; }
         this.vy = 0;
       } else if (was) { // le sol s'arrête
         const m = this.ride; if (m && m.wagon) this.wagon = m.luge; else if (m) this.vx += this.elan(m); else if (this.on && this.on.belt) this.vx += this.on.belt; this.leave(); this.coyote = CFG.coyote + E; this.vy = 0; if (this.low && this.free(W, this.x, this.y, CFG.height)) this.setLow(false);
@@ -518,5 +530,5 @@
     get k() { return clamp(this.rest / DT, 0, 1); }
   }
 
-  return { CFG, DT, TILES, World, Player, Clock };
+  return { CFG, DONS, DT, TILES, World, Player, Clock };
 });

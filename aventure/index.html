@@ -49,11 +49,12 @@
   <p id="mot" role="status" hidden></p>
   <section id="plan" aria-label="La carte" hidden>
     <div id="p-haut"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cloche"/></svg><b id="p-total">0</b><i>Clochettes</i></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-piece"/></svg><b id="p-pieces">0</b><i>pièces</i></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ami"/></svg><b id="p-amis">0</b><i>sur 7 amis</i></span></div>
-    <button id="p-menu">Accueil</button>
+    <button id="p-heros" aria-label="Choisir ton Zinzin"><i class="tete-z" aria-hidden="true"></i><span>Zinzin</span><b id="p-neuf" hidden>!</b></button><button id="p-menu">Accueil</button>
     <div id="p-bas"><button id="p-g" class="fl" aria-label="Niveau d'avant">◀</button>
       <div id="p-fiche"><div class="nom"><b id="p-nom"></b><span id="p-num"></span></div><div class="res"><div id="p-cloches" class="trois" role="img"><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg><svg viewBox="0 0 24 24"><use href="#i-cloche"/></svg></div><span id="p-temps"></span></div><div class="act"><button id="p-go" class="big">Jouer</button><button id="p-debut" class="fl" aria-label="Recommencer le niveau depuis le début" hidden><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.300-5.200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.500 2.500v7h-7z" fill="currentColor"/></svg></button></div></div>
       <button id="p-d" class="fl" aria-label="Niveau d'après">▶</button></div>
   </section>
+  <section id="heros" aria-labelledby="h-titre" hidden><div class="feuille"><div class="tete"><h2 id="h-titre">Choisis ton Zinzin</h2><button id="h-ok" class="big">C’est bon</button></div><div id="h-liste"></div><p id="h-don" role="status"></p></div></section>
   <section id="menus" hidden>
     <div id="accueil"><h1 id="logo">Zinzin Aventure</h1><p>Le baron Ronchon a enfermé tes amis. Va les libérer !</p><div class="choix"><button id="a-jouer" class="big">Jouer</button><div class="deux2"><button id="a-reglages">Réglages</button><button id="a-aide">Aide</button></div></div></div>
     <div id="parties" class="feuille" hidden><div class="tete"><h2>Choisis ta partie</h2><button class="retour">Retour</button></div><div id="places"></div><p id="sur" role="status"></p></div>

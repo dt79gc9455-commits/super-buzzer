@@ -7,7 +7,7 @@
   const { DT, World, Player } = moteur, { ESPECES, PAR_CAR, Troupe } = ennemis, { Combat, MACHINES } = boss;
   const REGLES = {
     hearts: 3, purse: 50,                        // cœurs ; pièces pour en regagner un
-    crate: 3, chest: 10,                         // pièces d'une caisse, d'un coffre
+    crate: 3, fer: 15, chest: 10,                // pièces d'une caisse, d'une caisse de fer, d'un coffre
     gong: [5, 10, 20, 30, 50], step: 1.5,        // pièces de chaque gong, du bas vers le haut ; hauteur d'un gong
     shield: 2,                                   // secondes sans danger après avoir été touché
     drop: { x: 11, y: 5, pull: 24, slow: 3, rest: .45, max: 2, size: .3, life: 2 }, // goutte de miel : départ, pesanteur, secondes de ralenti, attente entre deux, nombre à la fois
@@ -20,7 +20,7 @@
   /* Les caractères d'un niveau, en plus du terrain (TILES). Un objet posé au sol se met dans la case juste au-dessus du sol. */
   const LEGENDE = {
     '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel : on colle', U: 'gelée : on rebondit, aussi au plafond', '-': 'plateforme traversable par-dessous', '~': 'eau glacée : comme un trou ; un gros bloc la bouche', ':': 'sol fissuré : un gros bloc de glace passe au travers', $: 'dalle de roche : la machine du baron la casse', g: 'gros bloc de glace à pousser, 2 cases sur 2 (la lettre : en bas à gauche)', y: 'bouton vert : remet les blocs à leur place', '!': 'glaçon : tremble puis tombe quand on passe dessous', '=': 'planche fragile : tombe après 0,6 s', '|': 'mât où grimper', '+': 'bois : comme le sol', '&': 'vanne : fermée à marée haute', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
-    '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue', h: 'cœur à ramasser', V: 'grille du baron', Q: 'cage de l’ami à libérer',
+    '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', N: 'caisse de fer : seul Grizou la casse', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue', h: 'cœur à ramasser', V: 'grille du baron', Q: 'cage de l’ami à libérer',
   };
   for (const s of Object.values(ESPECES)) if (s.car) LEGENDE[s.car] = s.nom;
   for (const c of 'ABCDEF') LEGENDE[c] = `toboggan ${c} (deux fois la même lettre : l'entrée et la sortie)`;
@@ -58,8 +58,8 @@
   }
 
   class Partie {
-    constructor(level) {
-      this.level = level; this.map = lire(level); this.rooms = {}; for (const [id, def] of Object.entries({ principale: level, ...(level.salles || {}) })) this.rooms[id] = { id, def, world: new World(def) };
+    constructor(level, qui = null) { // qui : le Zinzin qui joue, pour son petit avantage
+      this.level = level; this.qui = qui; this.map = lire(level); this.rooms = {}; for (const [id, def] of Object.entries({ principale: level, ...(level.salles || {}) })) this.rooms[id] = { id, def, world: new World(def) };
       this.taken = new Set(); this.emptied = new Set(); this.lit = new Set(); this.opened = new Set(); this.pressed = new Set(); // pièces prises, caisses déjà payées, lanternes allumées, coffres ouverts, boutons enfoncés
       this.combat = level.boss ? new Combat(level.boss) : null; this.used = new Set(); // cœurs ramassés
       this.bag = new Set(); this.kept = new Set();                                                       // Clochettes prises depuis la dernière lanterne ; Clochettes gardées
@@ -69,7 +69,7 @@
     wake() { this.troupes = {}; for (const id of Object.keys(this.rooms)) this.troupes[id] = new Troupe(this.map.foes.filter((f) => f.room === id)); }
     get foes() { return this.troupes[this.room]; }
     get world() { return this.rooms[this.room].world; }
-    enter({ room, x, y }, held = {}) { this.room = room; this.drops = []; this.balls = []; this.p = new Player({ x, y, g: this.world.gravite(x, y + .75) }); Object.assign(this.p, { ground: true, on: {} }, held); if (room === 'principale') Object.assign(this.p, { tours: this.tours || null, tires: this.tires || null, levier: this.world.leviers.findIndex((l) => Math.abs(l.x - x) < 1.1 && Math.abs(l.y - y) < 1) }); this.foes.unseen(); }
+    enter({ room, x, y }, held = {}) { this.room = room; this.drops = []; this.balls = []; this.p = new Player({ x, y, qui: this.qui, g: this.world.gravite(x, y + .75) }); Object.assign(this.p, { ground: true, on: {} }, held); if (room === 'principale') Object.assign(this.p, { tours: this.tours || null, tires: this.tires || null, levier: this.world.leviers.findIndex((l) => Math.abs(l.x - x) < 1.1 && Math.abs(l.y - y) < 1) }); this.foes.unseen(); }
     get eau() { return this.world.maree ? this.p.water(this.world) : null; } // hauteur de l'eau, dans une salle à marée
     etat() { const L = this.map.lanterns.find((l) => l.room === this.check.room && l.x === this.check.x && l.y === this.check.y); return { lanterne: L ? this.key(L) : null, kept: [...this.kept], lit: [...this.lit], taken: [...this.taken], emptied: [...this.emptied], opened: [...this.opened], pressed: [...this.pressed], tours: this.tours || null, tires: this.tires || null, coins: this.coins, time: this.time, power: this.power }; } // à garder quand une lanterne s'allume
     reprendre(e) { // repart de cette lanterne ; faux si le niveau a changé depuis et qu'elle n'existe plus
@@ -83,7 +83,7 @@
     earn(n, ev) { const before = Math.floor(this.coins / REGLES.purse); this.coins += n; if (Math.floor(this.coins / REGLES.purse) > before && this.hearts < REGLES.hearts) { this.hearts++; ev.push({ t: 'coeur' }); } }
     smash(cells, ev) {
       for (const [cx, cy] of cells) {
-        const t = this.world.tile(cx, cy); if (!t || !t.crate) continue; const k = `${this.room}:${cx},${cy}`, n = this.emptied.has(k) ? 0 : REGLES.crate; this.emptied.add(k); this.world.set(cx, cy, '.'); ev.push({ t: 'caisse', cx, cy, n }); if (n) this.earn(n, ev);
+        const t = this.world.tile(cx, cy); if (!t || !(t.crate || t.fer)) continue; const k = `${this.room}:${cx},${cy}`, n = this.emptied.has(k) ? 0 : t.fer ? REGLES.fer : REGLES.crate; this.emptied.add(k); this.world.set(cx, cy, '.'); ev.push({ t: 'caisse', cx, cy, n, ...(t.fer ? { fer: true } : {}) }); if (n) this.earn(n, ev);
         for (const e of this.foes.list) if (!e.dead && e.ground && Math.abs(e.x - cx - .5) < .9 && Math.abs(e.y - cy - 1) < .1 && !ESPECES[e.kind].fly && !ESPECES[e.kind].ami) this.battre(e, ev); // il était posé dessus
       }
     }
@@ -106,8 +106,8 @@
       if (this.slide) return this.sliding(ev, inp); if (this.done) inp = {};
       this.shield = Math.max(0, this.shield - DT); const p = this.p; p.power = this.power; if (!this.done) this.foes.step(this.world, p); const rushed = p.rush > 0, moves = p.step(this.world, inp); ev.push(...moves); if (this.room === 'principale' && p.tires !== null) { this.tours = p.tours; this.tires = p.tires; } if (this.done) return ev; if (p.tourne) { this.drops = []; this.balls = []; return ev; }
       for (const e of moves) {
-        if (e.t === 'tete') { const hit = e.cells.filter(([x, y]) => (this.world.tile(x, y) || {}).crate); if (hit.length) this.smash([hit.sort((a, b) => Math.abs(a[0] + .5 - p.x) - Math.abs(b[0] + .5 - p.x))[0]], ev); } // une seule caisse : la plus proche du milieu de la tête
-        else if (e.t === 'plouf' || e.t === 'brise') this.smash(e.cells, ev); else if (e.t === 'glacon' || e.t === 'ecrase' || e.t === 'barre' || e.t === 'piston') { this.touche({ kind: { ecrase: 'boule' }[e.t] || e.t, x: e.x }, ev); if (p !== this.p) return ev; } else if (e.t === 'brule') { if (this.shield <= 0 && this.hurt(ev)) return ev; } else if (e.t === 'trou') { this.hurt(ev); return ev; }
+        if (e.t === 'tete') { const hit = e.cells.filter(([x, y]) => { const t = this.world.tile(x, y) || {}; return t.crate || (t.fer && p.don.fer); }); if (hit.length) this.smash([hit.sort((a, b) => Math.abs(a[0] + .5 - p.x) - Math.abs(b[0] + .5 - p.x))[0]], ev); } // une seule caisse : la plus proche du milieu de la tête
+        else if (e.t === 'plouf' || e.t === 'brise' || e.t === 'fer') { this.smash(e.cells, ev); if (e.onde) for (const f of this.foes.list) { const s = ESPECES[f.kind]; if (!f.dead && f.awake && !s.ami && f.ground && !s.fly && Math.abs(f.x - p.x) < e.onde + s.w && Math.abs(f.y - p.y) < .6) this.battre(f, ev); } } else if (e.t === 'glacon' || e.t === 'ecrase' || e.t === 'barre' || e.t === 'piston') { this.touche({ kind: { ecrase: 'boule' }[e.t] || e.t, x: e.x }, ev); if (p !== this.p) return ev; } else if (e.t === 'brule') { if (this.shield <= 0 && this.hurt(ev)) return ev; } else if (e.t === 'trou') { this.hurt(ev); return ev; }
       }
 
       if (rushed || p.rush > 0) for (const e of this.foes.list) { const s = ESPECES[e.kind]; if (!e.dead && e.awake && !s.ami && Math.abs(p.x - e.x) < .5 + s.w && p.y < e.y + s.h && p.y + p.h > e.y) this.battre(e, ev); } // la ruée bat tout, même les piquants
