@@ -44,6 +44,7 @@
     'H': { solid: true, door: 'i' }, 'J': { solid: true, door: 'j' }, // portes, ouvertes par le bouton i ou j
     '-': { over: true },                         // plateforme traversable par le dessous
     '=': { over: true, weak: true },             // planche fragile : tombe peu après qu'on a marché dessus
+    'V': { solid: true, door: 'V' },             // grille du baron, ouverte quand il est battu
     '+': { solid: true },                        // le bois du bateau : comme le sol
     '&': { solid: true, gate: true },            // vanne : fermée à marée haute, ouverte à marée basse
     '|': { mast: true },                         // mât : on y grimpe
@@ -53,7 +54,7 @@
   const sign = Math.sign, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), toward = (v, to, by) => v < to ? Math.min(to, v + by) : Math.max(to, v - by);
 
   /* maree : { bas, haut, time, rise, crue } : hauteur de l'eau à marée basse et haute, secondes pour un cycle, pour monter ou descendre ; crue { x, to, speed } : passé x, l'eau monte jusqu'à to sans redescendre.
-     cordes : { x, y, len, amp, time, late } : attache, longueur, angle le plus grand, secondes d'un aller-retour, retard (0 à 1). ponts : { x, y, w, amp, time } : pont qui penche autour de son milieu ; amp : pente la plus forte.
+     cordes : { x, y, len, amp, time, late } : attache, longueur, angle le plus grand, secondes d'un aller-retour, retard (0 à 1). ponts : { x, y, w, amp, time } (ou { libre, x, w, y0, y1 } : le bras d'une machine, posé par le combat) : pont qui penche autour de son milieu ; amp : pente la plus forte.
      rows : lignes de texte, la première est en haut. movers : { from: [x, y], to: [x, y], w, time } où x, y est le coin haut gauche et time l'aller-retour en secondes ; flot : radeau posé sur l'eau, à cette hauteur au-dessus d'elle. */
   class World {
     constructor({ rows, movers = [], theme = null, eau = theme ? null : .3, maree = null, cordes = [], ponts = [] }) { // eau : hauteur de la mer, au fond des trous ; pas d'eau dans une grotte
@@ -70,8 +71,8 @@
     }
     shut(flood = null) { const m = this.maree; return !!m && this.tide(this.tick, flood) > m.bas + (m.haut - m.bas) * .4; } // les vannes sont-elles fermées ?
     corde(c, tick = this.tick) { const w = 2 * Math.PI / c.time, a = (tick * DT / c.time + c.late) * 2 * Math.PI; return { a: c.amp * Math.sin(a), va: c.amp * w * Math.cos(a) }; } // angle, et sa vitesse
-    pente(d, tick = this.tick) { return d.amp * Math.sin(tick * DT / d.time * 2 * Math.PI); } // plus de 0 : le bout droit est en haut
-    deck(d, x) { return d.y + (x - d.x - d.w / 2) * this.pente(d); }
+    pente(d, tick = this.tick) { return d.libre ? (d.y1 - d.y0) / d.w : d.amp * Math.sin(tick * DT / d.time * 2 * Math.PI); } // plus de 0 : le bout droit est en haut
+    deck(d, x) { return d.libre ? d.y0 + (x - d.x) * this.pente(d) : d.y + (x - d.x - d.w / 2) * this.pente(d); }
     place() { // position d'après l'horloge seule : identique partout, sans dérive
       for (const m of this.movers) {
         const k = (this.tick * DT / m.time) % 1, a = k < .5 ? k * 2 : 2 - k * 2, s = a * a * (3 - 2 * a), x = m.from[0] + (m.to[0] - m.from[0]) * s, y = m.flot === undefined ? m.from[1] + (m.to[1] - m.from[1]) * s : this.tide(this.tick) + m.flot;
@@ -296,7 +297,7 @@
           const f = this.at(W, cx, cy), ok = cx === mid && this.slope > 0 ? up : E; if (f && (f.solid || f.over) && cy + 1 <= y0 + ok && cy + 1 >= y1) { if (!best || cy + 1 > best.y || cx === mid) take(cy + 1 + (cx === mid ? E / 10 : 0), f); }
         }
       }
-      if (!this.flip && movers) for (const d of W.ponts) if (this.x > d.x && this.x < d.x + d.w) { const y = W.deck(d, this.x), k = W.pente(d); if (y <= y0 + (this.ground ? .3 : .12) && y >= y1 - (this.ground ? .12 : 0)) take(y, { h: [0, k], belt: -k * 14 }); } // pont penché : on glisse vers le bas
+      if (!this.flip && movers) for (const d of W.ponts) if (this.x > d.x && this.x < d.x + d.w) { const y = W.deck(d, this.x), k = W.pente(d); if (y <= y0 + (this.ground ? .3 : .12) && y >= y1 - (this.ground ? .12 : 0)) take(y, d.libre ? { bras: true } : { h: [0, k], belt: -k * 14 }); } // pont penché : on glisse vers le bas
       if (best) best.y = Math.abs(best.y - Math.round(best.y)) < E ? Math.round(best.y) : best.y;
       if (movers) for (const m of W.movers) if (this.x + HALF > m.x && this.x - HALF < m.x + m.w) { const y = this.top(W, m), was = y - (this.flip ? -m.dy : m.dy); if (y0 >= Math.min(y, was) - .02 && y >= y1 && this.free(W, this.x, y, this.h)) take(y, {}, m); } // jamais écrasé : sous un plafond, on passe à travers
       return best;

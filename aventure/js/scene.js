@@ -6,12 +6,12 @@ const Vue = (() => {
   const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const FOV = 28, WIDE = 16, HIGH = 7.5, FRONT = .85, BACK = -2.7, SEA = .3, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 400); scene.fog = new THREE.Fog('#d9f1ea', 45, 190); scene.background = new THREE.Color('#fbe3b8');
   const hemi = new THREE.HemisphereLight('#eefaff', '#f0c896', 1.7); scene.add(hemi); const sun = new THREE.DirectionalLight('#fff2d2', 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
-  let W = 1, H = 1, turned = false, sharp = 2, dist = 20, T = 0, tall = HIGH;
+  let W = 1, H = 1, turned = false, sharp = 2, dist = 20, T = 0, base = HIGH;
 
   /* ---------- Écran : toujours en paysage. Téléphone tenu droit : #tourne invite à le tourner ; si sa rotation est bloquée, le jeu est couché dans la page ---------- */
   function resize() {
     turned = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned); W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); tall = Math.max(HIGH, WIDE / cam.aspect); dist = tall / 2 / Math.tan(FOV * Math.PI / 360);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharp)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); base = Math.max(HIGH, WIDE / cam.aspect); dist = base / 2 / Math.tan(FOV * Math.PI / 360);
   }
   let heard = () => {}; addEventListener('resize', () => { const was = turned; resize(); if (turned !== was) heard(turned); }); resize();
   const point = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
@@ -20,7 +20,7 @@ const Vue = (() => {
   const sky = imageTex('ciel1', 1536, 1280, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#12a5cc'); g.addColorStop(.75, '#7fd9d8'); g.addColorStop(1, '#fbe3b8'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, null, true); sky.repeat.set(2, .8); sky.offset.y = .2;
   const dome = new THREE.Mesh(new THREE.PlaneGeometry(400, 134), new THREE.MeshBasicMaterial({ map: sky, fog: false, depthWrite: false })); dome.renderOrder = -1; scene.add(dome);
   const ripple = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#19b4ca'; c.fillRect(0, 0, w, h); c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = (i * 97) % w, y = (i * 53) % h, l = 18 + (i * 31) % 30; c.strokeStyle = i % 3 ? 'rgba(255,255,255,.22)' : 'rgba(6,120,150,.28)'; c.lineWidth = 3; for (const ox of [0, -w]) { c.beginPath(); c.moveTo(x + ox, y); c.quadraticCurveTo(x + ox + l / 2, y - 7, x + ox + l, y); c.stroke(); } } }, true); ripple.repeat.set(70, 36);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 216), new THREE.MeshLambertMaterial({ map: ripple, transparent: true, opacity: .93 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 208, 14, 8), new THREE.MeshLambertMaterial({ map: ripple, transparent: true, opacity: .93 })); sea.rotation.x = -Math.PI / 2; scene.add(sea);
 
   /* ---------- Le terrain, d'après les caractères du niveau ---------- */
   const LOOKS = { '#': ['#ffe3a1', '#f7c96f'], '+': ['#d9a05c', '#b9773a'], '*': ['#e9fdff', '#a9e6f2'], '>': ['#5b5566', '#ffd23f'], '<': ['#5b5566', '#ffd23f'], '%': ['#c98236', '#a3601f'] };
@@ -32,10 +32,13 @@ const Vue = (() => {
   const hull = canvasTex(512, 512, (c, w, h) => { // les planches de la coque, avec leurs clous
     for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#a8653a' : '#b87343'; c.fillRect(0, k * 128, w, 128); c.fillStyle = 'rgba(70,32,20,.55)'; c.fillRect(0, k * 128, w, 7); c.fillRect((k * 197 + 90) % w, k * 128, 6, 128); c.strokeStyle = 'rgba(90,45,24,.35)'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(0, k * 128 + 34 + i * 30); c.bezierCurveTo(w * .3, k * 128 + 22 + i * 32, w * .7, k * 128 + 46 + i * 28, w, k * 128 + 34 + i * 30); c.stroke(); } c.fillStyle = '#ffd98a'; for (const d of [-16, 18]) { c.beginPath(); c.arc((k * 197 + 93 + d + w) % w, k * 128 + 64, 7, 0, 7); c.fill(); } }
   }, true);
+  const brique = canvasTex(512, 512, (c, w, h) => { // les murs du fort : des briques de sable
+    c.fillStyle = '#d98b52'; c.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const x = i * 128 + (j % 2) * 64, y = j * 64; c.fillStyle = ['#efb374', '#f3bd80', '#e8a868'][(i * 5 + j * 3 + 9) % 3]; c.beginPath(); c.roundRect(x + 4, y + 4, 120, 56, 12); c.fill(); c.fillStyle = 'rgba(255,240,200,.4)'; c.fillRect(x + 16, y + 9, 90, 6); c.fillStyle = 'rgba(150,80,40,.25)'; for (const k of [0, 1, 2]) { c.beginPath(); c.arc(x + 24 + k * 34 + j % 3 * 5, y + 28 + (k * 13 + i * 7 + 14) % 22, 3.5, 0, 7); c.fill(); } }
+  }, true);
   let level = null, movers = [], palms = [], cave = false, high = 0;
   const plank = (len, deep, h, a, b) => [...Array(Math.max(1, Math.round(len * 2)))].map((_, i, l) => [G.round(len / l.length - .04, h, deep, .05), i % 2 ? a : b, [-len / 2 + (i + .5) * len / l.length, -h / 2, 0]]);
   function build(def, world) {
-    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
+    if (level) { scene.remove(level); level.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map !== earth && m.map !== crypt && m.map !== hull && m.map !== brique) m.map.dispose(); }); } level = new THREE.Group(); movers = []; palms = []; scene.add(level);
     cave = def.theme === 'grotte'; high = world.h; dome.visible = sea.visible = !cave; scene.background.set(cave ? '#2b1d3f' : '#fbe3b8'); scene.fog.color.set(cave ? '#2b1d3f' : '#d9f1ea'); hemi.intensity = cave ? 1.25 : 1.7; hemi.groundColor.set(cave ? '#8a6cc0' : '#f0c896'); const top = cave ? ['#c9b3f2', '#9a7fd6'] : LOOKS['#'], looks = { ...LOOKS, '#': top };
     const roc = { pos: [], nor: [], uv: [] }, bois = { pos: [], nor: [], uv: [] }; let into = roc; const quad = (p, n, flat) => { const { pos, nor, uv } = into; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...p[i]); nor.push(...n); uv.push(...(flat ? [p[i][2] / 4, p[i][1] / 4] : [p[i][0] / 4, p[i][1] / 4])); } };
     const char = (x, y) => (world.rows[world.h - 1 - y] || '')[x] || '.', T1 = (x, y) => { const t = world.tile(x, y); return t && (t.crate || t.drum || t.door || t.gate || t.mast || t.weak) ? undefined : t; }, /* caisses, tambours, portes, vannes, mâts et planches : dessinés par objets.js */ full = (x, y) => { const t = T1(x, y); return !!t && !!t.solid; }, some = (x, y) => { const t = T1(x, y); return !!t && !t.over; }, tops = [], bake1 = (parts, mat) => { const m = new THREE.Mesh(bake(parts), mat || PAINT()); m.castShadow = m.receiveShadow = true; level.add(m); return m; };
@@ -46,7 +49,7 @@ const Vue = (() => {
       if (y && !some(x, y - 1)) quad([[x, y, BACK], [x + 1, y, BACK], [x + 1, y, FRONT], [x, y, FRONT]], [0, -1, 0]);
     }
     into = roc; if (cave) { const w = world.w, h = world.h, M = 14, z = FRONT; for (const [a, b, c, d] of [[-M, 0, -M, h + M], [w, w + M, -M, h + M], [0, w, -M, -1], [0, w, h, h + M]]) quad([[a, c, z], [b, c, z], [b, d, z], [a, d, z]], [0, 0, 1]); quad([[0, 0, BACK], [w, 0, BACK], [w, h, BACK], [0, h, BACK]], [0, 0, 1]); } // la grotte est creusée dans la roche
-    for (const [d, map] of [[roc, cave ? crypt : earth], [bois, hull]]) if (d.pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2)); const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map })); body.castShadow = body.receiveShadow = true; level.add(body); }
+    for (const [d, map] of [[roc, cave ? crypt : def.theme === 'fort' ? brique : earth], [bois, hull]]) if (d.pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2)); const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map })); body.castShadow = body.receiveShadow = true; level.add(body); }
 
     // Dessus : une dalle de sable par morceau plat, avec un bord en vagues ; une dalle penchée par pente
     const deep = FRONT - BACK, mid = (FRONT + BACK) / 2, caps = [];
@@ -61,7 +64,7 @@ const Vue = (() => {
     if (caps.length) bake1(caps);
 
     // Plantes sur les grands plats, toujours derrière le chemin
-    const put = (geo, x, y, z, k, turn = 0) => { const m = new THREE.Mesh(geo, plant); m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.y = turn; m.castShadow = true; level.add(m); return m; }, plant = PAINT(), crystal = bake([[G.cone(.22, 1.3, 5), '#7df0e6', [0, .6, 0]], [G.cone(.16, .9, 5), '#b58cff', [.28, .4, .1], [0, 0, -.35]], [G.cone(.15, .8, 5), '#ff9be0', [-.26, .36, .1], [0, 0, .4]]]), palm = SCENERY.palm(), fern = SCENERY.fern(), rock = SCENERY.rock(), para = SCENERY.parasol(), busy = (x, y) => [-1, 0, 1].some((d) => /[LKGTXpmbrijHJA-F|=]/.test(char(Math.floor(x) + d, y))), bare = (x) => !(def.signs || []).some((s) => Math.abs(s[0] - x) < 2.4);
+    const put = (geo, x, y, z, k, turn = 0) => { const m = new THREE.Mesh(geo, plant); m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.y = turn; m.castShadow = true; level.add(m); return m; }, plant = PAINT(), crystal = bake([[G.cone(.22, 1.3, 5), '#7df0e6', [0, .6, 0]], [G.cone(.16, .9, 5), '#b58cff', [.28, .4, .1], [0, 0, -.35]], [G.cone(.15, .8, 5), '#ff9be0', [-.26, .36, .1], [0, 0, .4]]]), palm = SCENERY.palm(), fern = SCENERY.fern(), rock = SCENERY.rock(), para = SCENERY.parasol(), busy = (x, y) => [-1, 0, 1].some((d) => /[LKGTXpmbrijHJA-F|=hQV]/.test(char(Math.floor(x) + d, y))), bare = (x) => !(def.signs || []).some((s) => Math.abs(s[0] - x) < 2.4);
     for (const { x, y, len, c } of tops) if (c === '#' && len >= 5) for (let i = 1.5, n = Math.round(x * 7 + y); i < len - 1; i += 3.1 + (n % 3) * .7, n += 5) { const at = x + i, k = n % 6; if (!bare(at) || busy(at, y) || some(Math.floor(at), y + 3)) continue; if (cave) { put(crystal, at, y, -1.9, .7 + (n % 3) * .25, n); continue; } if (k < 2) palms.push(put(palm, at, y - .1, -2, .5 + (n % 4) * .05, n)); else if (k < 4) put(fern, at, y, -1.9, .42, n); else if (k === 4) put(rock, at, y - .12, -1.9, .42, n); else put(para, at, y - .05, -2, .62, n); }
 
     // Panneaux
@@ -75,6 +78,11 @@ const Vue = (() => {
 
     snap = true; if (cave) return;
 
+    if (def.theme === 'fort') { // derrière : les remparts et les tours d'un immense château de sable
+      const tour = (h, r, c) => [[G.cyl(r, r * 1.12, h, 22), c, [0, h / 2, 0]], [G.cyl(r * 1.16, r * 1.1, .5, 22), '#f7c96f', [0, h, 0]], ...[...Array(8)].map((_, i) => [G.round(.5, .6, .4, .08), '#ffe3a1', [Math.cos(i * .785) * r * 1.02, h + .5, Math.sin(i * .785) * r * 1.02], [0, -i * .785 + 1.57, 0]]), [G.cone(r * .95, r * 1.7, 20), '#e98a4e', [0, h + r * .85 + .3, 0]], [G.cyl(.05, .05, 1.8, 6), '#9a6231', [0, h + r * 1.7 + 1, 0]], [G.box(1.1, .6, .05), '#8d48c9', [.58, h + r * 1.7 + 1.55, 0]], ...[.35, .68].map((k) => [G.round(.5, .9, .3, .14), '#7a4030', [0, h * k, r * 1.03]]), [G.sph(.22, 12, 8), '#ff9be0', [r * .6, h * .5, r * .8], [0, 0, 0], [1, 1, .5]]];
+      const A = bake(tour(9, 1.7, '#f0c07c')), B = bake(tour(13, 2.2, '#f4c988')), mur = bake([[G.round(13, 5.5, 1.4, .1), '#eab673', [0, 2.75, 0]], ...[...Array(9)].map((_, i) => [G.round(.8, .8, 1.4, .1), '#f7cf8e', [-6 + i * 1.5, 5.8, 0]]), ...[-3.5, 0, 3.5].map((x) => [G.sph(.35, 14, 8), '#fff0c8', [x, 3.4, .7], [0, 0, 0], [1, 1, .4]])]), sable = PAINT();
+      for (let x = -4, i = 0; x < world.w + 12; x += 13, i++) { const put3 = (geo, dx, z) => { const m = new THREE.Mesh(geo, sable); m.position.set(x + dx, 0, z); level.add(m); }; put3(mur, 6.5, -11); put3(i % 2 ? A : B, 0, -10.5); }
+    }
     // Au loin : îles, phare, cabanes
     const far = new THREE.Group(), hill = PAINT(), isle = bake([[G.sph(1, 22, 12), '#8fcf6a', [0, 0, 0], [0, 0, 0], [9, 5.2, 5]], [G.sph(1, 18, 10), '#7bc35c', [7, -.4, 1], [0, 0, 0], [6, 3.4, 4]], [G.cyl(13, 14, 1.2, 26), '#fbe3a8', [2, -.2, 1], [0, 0, 0], [1, 1, .5]]]);
     for (let x = -10, i = 0; x < world.w + 60; x += 34, i++) { const z = -42 - (i % 3) * 16, k = 1 + (i % 2) * .35, m = new THREE.Mesh(isle, hill); m.position.set(x * 1.15, SEA, z); m.scale.setScalar(k); far.add(m); const add = (geo, dx, dy, dz, s) => { const q = new THREE.Mesh(geo, hill); q.position.set(x * 1.15 + dx * k, SEA + dy * k, z + dz * k); q.scale.setScalar(s); far.add(q); }; add(palm, -6, 2.4, 3.5, .8); add(palm, 10, 1.6, 4, .7); if (i % 3 === 0) add(SCENERY.lighthouse(), 2, 4, 0, .75); if (i % 3 === 1) add(SCENERY.cabin(), 4, 2.4, 4.5, .9); }
@@ -88,15 +96,18 @@ const Vue = (() => {
 
   /* ---------- Caméra : un peu en avant, et stable pendant les petits sauts ---------- */
   const eye = { x: 0, y: 4, ahead: 2 }; let floor = 2, snap = true;
-  let quake = 0;
+  let quake = 0, arene = null, big = 1; // arene : pendant un combat, la caméra recule et montre toute la salle
   function follow(dt, x, y, s, wide) {
+    big += ((arene ? Math.max(1, 10.8 / base) : 1) - big) * (snap ? 1 : 1 - Math.exp(-2.5 * dt)); const tall = base * big, far = dist * big;
     if (s.ground || s.wall || s.cling || s.bubble > 0 || s.swim || s.rope !== null || s.pole !== null) floor = s.cling === 2 ? y - 2 : s.bubble > 0 || s.swim || s.rope !== null ? y - 1 : y; else if (y < floor) floor = y; else if (y > floor + 3.4) floor = y - 3.4; // en l'air, on garde la hauteur du sol quitté
     const k = (r) => snap ? 1 : 1 - Math.exp(-r * dt), want = Math.abs(s.vx) > 2 ? Math.sign(s.vx) * 2.6 : s.dir * 1.2; eye.ahead += (want - eye.ahead) * k(2.2); const half = tall * cam.aspect / 2;
     const edge = cave ? .5 : 2, lo = half - edge, hi = wide - half + edge; eye.x += ((lo > hi ? wide / 2 : Math.max(lo, Math.min(hi, x + eye.ahead))) - eye.x) * k(9); eye.y += (Math.max(tall / 2 - .7, floor + tall * .27) - eye.y) * k(s.ground ? 5 : 7); snap = false;
     eye.y = Math.max(Math.min(eye.y, Math.max(tall / 2 - .7, y + tall / 2 - 1)), y + 2.1 - tall / 2); // montée ou chute rapide : jamais hors de l'image
+    if (arene) { const a = arene.x0 + half - .6, b = arene.x1 - half + 4; eye.x += ((a > b ? (arene.x0 + arene.x1) / 2 : Math.max(a, Math.min(b, x))) - eye.x) * k(5); eye.y += (arene.y - 1.5 + tall / 2 - eye.y) * k(9); }
     if (cave) eye.y = Math.max(tall / 2 - .7, Math.min(high - tall / 2 + .5, eye.y));
-    quake = Math.max(0, quake - dt); const q = quake ? Math.sin(T * 60) * .07 * Math.min(1, quake) : 0; cam.position.set(eye.x, eye.y + 1.3 + q, dist); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
-    dome.position.set(eye.x, 46 + eye.y * .8, -175); sky.offset.x = eye.x * .0016; sea.position.set(eye.x, SEA, -92); ripple.offset.set((eye.x + T * .35) / 6, T * .03);
+    quake = Math.max(0, quake - dt); const q = quake ? Math.sin(T * 60) * .07 * Math.min(1, quake) : 0; cam.position.set(eye.x, eye.y + 1.3 + q, far); cam.lookAt(eye.x, eye.y, 0); sun.target.position.set(eye.x, eye.y, 0); sun.position.set(eye.x - 6, eye.y + 17, 11);
+    dome.position.set(eye.x, 46 + eye.y * .8, -175); sky.offset.x = eye.x * .0016; sea.position.set(eye.x, SEA, -96); // s'arrête devant la caméra : une mer qui passe derrière elle se dessine mal
+     ripple.offset.set((eye.x + T * .35) / 6, T * .03);
   }
 
   /* draw : dt, perso (avec sa place interpolée), état du joueur, k = part du pas en cours */
@@ -104,5 +115,5 @@ const Vue = (() => {
     part = k;    T += dt; for (const { m, r } of movers) r.position.set(m.x + m.w / 2 - m.dx * (1 - k), m.y - m.dy * (1 - k), -.35); if (!calm) palms.forEach((p, i) => { p.rotation.z = Math.sin(T * 1.1 + i) * .03; }); follow(dt, x, y, s, wide); blow(dt); renderer.render(scene, cam);
     slow = dt > .026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && sharp > 1) { sharp -= .5; slow = 0; resize(); } // téléphone à la peine : image un peu moins fine
   }
-  return { get level() { return level; }, get eye() { return eye; }, get part() { return part; }, get size() { return [W, H]; }, get tall() { return tall; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, shake(s) { quake = s; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
+  return { get level() { return level; }, get eye() { return eye; }, get part() { return part; }, get size() { return [W, H]; }, get tall() { return base * big; }, scene, camera: cam, info: renderer.info, build, draw, puff, point, resize, SEA, cut() { snap = true; }, shake(s) { quake = s; }, set arene(d) { arene = d; }, set onturn(f) { heard = f; }, get turned() { return turned; } };
 })();

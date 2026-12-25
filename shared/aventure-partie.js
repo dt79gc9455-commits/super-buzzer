@@ -1,10 +1,10 @@
 // Une partie de Zinzin Aventure : pièces, Clochettes, caisses, lanternes, coffres, toboggans, gong, cœurs.
 // Même fichier pour le navigateur et les tests ; aucun affichage. Le mouvement est dans aventure.js. Règles : aventure/PLAN.md, chapitres 2 et 5.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./aventure'), require('./aventure-ennemis')); else root.ZPartie = factory(root.ZAventure, root.ZEnnemis);
-})(typeof self !== 'undefined' ? self : this, function (moteur, ennemis) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./aventure'), require('./aventure-ennemis'), require('./aventure-boss')); else root.ZPartie = factory(root.ZAventure, root.ZEnnemis, root.ZBoss);
+})(typeof self !== 'undefined' ? self : this, function (moteur, ennemis, boss) {
   'use strict';
-  const { DT, World, Player } = moteur, { ESPECES, PAR_CAR, Troupe } = ennemis;
+  const { DT, World, Player } = moteur, { ESPECES, PAR_CAR, Troupe } = ennemis, { Combat, MACHINES } = boss;
   const REGLES = {
     hearts: 3, purse: 50,                        // cœurs ; pièces pour en regagner un
     crate: 3, chest: 10,                         // pièces d'une caisse, d'un coffre
@@ -12,6 +12,7 @@
     shield: 2,                                   // secondes sans danger après avoir été touché
     drop: { x: 11, y: 5, pull: 24, slow: 3, rest: .45, max: 2, size: .3, life: 2 }, // goutte de miel : départ, pesanteur, secondes de ralenti, attente entre deux, nombre à la fois
     ball: { x: 8, y: 4.5, pull: 52, up: 13, drum: 24, r: .28, bounces: 4, rest: .3, max: 2, far: 19 }, // balle rebond : départ, pesanteur, rebond, rebond sur un tambour, rayon, nombre de rebonds, attente, nombre à la fois, distance où elle disparaît
+    cage: 50,                                    // pièces pour un ami libéré
     slide: .9, half: .5,                         // durée d'un toboggan ; moment où l'on change de salle
   };
   const POWERS = { p: 'piment', m: 'miel', b: 'bulle', r: 'balle' };
@@ -19,7 +20,7 @@
   /* Les caractères d'un niveau, en plus du terrain (TILES). Un objet posé au sol se met dans la case juste au-dessus du sol. */
   const LEGENDE = {
     '.': 'vide', '#': 'sol', '*': 'glace', '>': 'tapis vers la droite', '<': 'tapis vers la gauche', '%': 'caramel', '-': 'plateforme traversable par-dessous', '=': 'planche fragile : tombe après 0,6 s', '|': 'mât où grimper', '+': 'bois : comme le sol', '&': 'vanne : fermée à marée haute', '/': 'pente raide qui monte', '\\': 'pente raide qui descend', '(': 'pente douce qui monte (1 sur 2)', ')': 'pente douce qui monte (2 sur 2)', '[': 'pente douce qui descend (1 sur 2)', ']': 'pente douce qui descend (2 sur 2)',
-    '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue',
+    '@': 'départ', o: 'pièce mangue', 1: 'Clochette 1', 2: 'Clochette 2', 3: 'Clochette 3', X: 'caisse de fruits', T: 'tambour à ressort', L: 'lanterne', K: 'coffre de pièces', p: 'coffre : piment', m: 'coffre : miel', b: 'coffre : bulle', r: 'coffre : balle rebond', G: 'grand gong de fin', i: 'bouton rouge : ouvre les portes H', H: 'porte rouge', j: 'bouton bleu : ouvre les portes J', J: 'porte bleue', h: 'cœur à ramasser', V: 'grille du baron', Q: 'cage de l’ami à libérer',
   };
   for (const s of Object.values(ESPECES)) LEGENDE[s.car] = s.nom;
   for (const c of 'ABCDEF') LEGENDE[c] = `toboggan ${c} (deux fois la même lettre : l'entrée et la sortie)`;
@@ -27,10 +28,10 @@
 
   /* Lit un niveau : { id, name, rows, movers, signs, salles: { nom: { rows, movers, signs, theme } } }. */
   function lire(level) {
-    const rooms = { principale: level, ...(level.salles || {}) }, out = { start: level.start ? { room: 'principale', ...level.start } : null, gong: null, bells: [], lanterns: [], chests: [], slides: [], coins: [], crates: [], foes: [], buttons: [], doors: [] };
+    const rooms = { principale: level, ...(level.salles || {}) }, out = { start: level.start ? { room: 'principale', ...level.start } : null, gong: null, bells: [], lanterns: [], chests: [], slides: [], coins: [], crates: [], foes: [], buttons: [], doors: [], hearts: [], cage: null };
     for (const [room, def] of Object.entries(rooms)) def.rows.forEach((row, i) => [...row].forEach((c, cx) => {
       const cy = def.rows.length - 1 - i, at = { room, x: cx + .5, y: cy, cx, cy };
-      if (c === 'o') out.coins.push(at); else if (c === 'X') out.crates.push(at); else if (BOUTONS[c]) out.buttons.push({ ...at, car: c }); else if (c === 'H' || c === 'J') out.doors.push({ ...at, car: c }); else if (c === '@') out.start = at; else if (c === 'G') out.gong = at; else if (c === 'L') out.lanterns.push(at);
+      if (c === 'o') out.coins.push(at); else if (c === 'X') out.crates.push(at); else if (BOUTONS[c]) out.buttons.push({ ...at, car: c }); else if (c === 'H' || c === 'J') out.doors.push({ ...at, car: c }); else if (c === 'h') out.hearts.push(at); else if (c === 'Q') out.cage = at; else if (c === '@') out.start = at; else if (c === 'G') out.gong = at; else if (c === 'L') out.lanterns.push(at);
       else if ('123'.includes(c)) out.bells.push({ ...at, n: Number(c) }); else if (c === 'K' || POWERS[c]) out.chests.push({ ...at, power: POWERS[c] || null }); else if (PAR_CAR[c]) out.foes.push({ ...at, kind: PAR_CAR[c] }); else if (SOLO.test(c)) out.slides.push({ ...at, id: c });
     })); return out;
   }
@@ -43,7 +44,7 @@
       const floor = (o, what) => { const t = W.tile(o.cx, o.cy - 1); if (o.room === room && !(t && t.solid && !t.crate && !t.drum && !t.door && !t.gate)) bad.push(`${room} : ${what} en ${o.cx}, ${o.cy} n'est pas posé sur le sol`); };
       L.lanterns.forEach((o) => floor(o, 'la lanterne')); L.chests.forEach((o) => floor(o, 'le coffre')); L.slides.forEach((o) => floor(o, `le toboggan ${o.id}`)); if (L.gong) floor(L.gong, 'le gong'); L.foes.forEach((o) => { if (!ESPECES[o.kind].fly) floor(o, ESPECES[o.kind].nom); });
     }
-    if (!L.start) bad.push('pas de départ'); if (!L.gong) bad.push('pas de gong'); if (L.gong && L.gong.room !== 'principale') bad.push('le gong doit être dans la salle principale');
+    if (!L.start) bad.push('pas de départ'); if (!L.gong && !L.cage) bad.push('pas de gong'); if (!!L.cage !== !!level.boss) bad.push('une cage va avec un combat'); if (level.boss && !MACHINES[level.boss.machine]) bad.push('machine inconnue'); if (L.cage) { const at = L.lanterns[L.lanterns.length - 1]; if (!at || at.x > level.boss.x0) bad.push('il faut une lanterne juste avant le combat'); if (!level.rows.some((r) => r.includes('V'))) bad.push('il manque la grille du baron'); } if (L.gong && L.gong.room !== 'principale') bad.push('le gong doit être dans la salle principale');
     for (const n of [1, 2, 3]) if (L.bells.filter((b) => b.n === n).length !== 1) bad.push(`il faut une seule Clochette ${n}`);
     for (const id of new Set(L.slides.map((s) => s.id))) if (L.slides.filter((s) => s.id === id).length !== 2) bad.push(`le toboggan ${id} doit apparaître deux fois`);
     for (const room of Object.keys(rooms)) for (const [b, d] of Object.entries(BOUTONS)) { const n = L.buttons.some((o) => o.room === room && o.car === b), m = L.doors.some((o) => o.room === room && o.car === d); if (n !== m) bad.push(n ? `${room} : le bouton ${b} n'a pas de porte ${d}` : `${room} : la porte ${d} n'a pas de bouton ${b}`); }
@@ -55,6 +56,7 @@
     constructor(level) {
       this.level = level; this.map = lire(level); this.rooms = {}; for (const [id, def] of Object.entries({ principale: level, ...(level.salles || {}) })) this.rooms[id] = { id, def, world: new World(def) };
       this.taken = new Set(); this.emptied = new Set(); this.lit = new Set(); this.opened = new Set(); this.pressed = new Set(); // pièces prises, caisses déjà payées, lanternes allumées, coffres ouverts, boutons enfoncés
+      this.combat = level.boss ? new Combat(level.boss) : null; this.used = new Set(); // cœurs ramassés
       this.bag = new Set(); this.kept = new Set();                                                       // Clochettes prises depuis la dernière lanterne ; Clochettes gardées
       this.hearts = REGLES.hearts; this.coins = 0; this.power = null; this.time = 0; this.falls = 0; this.done = null; this.slide = null; this.down = true; this.shield = 0; this.drops = []; this.balls = []; this.wait = 0; this.shot = false; this.wake();
       this.check = { room: this.map.start.room, x: this.map.start.x, y: this.map.start.y }; this.enter(this.check);
@@ -76,13 +78,14 @@
       }
     }
     open(b) { const cells = this.map.doors.filter((d) => d.room === b.room && d.car === BOUTONS[b.car]).map((d) => [d.cx, d.cy]); for (const [x, y] of cells) this.rooms[b.room].world.set(x, y, '.'); return cells; }
+    grille() { const W = this.rooms.principale.world, l = []; W.rows.forEach((r, i) => [...r].forEach((c, x) => { if (c === 'V') l.push([x, W.h - 1 - i]); })); for (const [x, y] of l) W.set(x, y, '.'); return l; } // la grille du baron s'ouvre
     push(b, ev) { const k = this.key(b); if (this.pressed.has(k)) return; this.pressed.add(k); ev.push({ t: 'bouton', x: b.x, y: b.y + .5, car: b.car, doors: this.open(b) }); } // une porte ouverte le reste
     battre(e, ev) { e.dead = true; const serie = this.foes.serie, n = this.foes.gain(); ev.push({ t: 'battu', kind: e.kind, id: e.n, x: e.x, y: e.y, dir: e.dir, n, serie }); this.earn(n, ev); } // par un saut, une caisse, ou un pouvoir (étape 7)
     touche(e, ev) { // un ennemi touche Rouki : il perd son pouvoir, ou un cœur
       if (this.shield > 0) return; const lost = this.power; ev.push({ t: 'touche', kind: e.kind, power: lost, x: this.p.x, y: this.p.y }); if (lost) this.power = null; else if (this.hurt(ev)) return; this.shield = REGLES.shield; this.p.recoil(this.p.x < e.x ? -1 : 1);
     }
     hurt(ev) { // un cœur en moins ; sans cœur, retour à la dernière lanterne
-      this.hearts--; this.shield = REGLES.shield; ev.push({ t: 'aie' }); if (this.hearts > 0) return false; this.falls++; this.wake(); this.hearts = REGLES.hearts; this.power = null; this.bag.clear(); for (const r of Object.values(this.rooms)) r.world.rows = r.def.rows; for (const b of this.map.buttons) if (this.pressed.has(this.key(b))) this.open(b); // les caisses reviennent, vides ; les pièces gagnées restent gagnées
+      this.hearts--; this.shield = REGLES.shield; ev.push({ t: 'aie' }); if (this.hearts > 0) return false; this.falls++; this.wake(); this.used.clear(); if (this.combat && !this.combat.won) this.combat = new Combat(this.level.boss); this.hearts = REGLES.hearts; this.power = null; this.bag.clear(); for (const r of Object.values(this.rooms)) r.world.rows = r.def.rows; for (const b of this.map.buttons) if (this.pressed.has(this.key(b))) this.open(b); if (this.combat && this.combat.won) this.grille(); // les caisses reviennent, vides ; les pièces gagnées restent gagnées
       const same = this.room === this.check.room; this.enter(this.check, { held: true, ducked: true, still: .5 }); ev.push({ t: 'perdu', change: !same }); return true;
     }
 
@@ -97,12 +100,15 @@
       }
 
       if (rushed || p.rush > 0) for (const e of this.foes.list) { const s = ESPECES[e.kind]; if (!e.dead && e.awake && Math.abs(p.x - e.x) < .5 + s.w && p.y < e.y + s.h && p.y + p.h > e.y) this.battre(e, ev); } // la ruée bat tout, même les piquants
+      if (this.combat && this.room === 'principale') { this.combat.step(this, ev); if (p !== this.p) return ev; }
       this.shoot(inp, p, ev);
       const { battus, touche } = this.foes.meet(p); for (const e of battus) this.battre(e, ev); if (touche) { this.touche(touche, ev); if (p !== this.p) return ev; }
 
       const W = this.world; for (let cy = Math.floor(p.y - .4); cy <= Math.floor(p.y + p.h + .4); cy++) for (let cx = Math.floor(p.x - .9); cx <= Math.floor(p.x + .9); cx++) { // pièces : on compare des cases, pas toute la liste
         const row = W.rows[W.h - 1 - cy]; if (!row || row[cx] !== 'o') continue; const k = `${this.room}:${cx},${cy}`, x = cx + .5, y = cy + .5; if (this.taken.has(k) || Math.abs(p.x - x) > .75 || y < p.y - .3 || y > p.y + p.h + .3) continue; this.taken.add(k); ev.push({ t: 'piece', x, y }); this.earn(1, ev);
       }
+      for (const h of this.map.hearts) if (this.hearts < REGLES.hearts && !this.used.has(this.key(h)) && this.touch(h, .8, 1)) { this.used.add(this.key(h)); this.hearts++; ev.push({ t: 'coeur', x: h.x, y: h.y }); }
+      const cage = this.map.cage; if (cage && this.combat.won && this.touch(cage, 1.6, 3)) { this.done = { gong: null, coins: REGLES.cage, ami: this.level.ami }; this.earn(REGLES.cage, ev); this.bag.forEach((b) => this.kept.add(b)); this.bag.clear(); ev.push({ t: 'fin', ami: this.level.ami, n: REGLES.cage, x: cage.x, y: cage.y + 1 }); }
       for (const b of this.map.buttons) if (this.touch(b, .7, 1)) this.push(b, ev);
       for (const b of this.map.bells) if (!this.bag.has(b.n) && !this.kept.has(b.n) && this.touch(b, .85, 1)) { this.bag.add(b.n); ev.push({ t: 'clochette', n: b.n, x: b.x, y: b.y + .5 }); }
       for (const l of this.map.lanterns) if (!this.lit.has(this.key(l)) && this.touch(l, .8, 3)) { this.lit.add(this.key(l)); this.check = { room: l.room, x: l.x, y: l.y }; this.hearts = REGLES.hearts; const saved = [...this.bag]; saved.forEach((n) => this.kept.add(n)); this.bag.clear(); ev.push({ t: 'lanterne', x: l.x, y: l.y, saved }); }
