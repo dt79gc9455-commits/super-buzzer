@@ -14,7 +14,7 @@ function buildWorld(def) {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m); return m;
   }
   const speck = (c, w, h, cols, n, s) => { for (let i = 0; i < n; i++) { c.fillStyle = cols[i % cols.length]; c.globalAlpha = .12 + rnd() * .2; const r = s * (0.4 + rnd()); c.fillRect(rnd() * w, rnd() * h, r, r); } c.globalAlpha = 1; };
-  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11, volcano: 16, jungle: 13, candy: 13, haunt: 14, desert: 17, ocean: 14 }[theme]; // taille en mètres d'un carreau de sol
+  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11, volcano: 16, jungle: 13, candy: 13, haunt: 12, desert: 17, ocean: 14 }[theme]; // taille en mètres d'un carreau de sol
   const roadTex = imageTex('route' + num, 1024, 1024, (c, w, h) => { c.fillStyle = def.road; c.fillRect(0, 0, w, h); speck(c, w, h, ['#fff', '#000', '#000'], 2600, 4); }, (c, w, h) => {
     c.fillStyle = def.line; c.globalAlpha = .9; for (const y of [0, h / 2]) c.fillRect(w * .486, y, w * .028, h * .26); c.globalAlpha = 1;
     for (let i = 0; i < 6; i++) { c.fillStyle = def.wall[i % 2]; c.fillRect(0, i * h / 6, w * .045, h / 6 + 1); c.fillRect(w * .955, i * h / 6, w * .045, h / 6 + 1); }
@@ -71,6 +71,7 @@ function buildWorld(def) {
     anim.push((dt, T) => sm.forEach((m, i) => { const k = (T * .035 + i / 9) % 1; m.position.set(Math.sin(i * 2.4) * 16 + k * 60, 140 + k * 130, Math.cos(i * 2.4) * 14); m.scale.setScalar((12 + k * 34) * Math.min(1, k * 8, (1 - k) * 5) + .01); }));
   }
 
+  const dessins = DECOR[theme] && planche(theme, group);
   /* Décor instancié */
   const o = new THREE.Object3D();
   function scatter(geo, spots, opt = {}) {
@@ -135,8 +136,8 @@ function buildWorld(def) {
   const lights = (pts, size) => { const g = new THREE.BufferGeometry(), c = new THREE.Color(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => p.slice(0, 3)), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(pts.flatMap(p => { c.set(p[3]); return [c.r, c.g, c.b]; }), 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ size, map: halo(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; return m; };
   if (DECOR[theme]) {
     const line = (step, out, s) => { const L = []; for (let i = 6; i < N; i += step) for (const d of [-1, 1]) { const q = P[i], l = d * (WALL + out); L.push({ x: q.x + q.rx * l, y: q.y - .3, z: q.z + q.rz * l, r: q.h + (d > 0 ? 0 : Math.PI), s }); } return L; }; // des deux côtés de la piste
-    const big = (geo, k, mat) => { let b = [0, 0, 0]; for (let x = -150; x <= 150; x += 10) for (let z = -150; z <= 150; z += 10) { const d = near(x, z)[0]; if (d > b[2]) b = [x, z, d]; } const m = new THREE.Mesh(geo, mat), q = P[0]; m.position.set(b[0], height(b[0], b[1])[0] - .5, b[1]); m.rotation.y = Math.atan2(q.x - b[0], q.z - b[1]); m.scale.setScalar(k); m.castShadow = true; group.add(m); taken.push({ x: b[0], z: b[1], g: 15 * k }); }; // au plus loin de la route
-    DECOR[theme]({ S, N, P, spots, land, scatter, line, big, group, anim, tint, rnd, glow: lights });
+    const big = k => { let b = [0, 0, 0]; for (let x = -150; x <= 150; x += 10) for (let z = -150; z <= 150; z += 10) { const d = near(x, z)[0]; if (d > b[2]) b = [x, z, d]; } taken.push({ x: b[0], z: b[1], g: 15 * k }); return { x: b[0], y: height(b[0], b[1])[0], z: b[1], s: k }; }; // au plus loin de la route
+    DECOR[theme]({ S, N, P, spots, land, scatter, line, big, group, anim, tint, rnd, glow: lights, dessins });
   }
   if (night) {
     const lit = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#4a3428' }); land(S.carousel(), 4, 1.5, 1.8, 30, 42, lit); third(spots(22, 27, 48, 6, 1.1, 1.7, true), [S.marquee(), S.marquee('#e0304a', '#fff0d2'), S.marquee('#2a9a94', '#fff0d2')]); scatter(S.stall(), spots(16, 21.5, 27, 3, 1.2, 1.5, true), { mat: lit }); scatter(S.stall('#2f8fc4'), spots(16, 21.5, 27, 3, 1.2, 1.5, true), { mat: lit }); scatter(SCENERY.candy(), spots(24, 21, 30, 2.5, 1, 1.5, true), { mat: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#552244' }) });
@@ -220,7 +221,7 @@ function buildWorld(def) {
 
   /* Obstacles qui traversent la piste ; leur place ne dépend que du temps de course, donc identique pour tous en ligne */
   const gen = GENS[theme], gens = gen ? def.gens.map(([f, amp, w], n) => ({ i: Math.round(f * N), amp, w, n, at: t => Math.sin(t * w + n * 1.9) * amp })) : [];
-  if (gen) { const geo = SCENERY[gen.geo](), mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: gen.glow }); for (const g of gens) { const m = new THREE.Mesh(geo, mat), p = at(g.i), b = new THREE.Group(); m.castShadow = true; b.add(m); b.scale.setScalar(gen.s); b.rotation.y = p.h + Math.PI; group.add(b); anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); gen.move(m, T, g.n, x); }); } }
+  if (gen) { const geo = gen.geo && SCENERY[gen.geo](), mat = geo && MATTE(); for (const g of gens) { const m = geo ? new THREE.Mesh(geo, mat) : dessins.seul(...gen.dessin), p = at(g.i), b = new THREE.Group(); m.castShadow = !!geo; b.add(m); b.scale.setScalar(gen.s); b.rotation.y = p.h + Math.PI; group.add(b); anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); gen.move(m, T, g.n, x); }); } }
 
   /* Boîtes à objets et pièces */
   const boxes = def.boxes.flatMap(f => [-6, -3, 0, 3, 6].map(l => { const i = Math.round(f * N), p = at(i); return { i, x: p.x + p.rx * l, y: p.y + 1.15, z: p.z + p.rz * l, l, t: 0 }; }));
