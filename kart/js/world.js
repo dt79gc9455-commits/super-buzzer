@@ -14,7 +14,7 @@ function buildWorld(def) {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; group.add(m); return m;
   }
   const speck = (c, w, h, cols, n, s) => { for (let i = 0; i < n; i++) { c.fillStyle = cols[i % cols.length]; c.globalAlpha = .12 + rnd() * .2; const r = s * (0.4 + rnd()); c.fillRect(rnd() * w, rnd() * h, r, r); } c.globalAlpha = 1; };
-  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11, volcano: 16, jungle: 13, candy: 13, haunt: 12, desert: 17, ocean: 14 }[theme]; // taille en mètres d'un carreau de sol
+  const num = TRACKS.indexOf(def) + 1, tile = { beach: 11, snow: 15, night: 11, volcano: 16, jungle: 13, candy: 13, haunt: 16, desert: 17, ocean: 18 }[theme]; // taille en mètres d'un carreau de sol
   const roadTex = imageTex('route' + num, 1024, 1024, (c, w, h) => { c.fillStyle = def.road; c.fillRect(0, 0, w, h); speck(c, w, h, ['#fff', '#000', '#000'], 2600, 4); }, (c, w, h) => {
     c.fillStyle = def.line; c.globalAlpha = .9; for (const y of [0, h / 2]) c.fillRect(w * .486, y, w * .028, h * .26); c.globalAlpha = 1;
     for (let i = 0; i < 6; i++) { c.fillStyle = def.wall[i % 2]; c.fillRect(0, i * h / 6, w * .045, h / 6 + 1); c.fillRect(w * .955, i * h / 6, w * .045, h / 6 + 1); }
