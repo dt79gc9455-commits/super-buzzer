@@ -247,7 +247,7 @@ Un robot ne connaît jamais le résultat du dé à l'avance.
 
 ## 9. En ligne (étape 7)
 
-- Salon avec un code de 4 lettres et un lien. L'hôte choisit la durée, le plateau et le niveau des robots, puis lance la partie.
+- Salon avec un code de 4 chiffres et un lien. L'hôte choisit la durée, le plateau et le niveau des robots, puis lance la partie.
 - Le serveur lance les dés, déplace les pions et compte tout. Les téléphones envoient seulement leurs choix.
 - Coupure : un robot remplace le joueur, qui peut revenir jusqu'à la fin de la partie.
 - Fin d'un mini-jeu : on attend au maximum 10 secondes un résultat en retard.

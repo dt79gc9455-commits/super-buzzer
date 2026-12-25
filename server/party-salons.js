@@ -14,7 +14,7 @@ const out = (p, o) => { if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount
 const all = (r, o) => { const s = JSON.stringify(o); for (const p of r.players) out(p, s); };
 const int = (v, n, d = 0) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
 const cleanName = (s) => String(s || '').replace(/[\p{C}<>&"'`]/gu, '').trim().slice(0, 12) || 'Joueur';
-const newCode = () => { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c)); return c; };
+const newCode = () => { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (rooms.has(c)); return c; };
 const freeRacer = (r, want, self) => { const used = new Set(r.players.filter((p) => p !== self).map((p) => p.racer)); for (let i = 0; i < RACERS; i++) if (!used.has((want + i) % RACERS)) return (want + i) % RACERS; return 0; };
 const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.state, board: r.board, rounds: r.rounds, level: r.level, players: r.players.map((p) => ({ pid: p.pid, name: p.name, racer: p.racer, on: !!p.ws, seat: p.seat })) });
 
@@ -121,7 +121,7 @@ function onMessage(p, m) {
     rooms.set(n.code, n); return enter(p, n, m);
   }
   if (m.t === 'join') {
-    const n = rooms.get(String(m.code || '').toUpperCase().trim()); if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 lettres.' }); if (n === r) return publish(n);
+    const n = rooms.get(String(m.code || '').trim()); if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 chiffres.' }); if (n === r) return publish(n);
     if (n.players.length >= MAX) return out(p, { t: 'err', m: `Ce salon est complet (${MAX} joueurs).` });
     if (n.state !== 'lobby') return out(p, { t: 'err', m: 'La partie a déjà commencé. Attends la prochaine !' });
     return enter(p, n, m);
