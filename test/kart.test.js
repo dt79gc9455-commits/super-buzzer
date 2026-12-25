@@ -7,8 +7,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   s.on('upgrade', kart.upgrade); await new Promise(r => s.listen(0, r)); const port = s.address().port;
   const client = async () => { const ws = new WebSocket(`ws://localhost:${port}/kart/ws`), c = { ws, all: [], send: o => ws.send(JSON.stringify(o)), last: t => c.all.filter(m => m.t === t).pop() }; ws.on('message', d => c.all.push(JSON.parse(d))); await new Promise(r => ws.on('open', r)); return c; };
   const C = []; for (let i = 0; i < 9; i++) C.push(await client());
-  C[0].send({ t: 'create', name: '<i>A</i>', racer: 2, looks: [0, 0, [3, 1, 0, 99, '<b>'], 0] }); await wait(60); const code = C[0].last('you').code;
-  for (let i = 1; i < 9; i++) { C[i].send({ t: 'join', code: code.toLowerCase(), name: 'J' + i, racer: 2 }); await wait(15); } await wait(60);
+  C[0].send({ t: 'create', name: '<i>A</i>', racer: 2, looks: [0, 0, [3, 1, 0, 99, '<b>'], 0] }); await wait(60); const code = C[0].last('you').code; assert.match(code, /^[1-9]\d{3}$/);
+  for (let i = 1; i < 9; i++) { C[i].send({ t: 'join', code, name: 'J' + i, racer: 2 }); await wait(15); } await wait(60);
   let r = C[0].last('room'); assert.equal(r.players.length, 8); assert.equal(new Set(r.players.map(p => p.racer)).size, 8); assert(!/[<>]/.test(r.players[0].name)); assert.match(C[8].last('err').m, /complet/); console.log('✔ 8 joueurs, pilotes tous différents, le 9e est refusé');
   C[0].send({ t: 'start' }); await wait(60); const full = C[7].last('go').grid; assert.equal(full.length, 8); assert(full.every(g => g.pid)); assert.equal(new Set(C.slice(0, 8).map(c => c.last('drv').drv[full.find(g => g.pid === c.last('you').pid).id])).size, 8); console.log('✔ course à 8 vrais joueurs, sans robot, chacun son kart');
   for (const c of C.slice(0, 8)) { c.send({ t: 'out' }); } await wait(60); assert.equal(C[0].last('room').state, 'lobby'); for (const c of C) c.all = c.all.filter(m => m.t !== 'go' && m.t !== 's');
@@ -20,10 +20,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const b = await client(); b.send({ t: 'back', code, token: y.token }); await wait(80); assert.equal(b.last('you').pid, y.pid); assert.equal(b.last('room').players.length, 6); console.log('✔ coupure : hôte et robots confiés à un autre, puis le joueur retrouve sa place');
   for (const c of [...C.slice(1, 6), b]) c.send({ t: 'out' }); await wait(80); assert.equal(C[1].last('room').state, 'lobby'); for (const c of [...C.slice(1, 6), b]) c.send({ t: 'leave' }); await wait(80); assert.equal(kart.rooms.size, 0); console.log('✔ retour au salon, puis salon supprimé quand il est vide');
   // Championnat à 3 courses : deux joueurs, sans robot
-  const [a, d] = [await client(), await client()]; a.send({ t: 'create', name: 'A', racer: 0, track: 5 }); await wait(60); const cc = a.last('you').code; d.send({ t: 'join', code: cc, name: 'D', racer: 1 }); await wait(60);
+  const [a, d] = [await client(), await client()]; a.send({ t: 'create', name: 'A', racer: 0, track: 8 }); await wait(60); const cc = a.last('you').code; d.send({ t: 'join', code: cc, name: 'D', racer: 1 }); await wait(60);
   d.send({ t: 'set', races: 6 }); await wait(40); assert.equal(a.last('room').races, 1); a.send({ t: 'set', races: 3, bots: false }); await wait(40);
   const pa = a.last('you').pid, pd = d.last('you').pid, race = async (first, second) => { a.send({ t: 'start' }); await wait(60); const R = kart.rooms.get(cc); R.at = Date.now() - 100000; const g = first.last('go').grid; for (const [c, t] of [[second, 91], [first, 90]]) c.send({ t: 'e', e: { n: 'fin', k: g.find(x => x.pid === c.last('you').pid).id, t: t + 9.4 } }); await wait(90); };
-  await race(a, d); let v = a.last('room').champ; assert.equal(a.last('go').track, 5); assert.deepEqual([v.n, v.len, v.list.map(x => [x.pid, x.pts])], [1, 3, [[pa, 15], [pd, 12]]]); assert.equal(a.last('room').track, 0);
+  await race(a, d); let v = a.last('room').champ; assert.equal(a.last('go').track, 8); assert.deepEqual([v.n, v.len, v.list.map(x => [x.pid, x.pts])], [1, 3, [[pa, 15], [pd, 12]]]); assert.equal(a.last('room').track, 0);
   d.send({ t: 'set', racer: 4 }); a.send({ t: 'set', track: 3 }); await wait(40); assert.equal(a.last('room').track, 0); assert.equal(a.last('room').players[1].racer, 1);
   a.send({ t: 'start' }); await wait(60); a.send({ t: 'out' }); d.send({ t: 'out' }); await wait(80); assert.equal(a.last('room').champ.n, 1); // course abandonnée : elle ne compte pas
   await race(d, a); await race(d, a); v = d.last('room').champ; assert.deepEqual([v.n, v.list.map(x => [x.pid, x.pts, x.wins])], [3, [[pd, 42, 2], [pa, 39, 1]]]); const n = a.all.length; a.send({ t: 'start' }); await wait(60); assert.equal(a.last('room').state, 'lobby'); assert.equal(a.all.length, n);

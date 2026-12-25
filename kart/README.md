@@ -1,6 +1,6 @@
 # Zinzin Kart
 
-Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, objets, dérapages. Indépendant de Super Buzzer.
+Course de karts en 3D dans le navigateur : 8 pilotes, 9 circuits, 3 coupes, objets, dérapages. Indépendant de Super Buzzer.
 
 **Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`, conseillé : ouvert directement, le navigateur bloque les images de `img/` et le jeu utilise des motifs simples). Rien à installer ni à compiler.
 
@@ -14,12 +14,13 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 | `js/karts.js` | les six karts dessinés : volumes 3D et peinture (`img/kart-*.jpg`, tirées des dessins de côté) |
 | `js/models.js` (suite) | garage : couleurs (`PAINTS`), chapeaux (`HATS`), modèles de kart (`BODIES`) et motifs (`MOTIFS`) |
 | `js/fete.js` | remise de la coupe en 3D : podium, pilotes debout, trophée |
+| `js/decors.js` | décors, obstacles mobiles et deltaplane des circuits 7 à 9 (manoir, désert, océan) |
 | `js/world.js` | construction de la scène d'un circuit |
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/net.js` | connexion au serveur, horloge commune |
 | `../server/kart.js` | salons et relais temps réel (testé par `test/kart.test.js`) |
 | `js/audio.js` | sons et musique synthétisés |
 | `js/three.min.js` | Three.js 0.160.0 (licence MIT) |
-| `img/` | textures : `sol`, `route` et `ciel` 1 à 6 (plage, glacier, foraine, volcan, jungle, bonbon), `affiche` (3 publicités), `herbe` (plage) ; `tete-*` (visage à gauche, arrière à droite) et `tete-*-pelage` (zones recolorées par le garage) ; `vue` et `mini` 1 à 6 (illustrations des circuits) |
+| `img/` | textures : `sol`, `route` et `ciel` 1 à 9 (plage, glacier, foraine, volcan, jungle, bonbon, manoir, désert, océan ; les trois derniers sont peints par programme, à remplacer par des dessins si besoin), `affiche` (3 publicités), `herbe` (plage) ; `tete-*` (visage à gauche, arrière à droite) et `tete-*-pelage` (zones recolorées par le garage) ; `vue` et `mini` 1 à 6 (illustrations des circuits) |
 
 Réglages courants en haut de `game.js` : nombre de tours, vitesse, niveaux de difficulté, points du Grand Prix.

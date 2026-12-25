@@ -6,7 +6,7 @@ const path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const statique = require('./statique');
 
-const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
+const MAX = 8, KARTS = 8, TRACKS = 9, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 
 const http = statique('/kart', path.join(__dirname, '..', 'kart'));
@@ -31,7 +31,7 @@ function score(r) {
 }
 const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
-function newCode() { const A = 'ABCDEFGHJKLMNPRSTUVWXYZ'; let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c)); return c; }
+function newCode() { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (rooms.has(c)); return c; } // 4 chiffres
 function freeRacer(r, want, self) { const used = new Set(r.players.filter(p => p !== self).map(p => p.racer)); want = int(want, KARTS); for (let i = 0; i < KARTS; i++) if (!used.has((want + i) % KARTS)) return (want + i) % KARTS; return 0; }
 
 /* Qui calcule quel kart : son joueur s'il est là, sinon le pilote. */
@@ -106,7 +106,7 @@ function onMessage(p, m) {
     case 'set':
       if (r.champ) return; // pendant un championnat, pilotes et réglages ne bougent plus
       if (m.racer !== undefined && r.state === 'lobby') { const w = int(m.racer, KARTS, p.racer); if (!r.players.some(q => q !== p && q.racer === w)) p.racer = w; }
-      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6].includes(m.races)) r.races = m.races; }
+      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6, 9].includes(m.races)) r.races = m.races; }
       return publish(r);
     case 'stop': if (p.pid === r.host && r.champ && r.state === 'lobby') { r.champ = null; publish(r); } return;
     case 'start': if (p.pid === r.host && r.state === 'lobby') start(r); return;
