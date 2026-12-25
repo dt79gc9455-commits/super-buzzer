@@ -2,7 +2,7 @@
 
 Jeu de plateforme en 3D vu de côté, avec les personnages de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-aventure-plan.pdf`.
 
-**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Ensuite, au choix : musiques et bruitages (C23) ou le monde 2.
+**État : règles et 24 niveaux écrits (C1, C2). Mouvement de Rouki (C3), image, commandes et terrain d'essai (C4) faits et testés. Étape 3 validée par l'utilisateur, sauts gardés tels quels. Pièces, caisses, Clochettes et page d'essai (C5) faits, testés et validés par l'utilisateur. Les 4 premiers ennemis (C6) faits, testés et validés par l'utilisateur. Niveau 1-1 (C7) fait, testé et validé par l'utilisateur. C8 et C9 sont déjà faits. Étape en cours : tester avec des amis (C10), un premier avis reçu (« bien aimé », sans détail), les autres attendus avant de construire les niveaux suivants. Piment et Miel (C11) faits, testés et validés par l'utilisateur : on garde les deux. Bulle et Balle rebond (C12) faits et testés.** C13 (niveaux 1-2 et 1-3), C14 (forteresse et combat) et C15 (carte, sauvegarde, accueil) faits, testés et validés par l'utilisateur (T2) : le monde 1 se joue en entier. Dessins de Gemini (G2 à G7) reçus, C16 fait, testé et validé par l'utilisateur (T2). Monde 2, Glacier Menthe (C17) fait et testé, avec les dessins G8 et G9 ; en attente de l'avis de l'utilisateur.
 
 **En ligne sur Cloudflare : https://zinzin-aventure.zinzins.workers.dev** (Worker `zinzin-aventure`, fichiers statiques seulement, offre gratuite). Page d'essai : la même adresse avec `/#essai`. Mise à jour : `node scripts/construire-aventure.js`, puis envoi de `dist-aventure/` par Claude (connecteur Cloudflare) ou `npx wrangler deploy`. Rien d'autre que ce dossier ne part en ligne, `test/aventure-en-ligne.test.js` le vérifie. Pas de cache à vider. Adresse vérifiée le 25 décembre 2026 : jeu et page d'essai ouverts sans erreur, 60 fichiers, environ 2 Mo au premier chargement.
 
@@ -179,6 +179,18 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 - Installation : `aventure/aventure.webmanifest` et trois icônes. Le script de construction corrige l'adresse de départ, car en ligne le jeu est à la racine.
 - Dossier en ligne : 1,97 Mo (1,62 Mo avant).
 
+### Ce que C17 a mis en place
+
+- Glace (`*`, et toutes les pentes si `glace: true`) : on démarre et on s'arrête lentement ; baissé, on garde sa vitesse, et les pentes en donnent.
+- `blocs` : on les pousse en marchant. Sur la glace ils glissent jusqu'au mur, sur la neige ils s'arrêtent tout de suite. Un bloc bouche un trou de sa largeur et casse le sol fissuré `:`. Le Piment les fait fondre ; le bouton vert `y` les remet en place. Un Glagla battu devient un petit bloc.
+- `vents` : calme, puis un sifflement, puis le souffle ; la manche à air montre où on en est. `luges` : la dernière cabine se décroche. `glacons` : ils tremblent 0,75 s, puis tombent. `boule` : la boule de neige qui poursuit ; elle ne rattrape que celui qui s'arrête, et la caméra recule pour la montrer.
+- `~` : eau glacée, on repart du dernier endroit sûr. Thèmes d'image : `neige`, `crevasse` (salles secrètes), `palais`.
+- Pelle-Mêle : boule blanche, on saute dessus pour la renvoyer (une flèche verte le montre au début) ; boule bleue à piquants, on l'évite ; vague de neige annoncée. Une machine peut avoir `cockpit: null` et `frappe` ; `cadre: true` dans `baron.js` garde toute la machine dans l'image.
+- Image : `aventure/js/glace.js` (blocs, vent, luge, glaçons...), planches `fond2.webp` et `fond2b.webp`, chargées à l'ouverture de la carte. `Fond.monde(1 ou 2)` change le fond.
+- Carte : on passe le pont à pied d'une île à l'autre. Pour ouvrir une île, remplir `places` dans `ILES`.
+- Tests : `test/aventure-monde2.test.js`, et le robot finit chaque niveau sans pouvoir, avec et sans les 3 Clochettes.
+- Reste à faire : les pouvoirs des amis (saut de Bulo, plongeon de Momo) viennent avec « Jouer avec les 8 Zinzins » (C22).
+
 ## 7. Les dangers
 
 - Quatre premiers ennemis (étape 4) : Pinçou le crabe, Boudin le ballon fâché, Cocopic la noix de coco à piquants, Bzzou le moustique. Puis 2 nouveaux par monde (chapitre 11).
@@ -239,6 +251,7 @@ Un seul à la fois. Être touché fait perdre le pouvoir à la place d'un cœur.
 | `aventure/js/carte.js`, `aventure/js/sauvegarde.js` | carte et parties gardées | 8 |
 | `aventure/dessins/` | dessins d'origine de l'utilisateur, jamais mis en ligne | 9 |
 | `aventure/img/` | images prêtes pour le jeu, faites par `scripts/dessins-aventure.py` | 9 |
+| `aventure/js/glace.js` | objets du Glacier Menthe | 10 |
 | `aventure/js/fond.js`, `aventure/js/contour.js` | décor lointain ; traits autour des choses | 9 |
 | `aventure/js/airs.js` | airs et bruitages | 12 |
 | `aventure/js/net.js`, `server/aventure-salon.js` | jeu en ligne | 13 |
@@ -302,13 +315,14 @@ Chaque niveau apprend son idée en trois temps : **sans danger**, **plus dur**, 
 
 - **Ambiance :** glace vert menthe, sapins, aurore.
 - **Idée du monde :** le sol qui glisse et la glace à pousser.
-- **2 nouveaux ennemis :** Glissou (pingouin dodu, glisse sur le ventre et repart au mur), Glagla (glaçon à pattes, devient un bloc quand on saute dessus).
+- **Un copain :** Glissou, le pingouin dodu. L'utilisateur le trouve trop mignon pour être un méchant : il ne fait jamais mal, et sauter sur son dos envoie très haut.
+- **1 nouvel ennemi :** Glagla (glaçon à pattes, devient un bloc quand on saute dessus).
 - **Machine du baron :** le Pelle-Mêle, un chasse-neige qui lance des boules de neige.
 - **Ami libéré :** Momo, plongeon plus puissant.
 
 | Niveau | Idée | Sans danger | Plus dur | La surprise |
 |---|---|---|---|---|
-| 2-1 « Première glissade » | la glace garde l'élan, les pentes donnent de la vitesse | longue pente sans trou, bordée de neige | glace, trous et Glissous | grande descente baissé, poursuivi par une boule de neige qui n'atteint jamais un joueur qui avance |
+| 2-1 « Première glissade » | la glace garde l'élan, les pentes donnent de la vitesse | longue pente sans trou, bordée de neige | glace, trous, et Glissou qui sert de tremplin | grande descente baissé, poursuivi par une boule de neige qui n'atteint jamais un joueur qui avance |
 | 2-2 « Les blocs gelés » | pousser des blocs ou des Glaglas pour faire une marche | un bloc, une marche trop haute, rien d'autre | un bloc à faire glisser dans un trou pour le boucher | le sol fissuré : le bloc ouvre un étage caché. Un bouton remet les blocs en place |
 | 2-3 « Le téléphérique » | cabines qui montent et descendent, avec du vent | une cabine lente, sans vent | le vent souffle après un sifflement et pousse les sauts | la dernière cabine se décroche et devient une luge |
 | 2-F « Le palais givré » | glace et blocs ensemble | blocs à pousser sur une glace plate | cabines entre des glaçons qui tombent après avoir tremblé | combat : on saute sur les boules de neige pour les renvoyer |

@@ -223,9 +223,9 @@
         if (t > C.shake && Math.abs(g.x - this.x) < HALF + .22 && this.y < y + .9 && this.y + this.h > y) ev.push({ t: 'glacon', x: g.x, y });
       }
       const B = W.boule; if (B) { // elle attend un peu celui qui avance : elle ne rattrape que celui qui s'arrête
-        if (!this.boule && this.x > B.x && this.x < B.x + 5) { const x = this.x - 10; this.boule = { x, y: W.sol(x, W.h) || 0, n: 0 }; ev.push({ t: 'avalanche', x, y: this.boule.y }); }
+        if (!this.boule && this.x > B.x && this.x < B.x + 5) { const x = this.x - 8; this.boule = { x, y: W.sol(x, W.h) || 0, n: 0 }; ev.push({ t: 'avalanche', x, y: this.boule.y }); }
         else if (this.boule && !this.boule.fin) {
-          const o = this.boule, gap = this.x - o.x, go = Math.max(0, this.vx), v = gap > 5 ? B.v : go > 1 ? Math.min(B.v, go * .95) : B.v * .6, x = Math.max(o.x + v * DT, this.x - 11.5), y = W.sol(x, o.y + 2), n = { x, y: y === null || y < o.y - 3 ? o.y : y, n: o.n + (x - o.x) / B.r };
+          const o = this.boule, gap = this.x - o.x, go = Math.max(0, this.vx), v = gap > 5 ? B.v : go > 1 ? Math.min(B.v, go * .95) : B.v * .6, x = Math.max(o.x + v * DT, this.x - 8.5), y = W.sol(x, o.y + 2), n = { x, y: y === null || y < o.y - 3 ? o.y : y, n: o.n + (x - o.x) / B.r };
           if (x >= B.to) { ev.push({ t: 'boule-fin', x, y: n.y + 1 }); this.boule = { fin: true }; } else if (Math.abs(this.x - x) < B.r + .1 && this.y < n.y + 2 * B.r && this.y + this.h > n.y) { ev.push({ t: 'ecrase', x, y: n.y + 1 }); this.boule = { fin: true }; } else this.boule = n;
         }
       }

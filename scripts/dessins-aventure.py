@@ -50,6 +50,37 @@ hexa = lambda c: '#%02x%02x%02x' % tuple(int(v) for v in c)
 mer = np.median(A[:, :W], 1)
 print('planche', L, H, json.dumps(place)); print('ciel', [hexa(ciel[int(HOR * k)]) for k in (0, .15, .3, .45, .6, .75, .9, .985)]); print('mer', [hexa(mer[int(HOR + 4 + (1120 - HOR) * k)]) for k in (0, .08, .2, .35, .5, .65, .8, .98)])
 
+# Glacier Menthe : fond2.webp = la chaîne de montagnes et ses rives, détachée du ciel (posée une fois à l'endroit, une fois en miroir : les bords se touchent toujours) ; fond2b.webp = les aurores et deux rives de sapins
+G2 = Image.open(os.path.join(IN, 'fond-2.jpg')).convert('RGB').resize((2000, 1125), Image.LANCZOS); B = np.asarray(G2).astype(float); LAC = 750
+# La ligne des sommets, à la main (x, y sur 1500 de large), puis calée au plus près sur le bord du dessin
+CRETE = [(0, 303), (62, 283), (120, 305), (150, 314), (182, 285), (205, 265), (235, 260), (275, 232), (322, 270), (345, 283), (372, 314), (400, 316), (430, 345), (458, 374), (533, 349), (580, 378), (617, 398), (680, 379), (750, 400), (805, 380), (845, 375), (905, 338), (975, 374), (1005, 371), (1050, 381), (1092, 358), (1165, 336), (1182, 310), (1210, 300), (1262, 262), (1315, 291), (1365, 345), (1390, 337), (1433, 318), (1500, 347)]
+gris = B @ [.3, .5, .2]; lis = np.stack([np.convolve(gris[:, x], np.ones(5) / 5, 'same') for x in range(2000)], 1); lis = np.apply_along_axis(lambda r: np.convolve(r, np.ones(5) / 5, 'same'), 1, lis); crete = np.interp(np.arange(2000), [x * 4 / 3 for x, _ in CRETE], [y * 4 / 3 for _, y in CRETE])
+N2 = 14; cout = np.empty((2000, 2 * N2 + 1)); vient = np.zeros_like(cout, int)  # le chemin le plus net, sans saut
+for x in range(2000):
+    r = int(crete[x]) + np.arange(-N2, N2 + 1); here = -np.abs(lis[r + 2, x] - lis[r - 2, x]) + np.abs(r - crete[x]) * .15
+    if x == 0: cout[0] = here; continue
+    q = int(crete[x - 1]) + np.arange(-N2, N2 + 1); saut = cout[x - 1][None] + np.maximum(0, np.abs(r[:, None] - q[None]) - 1) * 6 + np.abs(r[:, None] - q[None]) * .3; vient[x] = saut.argmin(1); cout[x] = here + saut.min(1)
+fin = np.empty(2000); k = cout[-1].argmin()
+for x in range(1999, -1, -1): fin[x] = int(crete[x]) - N2 + k; k = vient[x][k]
+fin = np.convolve(np.pad(fin, 2, 'edge'), np.ones(5) / 5, 'valid'); HAUT = 300; BAS = 796
+al = np.clip((np.arange(HAUT, BAS)[:, None] - fin[None] - 1) / 3, 0, 1); rive = np.interp(np.arange(2000), [0, 180, 300, 560, 632, 700, 1360, 1424, 1500, 1720, 1800, 2000], [792, 790, 778, 776, 770, 754, 754, 768, 772, 779, 786, 794]); al *= np.clip((rive[None] - np.arange(HAUT, BAS)[:, None]) / 9, 0, 1)
+bande = Image.fromarray(np.dstack([B[HAUT:BAS], al * 255]).astype('uint8'), 'RGBA').resize((1536, 380), Image.LANCZOS); bande.save(os.path.join(OUT, 'fond2.webp'), quality=82, alpha_quality=88, method=6)
+# Aurores : ce qui dépasse du dégradé du ciel
+C2 = np.array([np.percentile(B[y], 22, axis=0) for y in range(LAC)]); C2 = np.stack([np.convolve(np.pad(C2[:, c], 30, 'edge'), np.ones(61) / 61, 'valid') for c in range(3)], 1); H2 = 420
+q = B[:H2]; d = np.clip(q[..., 1] - C2[:H2, None, 1], 0, 80) / 80; masque = np.clip((fin[None] - np.arange(H2)[:, None] - 6) / 30, 0, 1) * np.clip(np.linspace(9, 0, H2)[:, None], 0, 1) * np.clip(np.minimum(np.arange(2000), 1999 - np.arange(2000))[None] / 160, 0, 1); a = smooth(d, .05, .55) * masque; a = np.asarray(Image.fromarray((a * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(3))).astype(float)
+aur = Image.fromarray(np.dstack([np.clip(q * 1.03, 0, 255), a]).astype('uint8'), 'RGBA').resize((1024, 215), Image.LANCZOS)
+# Rives : la butte de neige et ses sapins (chaque sapin est un triangle)
+from PIL import ImageDraw
+def rives(x0, y0, x1, y1, butte, sapins):
+    m = Image.new('L', (2000, 1125), 0); D = ImageDraw.Draw(m); k = 4 / 3; D.polygon([(x * k, y * k) for x, y in butte], fill=255)
+    for (x, haut, bas, r) in sapins: D.polygon([(x * k, haut * k - 3), ((x + r) * k, (bas - 14) * k), ((x + r * .5) * k, bas * k), ((x - r * .5) * k, bas * k), ((x - r) * k, (bas - 14) * k)], fill=255)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(1.6))).astype(float); b = [int(v * k) for v in (x0, y0, x1, y1)]; bord = np.clip(np.minimum(np.arange(b[2] - b[0]), 999), 0, 1); return Image.fromarray(np.dstack([B, m])[b[1]:b[3], b[0]:b[2]].astype('uint8'), 'RGBA')
+r1 = rives(0, 396, 480, 602, [(0, 516), (60, 528), (170, 524), (250, 528), (340, 547), (430, 566), (474, 578), (420, 583), (220, 590), (130, 598), (0, 598)], [(83, 401, 541, 37), (129, 430, 556, 32), (160, 447, 530, 17), (193, 462, 538, 18), (239, 474, 535, 17), (386, 479, 560, 21), (349, 505, 552, 13), (423, 520, 565, 12), (38, 432, 520, 18), (13, 430, 520, 18)])
+r2 = rives(1060, 402, 1500, 604, [(1068, 577), (1112, 552), (1200, 540), (1300, 528), (1420, 527), (1500, 516), (1500, 600), (1400, 592), (1310, 584), (1180, 580)], [(1445, 407, 541, 35), (1383, 432, 556, 32), (1322, 458, 536, 18), (1159, 473, 554, 21), (1126, 505, 558, 13), (1194, 490, 548, 13), (1486, 434, 526, 18), (1292, 505, 535, 9)])
+F2 = Image.new('RGBA', (1024, 512), (235, 245, 245, 0)); F2.paste(aur, (0, 0)); F2.paste(r1.resize((512, round(512 * r1.height / r1.width)), Image.LANCZOS), (0, 218)); F2.paste(r2.resize((508, round(508 * r2.height / r2.width)), Image.LANCZOS), (516, 218)); F2.save(os.path.join(OUT, 'fond2b.webp'), quality=82, alpha_quality=88, method=6)
+hexa = lambda c: '#%02x%02x%02x' % tuple(int(v) for v in c)
+print('rives', r1.size, r2.size); print('ciel 2', [hexa(np.median(B[int(k)], 0)) for k in (4, 90, 180, 260, 330, 400, 450, 490)]); print('lac', [hexa(np.median(B[int(k)], 0)) for k in (755, 790, 830, 880, 940, 1000, 1060, 1118)])
+
 # Affiche : écran d'accueil
 aff = Image.open(os.path.join(IN, 'affiche.jpg')).convert('RGB'); aff.resize((1680, 945), Image.LANCZOS).save(os.path.join(OUT, 'affiche.webp'), quality=80, method=6)
 # Icônes : l'image touche tous les bords ; un peu de marge pour les téléphones qui coupent en rond
