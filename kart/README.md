@@ -1,6 +1,6 @@
 # Zinzin Kart
 
-Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, objets, dérapages. Indépendant de Super Buzzer.
+Course de karts en 3D dans le navigateur : 8 pilotes, 10 circuits (chacun avec un raccourci et une route bis), 3 coupes, objets, dérapages. Indépendant de Super Buzzer.
 
 **Lancer :** ouvrir `index.html` dans un navigateur, ou servir le dossier (`npx serve kart`, conseillé : ouvert directement, le navigateur bloque les images de `img/` et le jeu utilise des motifs simples). Rien à installer ni à compiler.
 
@@ -8,18 +8,19 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 6 circuits, 2 coupes, obje
 
 | Fichier | Rôle |
 |---|---|
-| `js/tracks.js` | circuits : tracé, couleurs, position des boîtes, pièces, tremplins, musique |
+| `js/tracks.js` | circuits : tracé, couleurs, position des boîtes, pièces, tremplins, musique ; `ways` : chemins en plus ; `CUPS` : les coupes |
 | `js/heads.js` | relief 3D des têtes, calculé à partir des dessins des pilotes (fichier généré, ne pas modifier à la main) |
 | `js/models.js` | pilotes (et leurs statistiques), karts, objets, éléments de décor |
 | `js/karts.js` | les six karts dessinés : volumes 3D et peinture (`img/kart-*.jpg`, tirées des dessins de côté) |
 | `js/models.js` (suite) | garage : couleurs (`PAINTS`), chapeaux (`HATS`), modèles de kart (`BODIES`) et motifs (`MOTIFS`) |
 | `js/fete.js` | remise de la coupe en 3D : podium, pilotes debout, trophée |
+| `js/decors.js` | décors des circuits 7 à 10 (récif, désert, manoir, nuages) |
 | `js/world.js` | construction de la scène d'un circuit |
 | `js/game.js` | physique, adversaires, objets, caméra, menus |
 | `js/net.js` | connexion au serveur, horloge commune |
 | `../server/kart.js` | salons et relais temps réel (testé par `test/kart.test.js`) |
 | `js/audio.js` | sons et musique synthétisés |
 | `js/three.min.js` | Three.js 0.160.0 (licence MIT) |
-| `img/` | textures : `sol`, `route` et `ciel` 1 à 6 (plage, glacier, foraine, volcan, jungle, bonbon), `affiche` (3 publicités), `herbe` (plage) ; `tete-*` (visage à gauche, arrière à droite) et `tete-*-pelage` (zones recolorées par le garage) ; `vue` et `mini` 1 à 6 (illustrations des circuits) |
+| `img/` | textures : `sol`, `route` et `ciel` 1 à 10 (plage, glacier, foraine, volcan, jungle, bonbon, récif, désert, manoir, nuages), `affiche` (3 publicités), `herbe` (plage) ; `tete-*` (visage à gauche, arrière à droite) et `tete-*-pelage` (zones recolorées par le garage) ; `vue` et `mini` 1 à 10 (illustrations des circuits) |
 
 Réglages courants en haut de `game.js` : nombre de tours, vitesse, niveaux de difficulté, points du Grand Prix.

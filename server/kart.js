@@ -6,7 +6,7 @@ const path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const statique = require('./statique');
 
-const MAX = 8, KARTS = 8, TRACKS = 6, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
+const MAX = 8, KARTS = 8, TRACKS = 10, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 
 const http = statique('/kart', path.join(__dirname, '..', 'kart'));
@@ -106,7 +106,7 @@ function onMessage(p, m) {
     case 'set':
       if (r.champ) return; // pendant un championnat, pilotes et réglages ne bougent plus
       if (m.racer !== undefined && r.state === 'lobby') { const w = int(m.racer, KARTS, p.racer); if (!r.players.some(q => q !== p && q.racer === w)) p.racer = w; }
-      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6].includes(m.races)) r.races = m.races; }
+      if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6, 10].includes(m.races)) r.races = m.races; }
       return publish(r);
     case 'stop': if (p.pid === r.host && r.champ && r.state === 'lobby') { r.champ = null; publish(r); } return;
     case 'start': if (p.pid === r.host && r.state === 'lobby') start(r); return;

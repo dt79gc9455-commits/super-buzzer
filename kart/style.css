@@ -25,7 +25,8 @@ h2 { font-size: 20px; margin: 0 0 8px; line-height: 1; }
 #racers img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 #racers [aria-checked=true], #tracks [aria-checked=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
 #blk-tracks { container-type: inline-size; }
-#tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#tracks { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 8px; } /* 5 circuits par ligne, puis les 3 coupes */
+#tracks button { grid-column: span 3; } #tracks button.cup { grid-column: span 5; }
 #tracks button { height: 78px; border-radius: 14px; border: 4px solid transparent; background: var(--c); color: #fff; display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 7px; line-height: 1.08; overflow: hidden; }
 #tracks svg { width: 30px; height: 44px; flex: none; fill: none; stroke: #fff; stroke-width: 17; stroke-linejoin: round; }
 #tracks b { font-weight: 700; font-size: 14px; }
@@ -151,7 +152,7 @@ body.compact #blk-go { grid-template-columns: 1fr 1fr; } body.compact #blk-go #o
 body.compact.narrow .code b { font-size: 27px; letter-spacing: .02em; } body.compact.narrow #card #lob .code .big { font-size: 13px; padding: 4px 9px; } .code span { white-space: nowrap; }
 body.compact.narrow .big { font-size: 18px; padding-inline: 8px; } body.vlow #map { width: 92px; height: 92px; margin-top: -8px; } body.vlow.touch #slot { width: 74px; height: 74px; bottom: 128px; }
 body.compact #stick { width: 118px; height: 118px; left: 4px; bottom: 0; }
-.seg.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } body.compact .seg.six button { min-height: 27px; font-size: 13px; }
+.seg.six { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } body.compact .seg.six button { min-height: 27px; font-size: 13px; }
 body.compact #tracks { gap: 5px; } body.compact #tracks button { height: 41px; border-radius: 10px; } body.compact #tracks b { font-size: 13px; } body.compact #tracks svg { width: 24px; height: 30px; }
 @container (max-width: 420px) { #tracks svg { display: none; } }
 
@@ -198,3 +199,4 @@ body.vlow #lob .seg { margin-bottom: 4px; padding: 3px; } body.vlow #lob .seg bu
 #fete { position: absolute; inset: 0; z-index: 6; cursor: pointer; } #fete p { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; opacity: 0; transform: translateY(30px) scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2, 1.6, .4, 1); pointer-events: none; } #fete.on p { opacity: 1; transform: none; }
 #fete small { display: block; width: max-content; margin: 0 auto -4px; font: 600 18px Fredoka, sans-serif; background: var(--ink); color: #fff; border-radius: 99px; padding: 3px 18px; } #fete b { font: 400 62px/1.1 "Titan One", sans-serif; color: var(--yellow); -webkit-text-stroke: 10px var(--red); paint-order: stroke fill; } body.compact #fete b { font-size: 40px; -webkit-text-stroke-width: 8px; }
 #fete .big { position: absolute; right: 20px; top: 18px; width: auto; min-height: 44px; font-size: 17px; padding: 4px 20px; }
+#tracks button:not(.cup) { padding: 5px 6px; } body.compact #tracks button:not(.cup) { padding: 3px 4px; } body.compact #tracks button:not(.cup) b { font-size: 12px; line-height: 1.02; } body.compact .seg.six button { font-size: 11px; line-height: 1.05; padding: 2px 3px; }
