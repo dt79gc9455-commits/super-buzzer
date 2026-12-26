@@ -97,7 +97,7 @@ function setupGrid(ids, player, names = {}, looks = {}) {
   finishers = 0; raceT = 0;
   ids.forEach((id, i) => {
     const r = dress(RACERS[id], looks[id] || (id === player ? myLook(id) : !names[id] && botLook(id))), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
-    const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
+    const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, q: p, way: null, plan: null, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
     k.y = k.gy = world.ground(u, lat); scene.add(m.root, blob); karts.push(k); if (k.me) me = k; else if (names[id]) m.root.add(k.tag = nameTag(names[id]));
   });
   // les adversaires les plus en forme changent à chaque course
@@ -107,12 +107,24 @@ function setupGrid(ids, player, names = {}, looks = {}) {
 }
 
 /* ---------- Repérage sur le circuit ---------- */
+/* k.way : le chemin en plus où l'on roule (null sur la piste), k.wi et k.wu : l'endroit sur ce chemin. k.u reste l'avancée sur la piste. k.q : le morceau de route sous les roues. */
 function locate(k) {
-  const { P, N } = world; let b = 1e9, bi = k.i;
-  for (let d = -8; d <= 8; d++) { const i = ((k.i + d) % N + N) % N, q = P[i], e = (q.x - k.x) ** 2 + (q.z - k.z) ** 2; if (e < b) { b = e; bi = i; } }
-  const q = P[bi], dx = k.x - q.x, dz = k.z - q.z, old = k.u;
-  k.i = bi; k.u = (bi + (dx * q.tx + dz * q.tz) / STEP + N) % N; k.lat = dx * q.rx + dz * q.rz;
+  const { P, N, ways } = world, old = k.u; let w = k.way && onWay(k.way, k.x, k.z, k.wi - 8, k.wi + 8);
+  if (w && (w.end || Math.abs(w.lat) > w.w.wall + 8)) w = null;
+  if (w) k.i = ((Math.round(w.q.at) % N) + N) % N;
+  let b = 1e9, bi = k.i; for (let d = -8; d <= 8; d++) { const i = ((k.i + d) % N + N) % N, q = P[i], e = (q.x - k.x) ** 2 + (q.z - k.z) ** 2; if (e < b) { b = e; bi = i; } }
+  const q = P[bi], dx = k.x - q.x, dz = k.z - q.z, lat = dx * q.rx + dz * q.rz, f = (dx * q.tx + dz * q.tz) / STEP, out = Math.abs(lat) > WALLIN || Math.abs(f) > 2; k.path = false;
+  if (!w && (out || Math.abs(lat) > ROAD)) for (const o of ways) if (k.i > o.u0 - 14 && k.i < o.u1 + 14) { const r = onWay(o, k.x, k.z); if (r.end || Math.abs(r.lat) > o.wall - .55) continue; if (out) w = r; else k.path = Math.abs(r.lat) < o.road; }
+  if (w && out) { k.way = w.w; k.wi = w.i; k.wu = w.u; k.q = w.q; k.lat = w.lat; k.u = (w.q.at + clamp(w.u - w.i, -1, 1) * (w.w.Q[Math.min(w.w.n, w.i + 1)].at - w.w.Q[Math.max(0, w.i - 1)].at) / 2 + N) % N; }
+  else { k.way = null; k.i = bi; k.u = (bi + f + N) % N; k.lat = lat; k.q = q; }
   let du = k.u - old; if (du > N / 2) du -= N; if (du < -N / 2) du += N; return du;
+}
+const wallOf = k => (k.way ? k.way.wall - .55 : WALLIN), offRoad = k => !k.path && Math.abs(k.lat) > (k.way ? k.way.road : ROAD) + .3;
+const floor = (k, d = 0) => (k.way ? world.groundWay(k.way, k.wu + d, k.lat) : world.ground(k.u + d, k.lat));
+/* La route n échantillons plus loin, sur le chemin suivi ou choisi. */
+function ahead(k, n) {
+  const w = k.way || k.plan; if (!w) return world.at(k.u + n);
+  const j = k.way ? k.wu + n : k.u + n - w.u0; return j < 0 ? world.at(k.u + n) : j <= w.n ? w.Q[Math.round(j)] : world.at(w.u1 + j - w.n);
 }
 const near2 = (a, b, r) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < r * r;
 function rank() { order = [...karts].sort((a, b) => (a.done && b.done) ? a.time - b.time : a.done ? -1 : b.done ? 1 : b.prog - a.prog); order.forEach((k, i) => { k.pos = i + 1; }); }
@@ -133,7 +145,7 @@ function drawItem(k) {
   const pos = Math.ceil(k.pos * 8 / karts.length), w = k.pos === 1 ? { miel: 5, bulle: 3, balle: 3, piment: 1 } : pos <= 3 ? { balle: 4, piment: 3, miel: 3, bulle: 2, abeille: 3 } : pos <= 6 ? { piment: 4, abeille: 4, trio: 2, balle: 2, bulle: 1, orage: .5 } : { trio: 5, piment: 3, abeille: 3, orage: 2.2 };
   let s = Math.random() * Object.values(w).reduce((a, b) => a + b, 0); for (const n in w) if ((s -= w[n]) <= 0) return n; return 'piment';
 }
-function spawn(kind, k, extra) { const mesh = new THREE.Mesh(geoOf(kind), itemMat); mesh.castShadow = true; scene.add(mesh); const o = Object.assign({ kind, mesh, own: k, x: k.x, y: k.y, z: k.z, i: k.i, u: k.u, lat: k.lat, t: 0 }, extra); objs.push(o); return o; }
+function spawn(kind, k, extra) { const mesh = new THREE.Mesh(geoOf(kind), itemMat); mesh.castShadow = true; scene.add(mesh); const o = Object.assign({ kind, mesh, own: k, x: k.x, y: k.y, z: k.z, i: k.i, u: k.u, lat: k.lat, way: k.way, wi: k.wi, wu: k.wu, q: k.q, t: 0 }, extra); objs.push(o); return o; }
 function useItem(k, back) {
   if (!k.item || k.spin > 0) return; const it = k.item, fx = Math.sin(k.h), fz = Math.cos(k.h);
   if (it === 'trio') { boost(k, 1.15); if (--k.n <= 0) k.item = null; return; }
@@ -155,15 +167,15 @@ function stepObjs(dt) {
   for (const o of objs) {
     o.t += dt; if (o.t > o.life) o.dead = true;
     if (o.kind === 'balle') {
-      o.x += o.vx * dt; o.z += o.vz * dt; locate(o); const q = world.at(o.i);
-      if (Math.abs(o.lat) > WALLIN) { const s = Math.sign(o.lat), nx = q.rx * s, nz = q.rz * s, d = o.vx * nx + o.vz * nz; if (d > 0) { o.vx -= 2 * d * nx; o.vz -= 2 * d * nz; burst(o.x, o.y, o.z, ['#fff'], 4, 4, .2, .4); o.b = (o.b || 0) + 1; if (o.b > 7) o.dead = true; } o.x -= nx * (Math.abs(o.lat) - WALLIN); o.z -= nz * (Math.abs(o.lat) - WALLIN); }
-      o.y = world.ground(o.u, o.lat) + .75; o.mesh.rotation.set(o.t * 14, o.t * 3, 0);
+      o.x += o.vx * dt; o.z += o.vz * dt; locate(o); const q = o.q, wall = wallOf(o);
+      if (Math.abs(o.lat) > wall) { const s = Math.sign(o.lat), nx = q.rx * s, nz = q.rz * s, d = o.vx * nx + o.vz * nz; if (d > 0) { o.vx -= 2 * d * nx; o.vz -= 2 * d * nz; burst(o.x, o.y, o.z, ['#fff'], 4, 4, .2, .4); o.b = (o.b || 0) + 1; if (o.b > 7) o.dead = true; } o.x -= nx * (Math.abs(o.lat) - wall); o.z -= nz * (Math.abs(o.lat) - wall); }
+      o.y = floor(o) + .75; o.mesh.rotation.set(o.t * 14, o.t * 3, 0);
     } else if (o.kind === 'abeille') {
       const g = o.tgt && !o.tgt.done ? o.tgt : null, v = 52; let tx, tz;
-      if (g && near2(o, g, 13)) { tx = g.x; tz = g.z; } else { const q = world.at(o.i + 5); tx = q.x; tz = q.z; }
+      if (g && near2(o, g, 13)) { tx = g.x; tz = g.z; } else { if (g && g.way && !o.way) o.plan = g.way; const q = ahead(o, 5); tx = q.x; tz = q.z; }
       const a = Math.atan2(tx - o.x, tz - o.z); o.a = o.a === undefined ? o.own.h : o.a + wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * v * dt; o.z += Math.cos(o.a) * v * dt; locate(o);
-      o.y = world.ground(o.u, 0) + 1.4 + Math.sin(o.t * 9) * .2; o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .15);
-    } else { if (!o.set) { o.set = 1; locate(o); if (Math.abs(o.lat) > WALLIN) o.lat = WALLIN * Math.sign(o.lat); } o.y = lerp(o.y, world.ground(o.u, o.lat) + .1, damp(12, dt)); }
+      o.y = floor(o) + 1.4 + Math.sin(o.t * 9) * .2; o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .15);
+    } else { if (!o.set) { o.set = 1; locate(o); const wall = wallOf(o); if (Math.abs(o.lat) > wall) o.lat = wall * Math.sign(o.lat); } o.y = lerp(o.y, floor(o) + .1, damp(12, dt)); }
     o.mesh.position.set(o.x, o.y, o.z); o.mesh.scale.setScalar(Math.min(1, o.t * 6 + .1) * (o.kind === 'miel' ? 1.25 : 1));
     if (!o.dead) for (const k of karts) if (mine(k) && !(k === o.own && o.t < .7) && near2(o, k, o.kind === 'miel' ? 1.9 : 2) && k.y - o.y < 1.6 && k.y - o.y > -2.4) { const ok = hit(k, { miel: 'Ça colle !', balle: 'Touché !', abeille: 'Piqué !' }[o.kind]); struck(o, k, ok); emit({ n: 'die', k: k.id, o: o.o, r: ok ? 1 : 0 }); o.dead = true; break; }
     if (!o.dead && o.kind !== 'miel') for (const q of objs) if (q !== o && !q.dead && q.kind === 'miel' && near2(o, q, 1.8)) { o.dead = q.dead = true; break; }
@@ -177,8 +189,8 @@ function stepKart(k, c, dt) {
   const L = LEVELS[sel.level], fly = !k.grounded;
   for (const n of ['boost', 'inv', 'small', 'shield']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt);
   if (k.roll > 0 && (k.roll -= dt) <= 0) { k.item = drawItem(k); k.n = 3; k.useT = 1 + Math.random() * 4; if (k.me) Sound.play('ready'); }
-  const off = !fly && Math.abs(k.lat) > ROAD + .3; k.off = off;
-  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= .56; if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
+  const off = !fly && offRoad(k); k.off = off;
+  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= .56; else if (k.way && k.way.cut && k.boost <= 0) max *= .86; /* terre : le piment fait vraiment la différence */ if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
   if (k.spin > 0) { k.spin -= dt; k.v *= Math.exp(-2.3 * dt); k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; }
   else if (c.brk) { k.v -= (k.v > 0 ? 36 : 14) * dt; if (k.v < -9) k.v = -9; }
   else if (k.boost > 0) k.v += (max - k.v) * damp(5, dt);
@@ -200,17 +212,17 @@ function stepKart(k, c, dt) {
   if (k.spin > 0) w = 0; if (fly) w *= .55; k.h -= w * dt;
   k.va += wrap(k.h - k.va) * damp(k.dr ? 3.6 : c.turn ? 9 : world.def.grip, dt);
   k.x += Math.sin(k.va) * k.v * dt; k.z += Math.cos(k.va) * k.v * dt;
-  k.prog += locate(k);
+  const was = k.way; k.prog += locate(k); if (k.me && k.way && !was && !k.done && state === 'race') say(k.way.cut ? 'Raccourci !' : 'Route bis !', .9, true);
 
   // barrières
-  const q = world.at(k.i), over = Math.abs(k.lat) - WALLIN;
+  const q = k.q, wall = wallOf(k), over = Math.abs(k.lat) - wall;
   if (over > 0) {
-    const s = Math.sign(k.lat), nx = q.rx * s, nz = q.rz * s, vx = Math.sin(k.va) * k.v, vz = Math.cos(k.va) * k.v, vn = vx * nx + vz * nz; k.x -= nx * over; k.z -= nz * over; k.lat = WALLIN * s;
+    const s = Math.sign(k.lat), nx = q.rx * s, nz = q.rz * s, vx = Math.sin(k.va) * k.v, vz = Math.cos(k.va) * k.v, vn = vx * nx + vz * nz; k.x -= nx * over; k.z -= nz * over; k.lat = wall * s;
     if (vn > 0) { const back = k.v < 0, tx = vx - nx * vn * 1.15, tz = vz - nz * vn * 1.15, sp = Math.max(Math.hypot(tx, tz) - vn * .25, 0); if (back) k.v = -sp; else { k.va = Math.atan2(tx, tz); k.v = sp; k.h += wrap(k.va - k.h) * .35; } if (vn > 7) { k.dr = 0; k.charge = 0; if (k.me) { Sound.play('bump'); shake = Math.min(.4, vn * .02); } burst(k.x + nx, k.y + .8, k.z + nz, ['#fff', '#ffd23f'], 6, 5, .2, .4); } }
   }
 
   // hauteur
-  const gy = world.ground(k.u, k.lat);
+  const gy = floor(k);
   if (k.grounded) { const sl = clamp((gy - k.gy) / dt, -9, 9); if (gy < k.y - .6) { k.grounded = false; k.vy = Math.max(0, k.lastSl || 0) + 1.5; k.air = 0; k.hop = false; k.trick = 0; } else { k.y = gy; k.lastSl = sl; } }
   else { k.vy -= GRAV * dt; k.y += k.vy * dt; k.air += dt; if (k.y <= gy) { k.y = gy; k.grounded = true; if (k.air > .35) { k.sq = .72; for (let i = 0; i < 6; i++) puff(k.x, k.y + .2, k.z, '#fff', .4, .5, (Math.random() - .5) * 7, 1.5, (Math.random() - .5) * 7); } if (k.trick) boost(k, .8); k.trick = 0; k.air = 0; k.hop = false; } }
   k.gy = gy;
@@ -219,7 +231,7 @@ function stepKart(k, c, dt) {
   if (!k.done || k.me) {
     for (const b of world.boxes) if (b.t <= 0 && near2(b, k, 1.9) && k.y < b.y + 1.5) { b.t = 4; emit({ n: 'box', k: k.id, i: world.boxes.indexOf(b) }); giveItem(k); burst(b.x, b.y, b.z, ['#ffd23f', '#ff5fa0', '#27a7e0'], 10, 6, .22, .6); }
     for (const b of world.coins) if (b.t <= 0 && near2(b, k, 1.7) && k.y < b.y + 1.2) { b.t = 12; emit({ n: 'coin', k: k.id, i: world.coins.indexOf(b) }); if (k.coins < 10) k.coins++; if (k.me) Sound.play('coin'); }
-    if (k.grounded) for (const p of world.pads) { const d = k.u - p.i; if (Math.abs(d) < 2 && Math.abs(k.lat - p.l) < 2.9 && k.boost < .8) boost(k, 1); }
+    if (k.grounded) for (const p of world.pads) { if ((p.way || null) !== k.way) continue; const d = (p.way ? k.wu : k.u) - p.i; if (Math.abs(d) < 2 && Math.abs(k.lat - p.l) < 2.9 && k.boost < .8) boost(k, 1); }
   }
   // tours
   if (!k.done && state !== 'grid') {
@@ -248,11 +260,14 @@ function collide() {
 
 /* ---------- Adversaires ---------- */
 function brain(k, dt) {
-  const c = { acc: true, brk: false, steer: 0, drift: false, turn: 1.6 }, { N, at } = world, ahead = 4 + Math.abs(k.v) * .17, i = k.u + ahead, q = at(i);
-  if ((k.laneT -= dt) <= 0) { k.laneT = 2 + Math.random() * 3; k.lane = (Math.random() - .5) * 9; if (!k.item && k.roll <= 0) for (const b of world.boxes) { const d = (b.i - k.u + N) % N; if (d > 6 && d < 40 && b.t <= 0) { k.lane = pick([-6, -3, 0, 3, 6]); k.laneT = 2.2; break; } } }
-  let cur = 0; for (let j = 2; j < 22; j += 4) cur += at(k.u + j).k / 5;
-  let l = clamp(k.lane * (1 - Math.min(.7, Math.abs(cur) * 18)) + clamp(cur * 190, -5.5, 5.5), -ROAD + 1.4, ROAD - 1.4);
-  for (const o of objs) if (o.kind === 'miel') { const d = (o.u - k.u + N) % N; if (d < 18 && Math.abs(o.lat - l) < 2.4) l += (l > o.lat ? 1 : -1) * 3.2 * (l > 5 ? -1 : l < -5 ? -1 : 1); }
+  const c = { acc: true, brk: false, steer: 0, drift: false, turn: 1.6 }, { N } = world, far = 4 + Math.abs(k.v) * .17;
+  // à l'approche d'un chemin : on le prend parfois, plus volontiers le raccourci avec un turbo en poche
+  for (const w of world.ways) { const d = w.u0 - k.u; if (d > 0 && d < 24) { if (k.seen !== w) { k.seen = w; k.plan = Math.random() < (w.cut ? (k.item === 'piment' || k.item === 'trio' ? .8 : .3) : .5) ? w : null; } } else if (k.seen === w && (k.u > w.u1 || k.u < w.u0 - 40)) k.seen = k.plan = null; }
+  const q = ahead(k, far), on = q.at === undefined ? null : k.way || k.plan, half = on ? on.road : ROAD;
+  if ((k.laneT -= dt) <= 0) { k.laneT = 2 + Math.random() * 3; k.lane = (Math.random() - .5) * 9; if (!k.item && k.roll <= 0) for (const b of world.boxes) { const d = (b.i - k.u + N) % N; if (d > 6 && d < 40 && b.t <= 0 && (b.way || null) === k.way) { k.lane = pick([-6, -3, 0, 3, 6]); k.laneT = 2.2; break; } } }
+  let cur = 0; for (let j = 2; j < 22; j += 4) cur += ahead(k, j).k / 5;
+  let l = clamp(k.lane * (1 - Math.min(.7, Math.abs(cur) * 18)) + clamp(cur * 190, -5.5, 5.5), -half + 1.4, half - 1.4);
+  for (const o of objs) if (o.kind === 'miel' && o.way === k.way) { const d = (o.u - k.u + N) % N; if (d < 18 && Math.abs(o.lat - l) < 2.4) l += (l > o.lat ? 1 : -1) * 3.2 * (l > 5 ? -1 : l < -5 ? -1 : 1); }
   const e = wrap(Math.atan2(q.x + q.rx * l - k.x, q.z + q.rz * l - k.z) - k.h); c.steer = clamp(-e * 3, -1, 1);
   if (Math.abs(e) > .7 && k.v > 16) c.acc = false;
   const hs = karts.filter(h => h.human && !h.done), gap = hs.length && !k.human ? (hs.reduce((t, h) => t + h.prog, 0) / hs.length - k.prog) * STEP : 0; c.rubber = LEVELS[sel.level].ai * k.skill * (1 + clamp(gap / 130, -1, 1) * .055);
@@ -261,7 +276,7 @@ function brain(k, dt) {
     const f = order[k.pos - 2], g = f ? (f.prog - k.prog) * STEP : 99; const straight = Math.abs(cur) < .012;
     if (k.item === 'piment' || k.item === 'trio' ? straight : k.item === 'balle' ? g < 28 && straight : k.item === 'abeille' ? f && (!f.human || T - f.lastAim > 9) : true) { if (k.item === 'abeille' && f.human) f.lastAim = T; useItem(k); k.useT = 1.2; } else k.useT = .3;
   }
-  if (Math.abs(k.v) < 3 && k.spin <= 0) { if ((k.slow += dt) > 2) { const p = at(k.i); k.x = p.x; k.z = p.z; k.h = k.va = p.h; k.v = 8; k.slow = 0; } } else k.slow = 0;
+  if (Math.abs(k.v) < 3 && k.spin <= 0) { if ((k.slow += dt) > 2) { const p = k.q; k.x = p.x; k.z = p.z; k.h = k.va = p.h; k.v = 8; k.slow = 0; } } else k.slow = 0;
   return c;
 }
 
@@ -361,7 +376,7 @@ function stepRemote(k, dt) {
   if (k.spin > 0) { k.spin -= dt; k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; } for (const q of ['boost', 'small', 'inv']) k[q] = Math.max(0, k[q] - dt * .5);
   if (Math.hypot(n.x - k.x, n.z - k.z) > 14) { k.x = n.x; k.z = n.z; k.h = n.h; }
   k.v = n.v; k.va = n.va; k.x += Math.sin(n.va) * n.v * dt; k.z += Math.cos(n.va) * n.v * dt; const a = damp(11, dt); k.x += (n.x - k.x) * a; k.z += (n.z - k.z) * a; k.h += wrap(n.h - k.h) * damp(14, dt);
-  k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = world.ground(k.u, k.lat); k.off = Math.abs(k.lat) > ROAD + .3 && k.grounded; k.y = k.grounded ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
+  k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = floor(k); k.off = offRoad(k) && k.grounded; k.y = k.grounded ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
 }
 Net.on.e = m => {
   const e = m.e, k = online && karts.find(q => q.id === e.k); if (!k) return;
@@ -429,7 +444,7 @@ function full() { if (!touch.on || !document.documentElement.requestFullscreen |
 
 /* ---------- Affichage des karts ---------- */
 function pose(k, dt) {
-  const m = k.m, g = world, f = k.u + 1.2 / STEP, hf = g.ground(f, k.lat), hb = g.ground(k.u - .6, k.lat), al = Math.cos(wrap(k.h - g.at(k.i).h));
+  const m = k.m, hf = floor(k, 1.2 / STEP), hb = floor(k, -.6), al = Math.cos(wrap(k.h - k.q.h));
   k.sq += (1 - k.sq) * damp(9, dt); k.vis += ((k.dr ? -k.dr * .3 : 0) - k.vis) * damp(10, dt);
   m.root.position.set(k.x, k.y + (state === 'grid' ? k.rev || 0 : 0), k.z); m.root.rotation.y = k.h + k.vis + (k.spin > 0 ? k.spinA : 0);
   const pitch = k.grounded ? -Math.atan2(hf - hb, 2.4) * al : clamp(-k.vy * .025, -.3, .3); m.tilt.rotation.x += (pitch - m.tilt.rotation.x) * damp(12, dt || .1); m.tilt.rotation.z += (k.st * .06 * Math.min(1, Math.abs(k.v) / 20) + (k.dr ? k.dr * .07 : 0) - m.tilt.rotation.z) * damp(8, dt);
@@ -492,7 +507,7 @@ let mapBase = null, mapXY = null;
 function drawMapBase() {
   const { P, N } = world, xs = P.map(p => p.x), zs = P.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = 224 / Math.max(x1 - x0, z1 - z0);
   mapXY = p => [130 + (p.x - (x0 + x1) / 2) * s, 130 + (p.z - (z0 + z1) / 2) * s]; mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 260; const c = mapBase.getContext('2d');
-  c.lineJoin = 'round'; for (const [w, col] of [[20, 'rgba(42,26,46,.85)'], [11, '#fff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); P.forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); }
+  c.lineJoin = 'round'; for (const [w, col] of [[20, 'rgba(42,26,46,.85)'], [11, '#fff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); P.forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); for (const o of world.ways) { c.lineWidth = w * .62; c.strokeStyle = w > 15 ? col : o.cut ? '#ffd23f' : '#8fd0ff'; c.beginPath(); o.Q.slice(o.s - 4, o.e + 5).forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } }
   const [x, y] = mapXY(P[0]); c.fillStyle = '#e8262c'; c.fillRect(x - 3, y - 11, 6, 22);
 }
 const roulette = Object.keys(ITEMS);
@@ -595,7 +610,7 @@ $('help-btn').onclick = () => panel(`<h3>Comment jouer</h3>${HELP()}<p>Tiens un 
 let last = 0, slowN = 0, frames = 0, acc = 0;
 function draw(dt) { if (!fete) for (const k of karts) pose(k, dt); camera(dt); world.update(dt, T, cam, fete ? fete.group.position : me.m.root.position); if (state !== 'menu' && !fete) hud(dt); if (flash > 0) { flash = Math.max(0, flash - dt * 2.5); renderer.toneMappingExposure = 1; $('view').style.filter = flash > .05 ? `brightness(${1 + flash * 1.6})` : ''; } renderer.render(scene, cam); }
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (paused || window.__hold) return; if (online && raw > 1.5 && !me.done) { if (me.net && Net.now() - me.net.t < 3000) { Object.assign(me, { x: me.net.x, z: me.net.z, h: me.net.h, va: me.net.va, v: me.net.v, prog: me.net.prog, lap: Math.max(me.lap, Math.floor(me.net.prog / world.N)), u: me.net.u, i: ((Math.round(me.net.u) % world.N) + world.N) % world.N }); } resync = .15; } const dt = clamp(raw, .001, .1), n = Math.ceil(dt * 60 - .2) || 1;
+  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (paused || window.__hold) return; if (online && raw > 1.5 && !me.done) { if (me.net && Net.now() - me.net.t < 3000) { Object.assign(me, { x: me.net.x, z: me.net.z, h: me.net.h, va: me.net.va, v: me.net.v, prog: me.net.prog, lap: Math.max(me.lap, Math.floor(me.net.prog / world.N)), u: me.net.u, i: ((Math.round(me.net.u) % world.N) + world.N) % world.N, way: null }); } resync = .15; } const dt = clamp(raw, .001, .1), n = Math.ceil(dt * 60 - .2) || 1;
   for (let i = 0; i < n; i++) step(dt / n); draw(dt);
   // si l'appareil peine, on allège l'image
   if (raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .024) { if (pixel > 1) { pixel = Math.max(1, pixel - .5); resize(); } else if (renderer.shadowMap.enabled && ++slowN > 1) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } } frames = 0; acc = 0; } }
@@ -611,5 +626,5 @@ headsReady.then(ok => { // les vrais visages remplacent les portraits provisoire
 requestAnimationFrame(frame);
 
 /* Accès pour les tests automatiques. */
-window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, results, LEVELS };
+window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, results, LEVELS, cam, scene, renderer, get world() { return world; } };
 }
