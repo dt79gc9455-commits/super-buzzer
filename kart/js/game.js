@@ -333,7 +333,7 @@ $('slot').addEventListener('pointerdown', e => { e.preventDefault(); keys.useNow
 /* Tir derrière soi : joystick tiré vers l'arrière, frein tenu, ou touche X. Seule la balle se lance dans les deux sens. */
 function tirArriere() { if (me && me.item === 'balle') keys.useNow = keys.rearNow = true; }
 /* Joystick : il se place sous le pouce, n'importe où dans la moitié gauche, et suit s'il en sort. */
-let stick = null; const RAY = 46, base = $('stick'), knob = $('knob');
+let stick = null; const RAY = 56, base = $('stick'), knob = $('knob');
 function seat() { const s = base.offsetWidth / 2, w = W / zoom, h = H / zoom; base.style.left = clamp(stick.x, s, w - s) - s + 'px'; base.style.top = clamp(stick.y, s, h - s + 14) - s + 'px'; base.style.bottom = 'auto'; }
 function aim(x, y) {
   let dx = x - stick.x, dy = y - stick.y; const d = Math.hypot(dx, dy);
