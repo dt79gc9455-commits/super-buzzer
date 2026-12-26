@@ -137,7 +137,7 @@ async function human(w) {
 /* Mini-jeux : ceux de party/minis/ se jouent. Un duel entre deux robots se calcule sans l'afficher ; un mini-jeu absent est tiré au hasard. */
 async function mini(w) {
   const seed = Math.floor(Math.random() * 1e9), game = ZPMinis[w.game];
-  if (game && !w.teams.flat().includes(me)) { const ids = w.teams.flat(), sim = new game.Sim({ ids, seed, bots: Object.fromEntries(ids.map((id) => [id, g.p(id).bot])) }); while (!sim.over) sim.step(1 / 60); await say(`Ils jouent à ${game.name}…`, 1300); return g.miniResult(sim.result()); }
+  if (game && !w.teams.flat().includes(me)) { const ids = w.teams.flat(), sim = new game.Sim({ ids, seed, bots: Object.fromEntries(ids.map((id) => [id, g.p(id).bot])) }); while (!sim.over) sim.step(1 / 60); await say(`Ils jouent à ${game.name}…`, 1300); const tie = ZPMort.ties(game, w.kind, sim); return g.miniResult(ZPMort.resolve(game, w.kind, sim, tie && ZPMort.auto({ ids: tie, seed, bots: sim.bots }))); }
   if (game) {
     waiting = true; hush(); setMap(true); $('game').hidden = true; S.speed = TEST; const ids = w.teams.flat();
     playing = game; const result = await Minis.run({ game, me, faces, seed, skipRules: seen.includes(game.id), gain: (r) => (w.duel ? ZPEngine.duelGains(w, r) : ZPEngine.gains(w, r)), onPause: pause, order: ids, players: [me, ...ids.filter((id) => id !== me)].map((id) => ({ id, name: who(id).name, racer: who(id).racer, bot: g.p(id).bot })) });

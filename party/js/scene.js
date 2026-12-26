@@ -46,8 +46,10 @@ const Scene = (() => {
   /* Mon pilote en fluo : contour épais autour de chaque morceau et cercle au sol. Rose, car rien d'autre ne l'est autant sur l'herbe, le sable ou la mer. */
   const FLUO = '#ff12c4', fluoRing = new THREE.RingGeometry(.62, .92, 40), fluoDisc = new THREE.CircleGeometry(.62, 40); fluoRing.rotateX(-Math.PI / 2); fluoDisc.rotateX(-Math.PI / 2);
   const outline = new THREE.MeshBasicMaterial({ color: FLUO, side: THREE.BackSide, fog: false }); outline.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * .085;'); };
+  // Caché derrière un autre pilote ou un décor : sa silhouette rose se voit à travers, en pointillé. Dessinée avant lui, elle disparaît là où il est visible.
+  const ghost = new THREE.MeshBasicMaterial({ color: FLUO, fog: false, depthWrite: false, depthFunc: THREE.GreaterDepth }); ghost.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', 'if (mod(floor(gl_FragCoord.x / 2.) + floor(gl_FragCoord.y / 2.), 2.) < .5) discard;\n#include <clipping_planes_fragment>'); };
   function glow(p) {
-    const list = []; p.root.traverse((m) => { if (m.isMesh && m.geometry.attributes.normal) list.push(m); }); for (const m of list) { const o = new THREE.Mesh(m.geometry, outline); o.raycast = () => {}; m.add(o); p.lines = (p.lines || []).concat([[o, m]]); }
+    const list = []; p.root.traverse((m) => { if (m.isMesh && m.geometry.attributes.normal) list.push(m); }); for (const m of list) { const o = new THREE.Mesh(m.geometry, outline); o.raycast = () => {}; const g = new THREE.Mesh(m.geometry, ghost); g.raycast = () => {}; g.renderOrder = 1; m.renderOrder = o.renderOrder = 2; m.add(o, g); p.lines = (p.lines || []).concat([[o, m], [g, m]]); }
     const ring = new THREE.Mesh(fluoRing, new THREE.MeshBasicMaterial({ color: FLUO, transparent: true, depthWrite: false, fog: false })), disc = new THREE.Mesh(fluoDisc, new THREE.MeshBasicMaterial({ color: FLUO, transparent: true, opacity: .35, depthWrite: false, fog: false })); ring.position.y = .08; disc.position.y = .075; p.root.add(ring, disc); p.halo = ring; return p;
   }
   // Le contour suit la forme (les bras changent de taille) et le cercle bat doucement.

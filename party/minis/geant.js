@@ -75,7 +75,7 @@
     const g = st.pilots[sim.giant]; g.root.scale.setScalar(1.75); crown.position.set(0, .82, 0); g.head.add(crown); held.position.set(0, 2.45, .15); held.scale.setScalar(.5); held.castShadow = true; g.body.add(held); let threw = 9, rang = -1; const hits = {}; for (const id of sim.ids) hits[id] = 9;
 
     return {
-      camera: { look: [0, up(-1) + 1.5, -1], tilt: .3, halfW: 7, halfH: 6.6 },
+      camera: { look: [0, up(-1) + .9, 0], tilt: .32, halfW: 7, halfH: 8 },
       event(e) {
         const p = sim.p[e.id], pos = p && { x: p.x, y: up(p.z), z: p.z }; if (e.t === 'throw') threw = 0; if (e.t === 'choc') { hits[e.id] = 0; st.float(e.id, 'Splotch !', true); st.burst(pos, 14, ['#ff4d5e', '#2f9e44', '#ffffff']); if (e.id === st.me) { st.shake(.35); st.beat(0, true); } }
         if (e.t === 'ring') { rang = 0; st.float(e.id, 'Dring !'); st.burst(pos, 30); for (let i = 0; i < 4; i++) setTimeout(() => st.beat(3), i * 170); }
@@ -88,7 +88,7 @@
           if (id === sim.giant) { st.place(id, p.x, plat + .05, GIANT, sim.rung ? 0 : p.vx * .06, Math.abs(p.vx) / GSPEED, false); const k = Math.min(1, threw / .3), carry = p.cool < .75 && threw > .45; v.hands(...(sim.rung ? [[-.4, .5, .3], [.4, .5, .3]] : threw < .3 ? [[-.35, 1.9 - k, .3 + k * .6], [.35, 1.9 - k, .3 + k * .6]] : carry ? [[-.45, 1.95, .15], [.45, 1.95, .15]] : [[-.6, .8, .35], [.6, .8, .35]])); held.visible = carry && !sim.rung; continue; }
           const slip = p.stun > 0; st.place(id, p.x, (p.z < TOP ? plat : up(p.z)) + p.y + (win ? Math.abs(Math.sin(T * 9)) * .5 : 0), p.z, win ? 0 : Math.hypot(p.vx, p.vz) > .4 && !slip ? Math.atan2(p.vx, p.vz) : Math.PI, slip ? 0 : Math.hypot(p.vx, p.vz) / 3, slip); if (slip && hits[id] < .7) v.body.rotation.x = -1.1 * Math.sin(Math.min(1, hits[id] / .7) * Math.PI); const s = Math.sin(T * 12); v.hands(...(win || p.air ? [[-.6, 1.9, .1], [.6, 1.9, .1]] : slip ? [[-.7, 1.3, 0], [.7, 1.3, 0]] : [[-.3, 1 + s * .15, .5], [.3, 1 - s * .15, .5]]));
         }
-        const boss = st.me === sim.giant, p = sim.p[st.me]; st.hint(sim.rung ? (boss ? 'La cloche a sonné !' : 'La cloche ! Bravo !') : sim.t < 4 ? (boss ? 'Lance tes pastèques sur les trois !' : 'Monte jusqu\'aux cloches !') : !boss && p && p.stun > 0 ? 'Aïe ! Remonte vite !' : boss && Math.min(...sim.teams[1].map((id) => sim.p[id].z)) < -4 ? 'Attention, ils arrivent !' : sim.t > TIME - 10 && sim.t < TIME - 7 ? 'Plus que 10 secondes !' : '');
+        const boss = st.me === sim.giant, p = sim.p[st.me]; st.hint(sim.rung ? (boss ? 'La cloche a sonné !' : 'La cloche ! Bravo !') : sim.t < 4 ? (boss ? 'Vise les trois !' : 'Monte jusqu\'aux cloches !') : !boss && p && p.stun > 0 ? 'Aïe ! Remonte vite !' : boss && Math.min(...sim.teams[1].map((id) => sim.p[id].z)) < -4 ? 'Attention, ils arrivent !' : sim.t > TIME - 10 && sim.t < TIME - 7 ? 'Plus que 10 secondes !' : '');
       },
     };
   }

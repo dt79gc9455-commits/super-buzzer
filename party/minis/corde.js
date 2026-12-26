@@ -67,7 +67,7 @@
           if (sink > .98 && !q.wet) { q.wet = 1; st.burst(v.root.position, 16, ['#ffae00', '#ffd23f']); }
         }
         const from = sim.t < 1.2 ? 0 : 1, b = BEATS[sim.t > BEATS[n] + GOOD && n < BEATS.length - 1 ? n + 1 : n], k = (b - sim.t) / .95; ring.hidden = !!falls; close.style.transform = `scale(${1 + Math.max(-.25, k) * 1.75})`; close.style.opacity = String(from * Math.max(0, Math.min(1, 1.35 - k))); zone.classList.toggle('now', Math.abs(b - sim.t) < BEST); if (said > .55) { text.textContent = ''; ring.dataset.q = ''; }
-        st.hint(falls ? (sim.result().winner === null ? 'Match nul !' : lost >= 0 ? 'Plouf, dans le miel !' : 'Temps écoulé !') : sim.t < 5 ? 'Appuie quand les cercles se touchent !' : sim.t > 27 && sim.t < 30 ? 'Ça accélère !' : '');
+        st.hint(falls ? (sim.result().winner === null ? 'Égalité !' : lost >= 0 ? 'Plouf, dans le miel !' : 'Temps écoulé !') : sim.t < 5 ? 'Appuie quand les cercles se touchent !' : sim.t > 27 && sim.t < 30 ? 'Ça accélère !' : '');
       },
     };
   }

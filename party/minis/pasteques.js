@@ -27,7 +27,7 @@
       if (e.t !== 'aie') return super.apply(e); if (this.out(e.id) || e.n <= this.hurt[e.id]) return; this.hurt[e.id] = e.n; const p = this.p[e.id], q = this.shots[e.i]; if (this.mine.includes(e.id)) { p.stun = .55; p.safe = 1; p.inv = 1.8; if (q.ax === 'x') p.kx = q.s * 9; else p.kz = q.s * 9; }
       if (e.n >= HEARTS) { this.falls[e.id] = e.at; if (this.ids.filter((id) => !this.out(id)).length < Math.min(2, this.ids.length)) this.done = Math.min(TIME, Math.max(...Object.values(this.falls)) + 1.6); }
     }
-    score(id) { return this.hurt[id]; }
+    score(id) { return this.out(id) ? HEARTS + Math.floor(this.falls[id]) / 1000 : this.hurt[id]; } // écrasé : la seconde, en décimales
     result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.out(id) ? Math.round(this.falls[id] * 10) / 10 : 100 - this.hurt[id] * 10])) }; }
     brain(p, dt) {
       const L = BOTS[this.bots[p.id]]; p.think -= dt; if (p.think <= 0 || !p.goal) {
@@ -56,5 +56,5 @@
     };
   }
   function legal(sim, id, e, x = 1) { return e.t === 'aie' ? (sim.shots[e.i] && Number.isInteger(e.i) && e.n === sim.hurt[id] + 1 && !sim.out(id) && U.when(sim, e, x) ? { t: 'aie', id, i: e.i, n: e.n, at: e.at } : null) : U.Walk.legal(sim, id, e, x); }
-  return { id: 'pasteques', legal, name: 'Gare aux Pastèques', button: 'Pousser', stick: true, cool: (sim, id) => sim.p[id].cool / CFG.cool, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Perdu' : '♥'.repeat(HEARTS - sim.hurt[id])), unit: (n) => (n >= HEARTS ? 'écrasé' : n ? `touché ${n} fois` : 'jamais touché'), rules: ['Une bande rouge ? Sauve-toi !', 'Tu as 3 cœurs.', 'Pousse les autres sous les pastèques !'], Sim, view, BOTS };
+  return { id: 'pasteques', legal, name: 'Gare aux Pastèques', button: 'Pousser', stick: true, cool: (sim, id) => sim.p[id].cool / CFG.cool, out: (sim, id) => sim.out(id), chip: (sim, id) => (sim.out(id) ? 'Perdu' : '♥'.repeat(HEARTS - sim.hurt[id])), unit: (n) => (n >= HEARTS ? `écrasé à ${Math.round((n - HEARTS) * 1000)} s` : n ? `touché ${n} fois` : 'jamais touché'), rules: ['Une bande rouge ? Sauve-toi !', 'Tu as 3 cœurs.', 'Pousse les autres sous les pastèques !'], Sim, view, BOTS };
 });

@@ -426,3 +426,13 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [ ] 13. Remise des Couronnes et récompenses (C31, C32)
 - [ ] 14. Bonus au choix (C33 à C38)
 - [ ] 15. Vérification et lancement (C39, C40, G9)
+
+## 18. Retours des 10 testeurs simulés, mort subite, pilote toujours visible
+
+- **Testeurs** : 10 IA avec des profils différents (pas de vraies personnes) ont joué aux 28 mini-jeux et au début du plateau. Note moyenne de plaisir : 6,5/10. L'avis de vrais amis (C11) reste à recueillir.
+- **Mort subite** (`party/js/mort.js`, hors du tirage des mini-jeux) : jouée quand des joueurs lisent le même score **à la première place** (solo et duel) ou quand un match par équipes est nul. « Attends… », parfois « Pas encore ! » (piège), puis « TAPE ! » : le plus rapide gagne, trop tôt fait perdre, et on recommence si personne n'a tapé au bon moment (3 essais au plus). En équipe, le plus rapide fait gagner son équipe.
+- Plus bas dans le classement, même score affiché : même place et mêmes pièces.
+- Si seuls des robots sont à égalité, elle est calculée sans être montrée. En ligne, le serveur la lance (`settle` dans `server/party-salons.js`), chaque téléphone mesure sa propre réaction, et les autres joueurs regardent.
+- **Pilote toujours visible** : silhouette rose en pointillé à travers ce qui le cache (`ghost` dans `scene.js`), vues du Géant et de la Grimpette recadrées, bouton, joystick ou message transparents quand il passe dessous (`.voile`).
+- **Joystick** plus gros : 156 px au lieu de 116.
+- Pas encore traités : attente des éliminés, textes de Chacun Son Coffre placés au mauvais endroit, bulles qui cachent des infos (plateau, Pont Caché), bandes pâles des Pastèques, « bravo / raté » à Passe-Passe Coco.

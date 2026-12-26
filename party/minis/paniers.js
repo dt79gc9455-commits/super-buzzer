@@ -28,7 +28,7 @@
     world() { return { ...Object.fromEntries(this.ids.map((id, i) => ['l' + i, this.load[id]])), a: this.pts[0], b: this.pts[1] }; }
     setWorld(w, s) { if (s !== null && this.t - (this.touched === undefined ? -9 : this.touched) < .9) return; this.ids.forEach((id, i) => { this.load[id] = w['l' + i]; }); this.pts = [w.a, w.b]; } // le compte du serveur, dès qu'on n'a rien fait depuis un moment
     score(id) { return this.pts[this.side(id)]; }
-    result() { const [a, b] = this.teams.map((l, k) => this.pts[k] + l.reduce((n, id) => n + this.load[id], 0) / 100); /* égalité : les fruits encore dans les bras comptent */ return { winner: a > b ? 0 : b > a ? 1 : null }; }
+    result() { const [a, b] = this.pts; /* égalité : mort subite */ return { winner: a > b ? 0 : b > a ? 1 : null }; }
     brain(p, dt) {
       const L = BOTS[this.bots[p.id]], me = this.side(p.id), n = this.load[p.id], home = [me ? BASKET : -BASKET, 0], out = {}; p.think -= dt; if (p.think <= 0 || !p.goal) {
         p.think = L.react * (.7 + p.r() * .6); const left = TIME - this.t, back = Math.hypot(home[0] - p.x, home[1] - p.z) / CFG.speed + .8; let best = 99, f = null; if (n < FULL) for (const q of this.live()) { const mate = this.teams[me].find((id) => id !== p.id), v = Math.hypot(q.x - p.x, q.z - p.z) + p.r() * L.aim + (mate && Math.hypot(q.x - this.p[mate].x, q.z - this.p[mate].z) < 1.6 ? 2 : 0); if (v < best) { best = v; f = q; } }

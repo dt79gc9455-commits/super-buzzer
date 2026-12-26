@@ -51,12 +51,12 @@ async function next(m) { // après un paquet : on se place, on dit « ok », pui
 let M = null, shownAt = -1; const seen = new Set();
 const send = (n) => (o) => N.send({ ...o, n });
 async function playMini(m) {
-  const { net } = m, game = ZPMinis[m.game]; if (net.dead || net.result || !game) return; 
-  S.speed = TEST; $('timer').hidden = true; P.hush(); P.setMap(true); $('game').hidden = true; P.playing = game; const order = m.ids.includes(P.me) ? [P.me, ...m.ids.filter((id) => id !== P.me)] : m.ids;
-  const r = await Minis.run({ game, me: P.me, faces: P.faces, seed: m.seed, net, skipRules: seen.has(m.game), onPause: P.pause, players: order.map((id) => ({ id, name: seatName(id), racer: P.shown[id].racer, bot: P.g.p(id).bot })) });
-  if (r) { seen.add(m.game); shownAt = m.n; } P.playing = null; $('game').hidden = false; P.setMap(false);
+  const { net } = m, game = m.mort ? ZPMort : ZPMinis[m.game], ids = m.mort ? m.mort.ids : m.ids, base = m.mort && ZPMinis[m.mort.game], mort = base && { game: base, kind: (MINIS.find((x) => x.id === base.id) || {}).kind, ids }; if (net.dead || net.result || !game) return; 
+  S.speed = TEST; $('timer').hidden = true; P.hush(); P.setMap(true); $('game').hidden = true; P.playing = game; const order = ids.includes(P.me) ? [P.me, ...ids.filter((id) => id !== P.me)] : ids;
+  const r = await Minis.run({ game, me: P.me, faces: P.faces, seed: m.seed, net, mort, skipRules: !!mort || seen.has(m.game), onPause: P.pause, players: order.map((id) => ({ id, name: seatName(id), racer: P.shown[id].racer, bot: P.g.p(id).bot })) });
+  if (r || net.tie) seen.add(m.game); if (r) shownAt = m.n; P.playing = null; $('game').hidden = false; P.setMap(false);
 }
-N.on.mini = (m) => { if (!live) return; if (M) M.dead = true; m.net = M = { n: m.n, ids: m.ids, k: m.k || 0, by: m.by, at: m.at || 0, x: m.x || 1, log: m.log, pos: m.pos, w: m.w, box: [], result: null, dead: false, now: N.now, send: send(m.n) }; push(m); };
+N.on.mini = (m) => { if (!live) return; if (M) { M.tie = !!m.mort && !m.back; M.dead = true; } m.net = M = { n: m.n, ids: m.ids, k: m.k || 0, by: m.by, at: m.at || 0, x: m.x || 1, log: m.log, pos: m.pos, w: m.w, box: [], result: null, dead: false, now: N.now, send: send(m.n) }; push(m); };
 N.on.mgo = (m) => { if (M && M.n === m.n) { M.x = m.x; M.at = m.at; } }; N.on.ms = (m) => { if (M && M.n === m.n && M.at) M.box.push(m); };
 const stopMini = () => { if (M) M.dead = true; M = null; };
 async function miniTable(m) { // résultat d'un mini-jeu qu'on n'a pas vu jusqu'au bout

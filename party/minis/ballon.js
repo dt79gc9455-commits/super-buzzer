@@ -49,7 +49,7 @@
       const dx = w.x - h[1], dz = w.z - h[2], k = Math.hypot(dx, dz) > 3 ? 1 : .6, ux = (w.vx - h[3]) * k, uz = (w.vz - h[4]) * k; b.x += dx * k; b.z += dz * k; this.slip.x -= dx * k; this.slip.z -= dz * k; b.vx += ux; b.vz += uz; for (const q of this.past) { q[1] += dx * k; q[2] += dz * k; q[3] += ux; q[4] += uz; }
     }
     score(id) { return this.count(this.teams[0].includes(id) ? 0 : 1); }
-    result() { const a = this.count(0), b = this.count(1), x = this.ball.x; return { winner: a > b ? 0 : b > a ? 1 : Math.abs(x) < .05 ? null : x > 0 ? 0 : 1 }; } // égalité : perd celui qui a le ballon le plus près de son but
+    result() { const a = this.count(0), b = this.count(1); return { winner: a > b ? 0 : b > a ? 1 : null }; } // égalité : mort subite
     pose(id) { const { x, z, vx, vz, dir } = this.p[id]; return { x, z, vx, vz, dir }; }
     setPose(id, pose, s = this.t) { const p = this.p[id], late = this.net === 'hote' ? Math.max(0, Math.min(.15, this.t - s)) : 0; Object.assign(p, pose); p.x += p.vx * late; p.z += p.vz * late; /* le message a voyagé : il a avancé depuis */ p.old = 0; this.wall(this.p[id]); }
 
@@ -87,11 +87,11 @@
       update(dt, T) {
         party += dt; const b = sim.ball, q = sim.slip, k = Math.exp(-9 * dt); q.x *= k; q.z *= k; if (Math.hypot(q.x, q.z) > 2) q.x = q.z = 0; /* une correction se rattrape en glissant */ const nx = b.x + q.x, nz = b.z + q.z, jump = Math.hypot(nx - bx, nz - bz) > 2.5, dx = nx - bx, dz = nz - bz, d = Math.hypot(dx, dz); if (!jump && d > 1e-4) { axis.set(dz / d, 0, -dx / d); turn.setFromAxisAngle(axis, d / R); ball.quaternion.premultiply(turn); } bx = nx; bz = nz; ball.position.set(bx, R + (jump ? 0 : Math.min(.12, Math.hypot(b.vx, b.vz) * .012) * Math.abs(Math.sin(T * 9))), bz); ghost.position.set(bx, .04, bz); arrow.material.opacity = sim.t < 6 ? .55 + Math.sin(T * 7) * .35 : 0; arrow.visible = sim.t < 6;
         const g = sim.last, cheer = sim.frozen; for (const id of sim.ids) { const p = sim.p[id], win = cheer && g.team === st.side(id), near = Math.hypot(b.x - p.x, b.z - p.z) < R + BODY + .35; st.place(id, p.x, win && party < 1.6 ? Math.abs(Math.sin(T * 9)) * .5 : 0, p.z, p.dir, Math.hypot(p.vx, p.vz) / SPEED, false); const s = Math.sin(T * 13 + p.k); st.pilots[id].hands(...(win ? [[-.6, 1.9, .2], [.6, 1.9, .2]] : near ? [[-.4, 1.3, .72], [.4, 1.3, .72]] : [[-.45, .95 + s * .12, .45], [.45, .95 - s * .12, .45]])); }
-        st.hint(cheer ? (g.team === st.role ? 'But pour vous !' : 'But pour les autres !') : sim.t < 5 ? 'Pousse le ballon à droite, dans le but !' : sim.t > TIME - 10 && sim.count(0) === sim.count(1) && sim.t < TIME - 5 ? 'Égalité : éloigne le ballon de ton but !' : '');
+        st.hint(cheer ? (g.team === st.role ? 'But pour vous !' : 'But pour les autres !') : sim.t < 5 ? 'Pousse le ballon à droite !' : sim.t > TIME - 10 && sim.count(0) === sim.count(1) && sim.t < TIME - 5 ? 'Égalité : éloigne le ballon de ton but !' : '');
       },
     };
   }
   function legal(sim, id, e) { return e.t === 'dash' ? { t: 'dash', id } : null; } // les buts, c'est le serveur
   return { id: 'ballon', legal, name: 'Ballon Géant', button: 'Foncer', stick: true, cool: (sim, id) => sim.p[id].cool / COOL, chip: () => '', points: (sim, k) => sim.count(k), unit: (n) => `${n} but${n > 1 ? 's' : ''}`,
-    rules: ['Poussez le ballon géant dans le but de droite.', 'Foncer : une grosse poussée.', 'Égalité : gagne celui qui a repoussé le ballon.'], Sim, view, BOTS };
+    rules: ['Poussez le ballon géant dans le but de droite.', 'Foncer : une grosse poussée.', 'Égalité : mort subite !'], Sim, view, BOTS };
 });

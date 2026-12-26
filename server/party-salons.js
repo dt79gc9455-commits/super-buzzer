@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const { Party, CFG, LEVELS, gains, duelGains, MINIS: LISTE } = require('../shared/party'), boards = require('../party/js/boards');
 const MINIS = Object.fromEntries(LISTE.map(({ id }) => [id, require('../party/minis/' + id + '.js')]));
+const MORT = require('../party/js/mort.js'); // départage les égalités
 const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, react: 1900, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
 const MAX = 4, RACERS = 8, rooms = new Map();
 
@@ -45,20 +46,27 @@ function plan(r) {
 function robot(r) {
   const w = r.g && r.g.s.wait; if (!w) return; if (w.t !== 'mini') { const p = seated(r, w.id); return p && p.ws ? plan(r) : send(r, r.g.act(w.id, r.g.botAct())); }
   const ids = w.teams.flat(), sim = new MINIS[w.game].Sim({ ids, seed: crypto.randomInt(2 ** 31), bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) });
-  if (ids.some((id) => (seated(r, id) || {}).ws)) return miniStart(r, w); while (!sim.over) sim.step(1 / 60); miniEnd(r, w, sim); // duel entre robots : calculé d'un coup
+  if (ids.some((id) => (seated(r, id) || {}).ws)) return miniStart(r, w); while (!sim.over) sim.step(1 / 60); settle(r, w, sim); // duel entre robots : calculé d'un coup
 }
-function miniEnd(r, w, sim, played) { const result = sim.result(); send(r, r.g.miniResult(result), { game: w.game, duel: w.duel, ids: sim.ids, played: !!played, gain: (w.duel ? duelGains : gains)(w, result), show: Object.fromEntries(sim.ids.map((id) => [id, sim.score(id)])) }); }
+// Égalité : une mort subite, à l'écran si un joueur présent est concerné, sinon calculée d'un coup entre robots.
+function settle(r, w, sim, played) {
+  const game = MINIS[w.game], ids = MORT.ties(game, w.kind, sim); if (!ids) return miniEnd(r, w, sim, played); if (played && ids.some((id) => (seated(r, id) || {}).ws)) return miniStart(r, w, sim, ids);
+  miniEnd(r, w, sim, played, MORT.auto({ ids, seed: crypto.randomInt(2 ** 31), bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }));
+}
+function miniEnd(r, w, sim, played, mort) { const result = MORT.resolve(MINIS[w.game], w.kind, sim, mort); send(r, r.g.miniResult(result), { game: w.game, duel: w.duel, ids: sim.ids, played: !!played, gain: (w.duel ? duelGains : gains)(w, result), show: Object.fromEntries(sim.ids.map((id) => [id, sim.score(id)])), mort: mort ? mort.labels() : undefined }); }
 
 /* ---------- Mini-jeu en ligne ----------
    Le serveur est l'arbitre : il fait tourner la même partie, joue les robots et les absents, vérifie les événements reçus, les relaie, puis donne le résultat.
    Chaque téléphone calcule son propre pilote : une connexion lente ne retarde donc ni ses gestes ni l'heure de ses événements. */
 const TICK = 33, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), trim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r3(v)]));
 const players = (r) => present(r).filter((p) => p.play && r.mini.ids.includes(p.seat));
-function miniStart(r, w) {
-  const ids = w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, game: MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0 };
+// base, tied : mort subite entre les joueurs « tied », après la partie « base ».
+function miniStart(r, w, base, tied) {
+  const ids = tied || w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, base, game: base ? MORT : MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0 };
   M.sim = new M.game.Sim({ ids, seed, mine: [], bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }); M.sim.net = 'hote'; for (const p of r.players) { p.play = true; p.k = 0; }
-  all(r, { t: 'mini', n: r.n, game: w.game, duel: w.duel, ids, seed, by: M.by }); M.loop = setInterval(() => { try { miniTick(r, M); } catch (e) { console.error('party', e); clearInterval(M.loop); r.mini = null; if (r.g) miniEnd(r, w, M.sim); } }, TICK);
+  all(r, { t: 'mini', n: r.n, ...what(M), seed, by: M.by }); M.loop = setInterval(() => { try { miniTick(r, M); } catch (e) { console.error('party', e); clearInterval(M.loop); r.mini = null; if (r.g) miniEnd(r, w, base || M.sim); } }, TICK);
 }
+const what = (M) => ({ game: M.game.id, mort: M.base ? { game: M.w.game, ids: M.base.ids } : undefined, duel: M.w.duel, ids: M.ids });
 function happen(M, id, e) { M.sim.apply(e); M.log.push([r3(M.sim.t), id, e]); M.fresh.push([id, e]); }
 function miniTick(r, M) {
   const now = Date.now(), sim = M.sim;
@@ -71,13 +79,13 @@ function miniTick(r, M) {
   // Un pilote caché n'est envoyé qu'à ceux qui ont le droit de le voir (null : caché).
   const w = sim.world ? [r3(sim.t), trim(sim.world())] : undefined, hide = M.game.hide, base = { t: 'ms', n: r.n, e: M.fresh, w };
   if (!hide) all(r, { ...base, p: M.pos }); else for (const p of r.players) out(p, { ...base, p: Object.fromEntries(Object.entries(M.pos).map(([id, q]) => [id, id !== p.seat && hide(sim, p.seat, id) ? null : q])) }); M.fresh = [];
-  if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; miniEnd(r, M.w, sim, true); } }
+  if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; if (M.base) miniEnd(r, M.w, M.base, true, sim); else settle(r, M.w, sim, true); } }
 }
 // Retour en plein mini-jeu : tout ce qui s'est passé, et le joueur reprend son pilote là où le robot l'a mené.
 function rejoin(r, p) {
   const M = r.mini; p.play = true; p.k++; // p.k : ce qui a été envoyé avant ce retour ne compte plus
   M.heard[p.pid] = Date.now() + 2000; M.fin.delete(p.pid);
-  out(p, { t: 'mini', n: r.n, k: p.k, game: M.w.game, duel: M.w.duel, ids: M.ids, seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), w: M.sim.world ? [r3(M.sim.t), trim(M.sim.world())] : undefined, back: true });
+  out(p, { t: 'mini', n: r.n, k: p.k, ...what(M), seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), w: M.sim.world ? [r3(M.sim.t), trim(M.sim.world())] : undefined, back: true });
 }
 const MINI = {
   rdy(r, M, p) { M.rdy.add(p.pid); }, mfin(r, M, p) { if (p.play && M.at) M.fin.add(p.pid); }, msync(r, M, p) { if (M.at) rejoin(r, p); },
