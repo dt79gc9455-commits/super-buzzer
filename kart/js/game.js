@@ -399,7 +399,7 @@ function step(dt) {
 let auto = false;
 function finish(k) {
   k.done = ++finishers; k.time = raceT; if (online && mine(k)) { arrivees.set(k.id, { n: 'fin', r: online.at, k: k.id, t: k.time, b: k.best }); annonce(); } rank(); refreshResults(); if (!k.me) return;
-  state = 'end'; endT = 2.6; Sound.music(null); Sound.play(k.pos <= 3 ? 'win' : 'lose'); say(k.pos === 1 ? 'Victoire !' : 'Arrivée !', 2.4);
+  state = 'end'; endT = 2.6; Sound.music(null); Sound.play(k.pos <= 3 ? 'win' : 'lose'); say(k.pos === 1 && !(online && Net.silence > 700) ? 'Victoire !' : 'Arrivée !', 2.4);
   const id = world.def.id, b = save.best[id] || {}; k.record = !b.t || raceT < b.t; save.best[id] = { t: Math.min(b.t || 1e9, raceT), lap: Math.min(b.lap || 1e9, k.best) }; persist();
   if (k.pos <= 3) for (let i = 0; i < 90; i++) puff(k.x + (Math.random() - .5) * 16 + Math.sin(k.h) * 14, k.y + 6 + Math.random() * 7, k.z + (Math.random() - .5) * 16 + Math.cos(k.h) * 14, pick(['#ff4b3e', '#ffd23f', '#1fb5ff', '#58b947', '#ff5fa0']), .2, 2.6, (Math.random() - .5) * 3, -1, (Math.random() - .5) * 3, 1.5);
 }
@@ -412,7 +412,7 @@ const mine = k => !online || k.me || online.drv[k.id] === Net.pid;
 const emit = e => { if (online) { const k = karts.find(q => q.id === e.k); if (k && mine(k)) Net.send({ t: 'e', e }); } };
 const f2 = v => Math.round(v * 100) / 100, f3 = v => Math.round(v * 1000) / 1000;
 function sendState(dt) {
-  if (resync > 0) { resync -= dt; return; } if ((sendT -= dt) > 0) return; sendT = .05; const t = Math.round(Net.now());
+  if (resync > 0) { resync -= dt; return; } if ((sendT -= dt) > 0) return; sendT = .05; if (Net.plein) return; const t = Math.round(Net.now()); // réseau bouché : pas de file d'attente de vieilles positions
   Net.send({ t: 's', k: karts.filter(mine).map(k => [t, k.id, f2(k.x), f2(k.y), f2(k.z), f3(wrap(k.h)), f3(wrap(k.va)), f2(k.v), f2(k.st), k.dr, f2(k.charge), (k.boost > 0 ? 1 : 0) | (k.shield > 0 ? 2 : 0) | (k.small > 0 ? 4 : 0) | (k.inv > 0 ? 8 : 0) | (k.grounded ? 16 : 0) | (k.trick ? 32 : 0) | (k.glide ? 64 : 0) | (k.fus > 0 ? 128 : 0), f2(k.prog), f2(k.u), k.lap, f2(k.vy)]) });
 }
 Net.on.s = m => {
@@ -422,7 +422,7 @@ Net.on.s = m => {
     Object.assign(k, { st, dr: Math.sign(dr), charge, lap, grounded: !!(fl & 16), trick: fl & 32 ? 1 : 0, glide: fl & 64 ? 1 : 0 }); if (fl & 1) k.boost = Math.max(k.boost, .2); else k.boost = 0; k.shield = fl & 2 ? 2 : 0; k.small = fl & 4 ? .3 : 0; k.inv = fl & 8 ? .3 : 0; k.fus = fl & 128 ? .4 : 0; for (let r = clamp((Net.now() - t) / 1000, 0, 1.2); r > 0; r -= .05) lead(n, Math.min(r, .05), k); }
 };
 function lead(n, dt, k) { // prolonge le dernier mouvement connu
-  const { N, at } = world; n.age += dt; if (n.age > 1.2) n.v *= Math.exp(-2.5 * dt);
+  const { N, at } = world; n.age += dt; if (online && Net.silence > 700) n.v += (VMAX * .93 * LEVELS[sel.level].v - n.v) * damp(1.5, dt); else if (n.age > 1.2) n.v *= Math.exp(-2.5 * dt); // si c'est notre réseau qui est coupé, les autres continuent leur course
   const dh = wrap(at(n.u + n.v * dt / STEP).h - at(n.u).h); // sans nouvelles, on suppose qu'il suit la route au lieu de filer tout droit
   if (n.age > .12 && k.spin <= 0) { const s = Math.min(1, (n.age - .12) * 5), q = at(n.u), w = k.dr ? (.92 + .74 * k.st * k.dr) * k.dr : k.st * 1.3, t = (1 - s) * -w * dt * .85 + s * (dh + wrap(q.h - n.va) * damp(3, dt)); n.h += t; n.va += t; const l = (n.x - q.x) * q.rx + (n.z - q.z) * q.rz, o = Math.abs(l) - ROAD + 1; if (s === 1 && o > 0) { const c = Math.sign(l) * o * damp(4, dt); n.x -= q.rx * c; n.z -= q.rz * c; } }
   else if (k.spin <= 0) { const w = k.dr ? (.92 + .74 * k.st * k.dr) * k.dr : k.st * 1.3; n.h -= w * dt * .85; n.va -= w * dt * .85; }
@@ -460,7 +460,8 @@ Net.on.go = m => {
   const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; choix = false; flat = false; resize(); const names = {}, looks = {}; for (const x of g) if (x.pid) { names[x.id] = String(x.name); looks[x.id] = cleanLook(x.look); }
   sel.level = m.level; sel.racer = own.id; online = { at: m.at, drv: Object.fromEntries(g.map(x => [x.id, x.pid || -1])) }; gp = null; shown = false; startRace(m.track, g.map(x => x.id), names, looks); count = (m.at - Net.now()) / 1000;
 };
-Net.on.cut = () => { if (online) say('Connexion perdue, retour en cours', 3, true); };
+Net.on.cut = () => { Net.coupe = true; if (online) say('Connexion perdue, retour en cours', 6, true); };
+Net.on.you = () => { if (online && Net.coupe) say('Connexion retrouvée', 1.5, true); Net.coupe = false; };
 Net.on.lost = () => { const was = online || screen === 'lobby'; online = null; if (was) { menu(); entry('La connexion au salon est perdue. Tu peux le rejoindre avec son code.'); } };
 Net.on.err = m => { if (screen === 'entry') entry(m.m); };
 Net.on.room = m => { const p = m.players.find(q => q.pid === Net.pid); if (!p) return; if (online) { refreshResults(); return; } if (fete) { if (m.champ && m.champ.n >= m.champ.len) return lobby(); menu(); } if (m.state === 'race' && p.race && screen !== 'lobby') return; const moved = sel.racer !== p.racer || (sel.track !== m.track); sel.racer = p.racer; sel.track = m.track; sel.level = m.level; if (moved || screen !== 'lobby') preview(); lobby(); };
@@ -668,7 +669,8 @@ const row = (k, i, a, b) => `<li class="${k.me ? 'me' : ''}"><b>${i + 1}</b><img
 function results() {
   shown = true; const ref = finishers ? raceT : 0, est = k => k.done ? k.time : ref + (LAPS * world.N - k.prog) * STEP / (VMAX * .93 * LEVELS[sel.level].v), again = ['Rejouer', () => startRace(TRACKS.indexOf(world.def), shuffled())], home = ['Menu', menu];
   if (gp) { order.forEach((k, i) => { gp.gain[k.id] = POINTS[i]; gp.pts[k.id] += POINTS[i]; if (!i) gp.wins[k.id]++; }); gp.n++; if (gp.champ) keepChamp(); }
-  const head = me.pos === 1 ? 'Première place !' : me.pos <= 3 ? `Sur le podium : ${me.pos}e` : `${me.pos}e sur ${karts.length}`, sub = `Meilleur tour ${fmt(me.best)}${me.record ? ', et nouveau record du circuit !' : ''}`;
+  const attente = online && arrivees.has(me.id); // le serveur n'a pas encore confirmé notre arrivée
+  const head = attente ? 'Arrivée ! Classement en attente…' : me.pos === 1 ? 'Première place !' : me.pos <= 3 ? `Sur le podium : ${me.pos}e` : `${me.pos}e sur ${karts.length}`, sub = `Meilleur tour ${fmt(me.best)}${me.record ? ', et nouveau record du circuit !' : ''}`;
   panel(`<h3>${head}</h3><p>${sub}</p><ol>${order.map((k, i) => row(k, i, online && !k.done && Net.room && Net.room.state === 'race' ? 'en course' : fmt(est(k)), gp ? '+' + POINTS[i] : '')).join('')}</ol>`, online ? [[Net.room && Net.room.champ ? 'Classement' : 'Retour au salon', toLobby]] : gp ? [['Classement', standings]] : [again, home]);
 }
 const season = (name, list) => ({ name, list, n: 0, pts: Array(8).fill(0), gain: Array(8).fill(0), wins: Array(8).fill(0) });

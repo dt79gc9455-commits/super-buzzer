@@ -1,26 +1,30 @@
 /* Liaison avec le serveur de salons (server/kart.js) : connexion, horloge commune, reprise après coupure. */
 'use strict';
 const Net = (() => {
-  let ws = null, token = null, code = null, samples = [], offset = 0, tries = 0, closing = false, timer = null;
+  let ws = null, token = null, code = null, samples = [], offset = 0, tries = 0, closing = false, timer = null, vu = 0, calme = 0;
   const on = {}, fire = (n, ...a) => { if (on[n]) on[n](...a); };
   const N = {
     on, room: null, pid: 0, now: () => Date.now() + offset, get live() { return !!ws && ws.readyState === 1; },
+    get silence() { return token ? Date.now() - vu : 0; }, get plein() { return !!ws && ws.bufferedAmount > 4000; }, // temps sans nouvelles du serveur ; envoi bouché
     get host() { return !!N.room && N.room.host === N.pid; },
     send(o) { if (N.live) ws.send(JSON.stringify(o)); },
     connect() {
       if (N.live) return Promise.resolve(); closing = false;
       return new Promise((ok, ko) => {
         let s; try { s = new WebSocket(new URL('ws', location.href.split(/[?#]/)[0]).href.replace(/^http/, 'ws')); } catch (e) { return ko(e); }
-        const t = setTimeout(() => { s.close(); ko(new Error('délai')); }, 15000);
-        s.onopen = () => { clearTimeout(t); ws = s; samples = []; for (let i = 0; i < 5; i++) setTimeout(ping, i * 120); clearInterval(timer); timer = setInterval(ping, 2000); ok(); };
+        let fini = false; const t = setTimeout(() => { fini = true; s.close(); ko(new Error('délai')); }, token ? 5000 : 15000);
+        s.onopen = () => { if (fini) return s.close(); clearTimeout(t); ws = s; vu = Date.now(); calme = 0; for (let i = 0; i < 5; i++) setTimeout(ping, i * 120); clearInterval(timer); timer = setInterval(veille, 500); ok(); };
         s.onerror = () => { clearTimeout(t); ko(new Error('connexion')); };
-        s.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } receive(m); };
-        s.onclose = () => { if (ws !== s) return; ws = null; clearInterval(timer); if (!closing && token) { fire('cut'); tries = 0; retry(); } };
+        s.onmessage = e => { if (ws !== s) return; vu = Date.now(); calme = 0; let m; try { m = JSON.parse(e.data); } catch (x) { return; } receive(m); };
+        s.onclose = () => { if (ws === s) coupe(); };
       });
     },
     back(c, k) { code = c; token = k; return N.connect().then(() => N.send({ t: 'back', code, token })); }, // page rouverte : reprend sa place
     leave() { closing = true; N.send({ t: 'leave' }); token = code = null; N.room = null; if (ws) ws.close(); ws = null; clearInterval(timer); }
   };
+  // Un téléphone peut perdre le réseau sans que la liaison se ferme : 3 s sans aucun message (le serveur répond chaque seconde), et on se reconnecte.
+  function veille() { if (++calme % 2) ping(); if (calme > 6) { const s = ws; coupe(); try { s.close(); } catch (e) { /* déjà fermée */ } } }
+  function coupe() { ws = null; clearInterval(timer); if (!closing && token) { fire('cut'); tries = 0; retry(); } }
   function ping() { N.send({ t: 'ping', c: Date.now() }); }
   function retry() { if (closing || !token) return; if (++tries > 12) { token = null; N.room = null; return fire('lost'); } N.connect().then(() => N.send({ t: 'back', code, token }), () => setTimeout(retry, 1500)); }
   function receive(m) {
