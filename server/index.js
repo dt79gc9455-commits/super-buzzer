@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const kart = require('./kart'); // Zinzin Kart, servi sous /kart/
+const kart = require('./kart'); // fichiers du kart, utilisés aussi par Zinzin Party ; le jeu lui-même est sur Cloudflare
+const KART = 'https://zinzin-kart.zinzins.workers.dev/kart/';
 const party = require('./party'); // Zinzin Party, servi sous /party/
 const enLigne = (jeu) => [...jeu.rooms.values()].reduce((n, r) => n + r.players.filter((p) => p.ws).length, 0); // joueurs en ligne : à regarder avant une mise à jour du site
 const { open, normaliser, categorieId, DIFFICULTES } = require('./db');
@@ -377,7 +378,7 @@ function saveQuestion(d, id) {
 async function api(req, res, url) {
   const p = url.pathname; const m = req.method;
   if (p === '/api/classement') return json(res, 200, classement());
-  if (p === '/api/sante') return json(res, 200, { ok: true, salons: rooms.size, connectes: clients.size, kart: enLigne(kart), party: enLigne(party) });
+  if (p === '/api/sante') return json(res, 200, { ok: true, salons: rooms.size, connectes: clients.size, party: enLigne(party) });
   if (!p.startsWith('/api/admin/')) return json(res, 404, { error: 'inconnu' });
   if (!isAdmin(req)) return json(res, 401, { error: ADMIN_PASSWORD ? 'Mot de passe admin requis' : 'Administration désactivée (ADMIN_PASSWORD non défini sur le serveur)' });
   const sub = p.slice('/api/admin/'.length);
@@ -465,6 +466,7 @@ async function api(req, res, url) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/')) return api(req, res, url);
+  if (['/kart', '/kart/', '/kart/index.html'].includes(url.pathname)) { res.writeHead(302, { Location: KART + url.search, 'Cache-Control': 'no-store' }); return res.end(); }
   if (kart.http(req, res, url.pathname) || party.http(req, res, url.pathname)) return;
   let file = url.pathname === '/' ? '/index.html' : url.pathname === '/admin' ? '/admin.html' : url.pathname;
   const root = file.startsWith('/shared/') ? path.join(__dirname, '..') : PUBLIC;
@@ -481,7 +483,6 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 server.on('upgrade', (req, socket, head) => {
   const chemin = req.url.split('?')[0];
   if (chemin === '/ws') wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
-  else if (chemin === '/kart/ws') kart.upgrade(req, socket, head);
   else if (chemin === '/party/ws') party.upgrade(req, socket, head);
   else socket.destroy();
 });

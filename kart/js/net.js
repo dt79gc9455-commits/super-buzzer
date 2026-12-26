@@ -24,7 +24,7 @@ const Net = (() => {
   function ping() { N.send({ t: 'ping', c: Date.now() }); }
   function retry() { if (closing || !token) return; if (++tries > 12) { token = null; N.room = null; return fire('lost'); } N.connect().then(() => N.send({ t: 'back', code, token }), () => setTimeout(retry, 1500)); }
   function receive(m) {
-    if (m.t === 'pong') { const n = Date.now(), rtt = n - m.c; samples.push([rtt, m.s + rtt / 2 - n]); if (samples.length > 10) samples.shift(); offset = samples.reduce((a, b) => b[0] < a[0] ? b : a)[1]; return; }
+    if (m.t === 'pong') { const n = Date.now(), rtt = n - m.c; samples.push([rtt, m.s + rtt / 2 - n]); if (samples.length > 30) samples.shift(); const best = samples.reduce((a, b) => b[0] < a[0] ? b : a)[1]; offset = samples.length < 6 || Math.abs(best - offset) > 250 ? best : offset + (best - offset) * .25; return; } // l'horloge glisse, sans sauter en pleine course
     if (m.t === 'you') { N.pid = m.pid; token = m.token; code = m.code; tries = 0; fire('you', m); return; }
     if (m.t === 'room') N.room = m;
     if (m.t === 'lost') { token = null; N.room = null; }

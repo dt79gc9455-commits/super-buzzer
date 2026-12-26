@@ -1,0 +1,10 @@
+{
+  // Zinzin Aventure sur Cloudflare Workers, en fichiers statiques. Le quiz, le kart et Zinzin Party n'en dépendent pas.
+  // Construction : node scripts/construire-aventure.js
+  // Mise en ligne : npx wrangler deploy
+  // Cache : par défaut, Cloudflare demande au navigateur de vérifier chaque fichier. La nouvelle version arrive donc toute seule.
+  "name": "zinzin-aventure",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "assets": { "directory": "./dist-aventure" }
+}

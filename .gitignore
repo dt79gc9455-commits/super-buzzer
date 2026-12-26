@@ -2,3 +2,5 @@ node_modules/
 data/
 cloudflare/dist/
 cloudflare/.wrangler/
+dist-aventure/
+.wrangler/

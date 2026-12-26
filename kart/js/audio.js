@@ -34,6 +34,7 @@ const Sound = (() => {
     box: t => [523, 659, 784, 1047].forEach((f, i) => note(f, t + i * .05, .13, 'square', .11)), ready: t => note(1175, t, .16, 'triangle', .28), boost: t => { hiss(t, .7, 900, .5); note(160, t, .55, 'sawtooth', .2, master, 620); },
     hop: t => note(230, t, .12, 'sine', .3, master, 430), spark: t => note(1500, t, .1, 'triangle', .16, master, 2300), bump: t => { note(120, t, .16, 'sine', .55, master, 55); hiss(t, .1, 500, .4); },
     hit: t => { note(520, t, .6, 'sawtooth', .22, master, 90); hiss(t, .3, 700, .5); }, shoot: t => note(320, t, .22, 'triangle', .35, master, 900), drop: t => note(600, t, .25, 'sine', .3, master, 180), bubble: t => [400, 600, 900].forEach((f, i) => note(f, t + i * .06, .18, 'sine', .22, master, f * 1.5)),
+    boum: t => { hiss(t, 1.1, 420, 1.3, master, 'lowpass'); hiss(t, .25, 2200, .5); note(170, t, .8, 'sine', .9, master, 32); }, alerte: t => [880, 660, 880, 660].forEach((f, i) => note(f, t + i * .14, .13, 'square', .13)),
     storm: t => { hiss(t, 1.2, 260, 1.1, master, 'lowpass'); note(1800, t, .3, 'sawtooth', .15, master, 60); }, lap: t => [784, 988, 1175].forEach((f, i) => note(f, t + i * .09, .2, 'square', .14)), last: t => [784, 784, 988, 1175, 1568].forEach((f, i) => note(f, t + i * .1, .2, 'square', .15)),
     win: t => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => note(f, t + i * .13, .32, 'square', .16)), lose: t => [392, 370, 349, 330].forEach((f, i) => note(f, t + i * .2, .3, 'triangle', .28)), ui: t => note(700, t, .06, 'triangle', .2)
   };

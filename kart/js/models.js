@@ -55,16 +55,16 @@ const MATTE = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 const IMG = (() => { const s = document.currentScript && document.currentScript.src; return s ? new URL('../img/', s).href : 'img/'; })(); // à côté de ce fichier, même quand une autre page (Zinzin Party) le charge
 const loadImage = (() => { const cache = {}; return n => cache[n] = cache[n] || fetch(`${IMG}${n.includes('.') ? n : n + '.jpg'}`).then(r => { if (!r.ok) throw new Error(n); return r.blob(); }).then(b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(b); })); })();
 
-/* vmax / acc / turn : multiplicateurs ; w : poids dans les chocs. */
+/* Les pilotes ne changent que l'apparence : les qualités viennent de la voiture (AUTOS) et des roues (ROUES). */
 const RACERS = [
-  { id: 'rouki', name: 'Rouki', kind: 'renard', fur: '#f07a24', belly: '#fff3e0', kart: '#e8262c', trim: '#ffd23f', suit: ['#d42a30', '#ffc928', '#d42a30'], vmax: 1, acc: 1, turn: 1, w: 1 },
-  { id: 'bulo', name: 'Bulo', kind: 'grenouille', fur: '#7cc231', belly: '#e9f7b9', kart: '#1f8f4d', trim: '#ffef5a', suit: ['#6cc52f', '#0f8a56', '#7a4a2c'], vmax: .985, acc: 1.12, turn: 1.05, w: .9 },
-  { id: 'momo', name: 'Momo', kind: 'panda', fur: '#ffffff', belly: '#ffffff', kart: '#2b2d3a', trim: '#ff5a5f', suit: ['#30313f', '#e0262c', '#e0262c'], vmax: 1.015, acc: .92, turn: .97, w: 1.2 },
-  { id: 'pipa', name: 'Pipa', kind: 'lapin', fur: '#f7a8b8', belly: '#ffffff', kart: '#ff5fa0', trim: '#ffffff', suit: ['#ff8fbd', '#d9307f', '#ffffff'], vmax: .98, acc: 1.15, turn: 1.07, w: .8 },
-  { id: 'grizou', name: 'Grizou', kind: 'ours', fur: '#9a5f35', belly: '#e2bd8f', kart: '#f39a1d', trim: '#3a2418', suit: ['#ee7420', '#fff0d2', '#9a5f35'], vmax: 1.03, acc: .84, turn: .93, w: 1.4 },
-  { id: 'kiki', name: 'Kiki', kind: 'poussin', fur: '#f6d860', belly: '#fff3a8', kart: '#27a7e0', trim: '#ffffff', suit: ['#2b93e0', '#2450b0', '#f0a030'], vmax: .97, acc: 1.2, turn: 1.1, w: .7 },
-  { id: 'lulu', name: 'Lulu', kind: 'chat', fur: '#8560b8', belly: '#efe8ff', kart: '#6533b8', trim: '#4fe3c8', suit: ['#7a3fc0', '#2fb6cc', '#2fb6cc'], vmax: .995, acc: 1.02, turn: 1.04, w: .95 },
-  { id: 'zed', name: 'Zed', kind: 'robot', fur: '#b9c6cf', belly: '#26343f', kart: '#0fa3a3', trim: '#ff8a1f', suit: ['#8f979f', '#19a5b5', '#ff8a1f'], vmax: 1.02, acc: .95, turn: .95, w: 1.15 }
+  { id: 'rouki', name: 'Rouki', kind: 'renard', fur: '#f07a24', belly: '#fff3e0', kart: '#e8262c', trim: '#ffd23f', suit: ['#d42a30', '#ffc928', '#d42a30'] },
+  { id: 'bulo', name: 'Bulo', kind: 'grenouille', fur: '#7cc231', belly: '#e9f7b9', kart: '#1f8f4d', trim: '#ffef5a', suit: ['#6cc52f', '#0f8a56', '#7a4a2c'] },
+  { id: 'momo', name: 'Momo', kind: 'panda', fur: '#ffffff', belly: '#ffffff', kart: '#2b2d3a', trim: '#ff5a5f', suit: ['#30313f', '#e0262c', '#e0262c'] },
+  { id: 'pipa', name: 'Pipa', kind: 'lapin', fur: '#f7a8b8', belly: '#ffffff', kart: '#ff5fa0', trim: '#ffffff', suit: ['#ff8fbd', '#d9307f', '#ffffff'] },
+  { id: 'grizou', name: 'Grizou', kind: 'ours', fur: '#9a5f35', belly: '#e2bd8f', kart: '#f39a1d', trim: '#3a2418', suit: ['#ee7420', '#fff0d2', '#9a5f35'] },
+  { id: 'kiki', name: 'Kiki', kind: 'poussin', fur: '#f6d860', belly: '#fff3a8', kart: '#27a7e0', trim: '#ffffff', suit: ['#2b93e0', '#2450b0', '#f0a030'] },
+  { id: 'lulu', name: 'Lulu', kind: 'chat', fur: '#8560b8', belly: '#efe8ff', kart: '#6533b8', trim: '#4fe3c8', suit: ['#7a3fc0', '#2fb6cc', '#2fb6cc'] },
+  { id: 'zed', name: 'Zed', kind: 'robot', fur: '#b9c6cf', belly: '#26343f', kart: '#0fa3a3', trim: '#ff8a1f', suit: ['#8f979f', '#19a5b5', '#ff8a1f'] }
 ];
 
 /* Têtes sculptées d'après les dessins : relief dans heads.js, couleurs dans img/tete-*.jpg (avant à gauche, arrière à droite).
@@ -175,6 +175,15 @@ const BODIES = [
       [G.tube([[0, .7, 1.62], [0, 1.25, 1.6], [0, 1.36, 1.42], [0, 1.2, 1.26]], .07, 16), CHROME], [G.cyl(.09, .09, .1, 12), CHROME, [0, 1.18, 1.26]], [G.sph(.17, 12, 8), '#ffd23f', [.42, .98, .95]], [G.sph(.11, 10, 8), '#ffd23f', [.42, 1.16, 1.02]], [G.cone(.05, .1, 6), '#ff8a1f', [.42, 1.15, 1.15], [1.57, 0, 0]],
       ...two(d => [[G.cyl(.05, .05, .3, 8), CHROME, [d * .22, .98, 1.62]], [G.box(.24, .06, .06), d < 0 ? '#e8262c' : '#2f7df0', [d * .22, 1.14, 1.62]], ...lampe(d * .42, .5, 1.54, .12), ...pot(d * .32, .56, -1.7)])] }
 ];
+/* Qualités : [vitesse, reprise, maniabilité, vitesse gardée hors-piste, poids], dans l'ordre de BODIES puis des roues. Tout est multiplié, sauf le hors-piste, qui s'ajoute. */
+const AUTOS = [
+  { q: [1.014, .94, 1.01, .54, .95], note: 'rapide et précise' }, { q: [.988, 1.04, 1, .72, 1.25], note: 'passe partout' }, { q: [1, 1.04, 1.02, .57, 1], note: 'équilibrée' }, { q: [1.026, .8, .95, .5, 1.05], note: 'la plus rapide, démarre doucement' },
+  { q: [1.012, .92, .96, .58, 1.45], note: 'lourde, pousse les autres' }, { q: [.992, 1.08, 1.09, .56, .9], note: 'tourne très court' }, { q: [.982, 1.3, 1.04, .56, .75], note: 'repart en un éclair, mais légère' }
+];
+const ROUES = [
+  { name: 'Classiques', note: 'bonnes partout', q: [1, 1, 1, 0, 1], t: 1 }, { name: 'Lisses', note: 'plus de vitesse, mauvaises dans l\'herbe', q: [1.012, .93, .98, -.1, 1], t: 1 }, { name: 'Crampons', note: 'ne craignent pas l\'herbe', q: [.992, 1.03, 1, .16, 1.05], t: 1.04 },
+  { name: 'Mini', note: 'reprise et virages', q: [.988, 1.16, 1.07, -.04, .9], t: .8 }, { name: 'Géantes', note: 'lourdes et solides', q: [1.006, .88, .95, .1, 1.25], t: 1.2 }
+];
 /* Motifs peints sur la coque : c est une toile de 256 × 512, le nez du kart est en haut. */
 const MOTIFS = [
   ['Uni', () => {}],
@@ -186,9 +195,10 @@ const MOTIFS = [
   ['Pois', c => { for (let y = 0; y < 9; y++) for (let x = -1; x < 5; x++) { c.beginPath(); c.arc(x * 64 + (y % 2) * 32 + 16, y * 60 + 16, 17, 0, 7); c.fill(); } }],
   ['Zèbre', c => { for (let y = -1; y < 11; y++) { const Y = y * 50, h = 20 + (y & 1) * 8; c.beginPath(); c.moveTo(0, Y + 30); c.bezierCurveTo(70, Y - 20, 110, Y + 60, 128, Y + 34); c.bezierCurveTo(146, Y + 60, 186, Y - 20, 256, Y + 30); c.lineTo(256, Y + 30 + h); c.bezierCurveTo(186, Y + 4, 146, Y + 74, 128, Y + 44); c.bezierCurveTo(110, Y + 74, 70, Y + 4, 0, Y + 30 + h); c.fill(); } }]
 ];
-const LOOKS = [PAINTS, PAINTS, PAINTS, PAINTS, HATS, BODIES, MOTIFS];
+const LOOKS = [PAINTS, PAINTS, PAINTS, PAINTS, HATS, BODIES, MOTIFS, ROUES];
 const cleanLook = l => LOOKS.map((a, i) => { const v = l && Number.isInteger(l[i]) ? l[i] : 0; return v >= 0 && v < a.length ? v : 0; });
-function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]], hat: l[4], body: l[5], motif: l[6] }; }
+function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]], hat: l[4], body: l[5], motif: l[6], roue: l[7], ...qualites(l[5], l[7]) }; }
+function qualites(auto, roue) { const a = AUTOS[auto].q, b = ROUES[roue].q; return { vmax: a[0] * b[0], acc: a[1] * b[1], turn: a[2] * b[2], off: a[3] + b[3], w: a[4] * b[4] }; }
 
 const shine = { env: null }; // reflets de la peinture, préparés par game.js
 const skins = new Map(); // peintures déjà faites, par couleurs et motif
@@ -204,17 +214,39 @@ function wrapSkin(g) {
   for (let i = 0; i < p.count; i += 3) { const top = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) > 1.6; for (let k = i; k < i + 3; k++) { uv[k * 2] = top ? p.getX(k) / 2.2 + .5 : (p.getY(k) - .5) / 2.2 + .5; uv[k * 2 + 1] = (p.getZ(k) + 2.1) / 4.2; } }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
-const WHEEL = (rim, hub) => bake([[G.tor(.25, .115, 24), '#26232b', [-.1, 0, 0], [0, Math.PI / 2, 0]], [G.tor(.25, .115, 24), '#26232b', [.1, 0, 0], [0, Math.PI / 2, 0]], [G.cyl(.362, .362, .2, 24), '#312d38', [0, 0, 0], [0, 0, Math.PI / 2]], ...[...Array(12)].map((_, i) => [G.box(.3, .05, .05), '#1b1920', [0, Math.cos(i * .5236) * .352, Math.sin(i * .5236) * .352], [i * .5236, 0, 0]]),
-  [G.cyl(.215, .215, .3, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.205, .028, 20), rim, [d * .16, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.04, .2, .07), rim, [d * .165, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.075, 12, 8), hub, [d * .165, 0, 0], [0, 0, 0], [.6, 1, 1]]])]);
-const wheelGeo = {}; let wheelMat;
+/* Roues : flancs dessinés (img/roues.jpg, cinq cases de 256 dans l'ordre de ROUES), bande de roulement en volume.
+   LARGE = demi-largeur ; JANTE = part du rayon occupée par la jante, repeinte si le joueur choisit une couleur. */
+const LARGE = [.15, .21, .19, .13, .24], JANTE = [.66, .62, .63, .67, .47], GOMME = '#2c2a31';
+const paves = (n, l, h, x, k = 0) => [...Array(n)].map((_, i) => { const a = (i + k) * 6.2832 / n; return [G.box(l, h, .1), '#3a3741', [x, Math.cos(a) * .36, Math.sin(a) * .36], [a, 0, 0]]; });
+function flanc(x, d, j) { // disque bombé : creux à la jante, rond au bord
+  const g = new THREE.LatheGeometry([[1, -.05], [.93, .008], [(1 + j) / 2, .024], [j, .012], [j * .92, -.012], [j * .5, .008], [0, .012]].map(([r, h]) => new THREE.Vector2(r * .375 + .0001, h)), 28); g.rotateZ(-d * Math.PI / 2); g.translate(d * x, 0, 0); return g;
+}
+function WHEEL(type) {
+  const x = LARGE[type], cotes = bake(two(d => [[flanc(x, d, JANTE[type]), '#fff']])), n = cotes.attributes.position.count;
+  const g = bake([...two(d => [[flanc(x, d, JANTE[type]), '#fff']]), [G.cyl(.366, .366, x * 2 - .08, 28), GOMME, [0, 0, 0], [0, 0, Math.PI / 2]], ...(type === 2 ? two(d => paves(16, .13, .07, d * .1, d > 0 ? .5 : 0)) : type === 4 ? paves(12, x * 1.9, .06, 0) : type === 0 ? paves(14, x * 1.7, .045, 0) : [])]);
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = i < n ? .5 + p.getZ(i) / .76 : 0; uv[i * 2 + 1] = i < n ? .5 + p.getY(i) / .76 : 0; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.userData.keep = true; return g;
+}
+const wheelGeo = {}, wheelMats = {}, rouesReady = loadImage('roues').catch(() => null);
+/* Une matière par sorte de roue et couleur de jante. Le coin (0, 0) de l'image reste blanc : il sert à la bande de roulement. */
+function wheelMat(type, rim) {
+  const id = type + (rim || ''); if (wheelMats[id]) return wheelMats[id];
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 256;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const peindre = im => {
+    if (im) x.drawImage(im, type * 256, 0, 256, 256, 0, 0, 256, 256); else { x.fillStyle = GOMME; x.fillRect(0, 0, 256, 256); x.fillStyle = rim || '#e9e4d8'; x.beginPath(); x.arc(128, 128, 128 * JANTE[type], 0, 7); x.fill(); }
+    if (im && rim) { const k = new THREE.Color(rim).getRGB({}, THREE.SRGBColorSpace), d = x.getImageData(0, 0, 256, 256), q = d.data, R = (128 * JANTE[type]) ** 2; for (let i = 0; i < q.length; i += 4) { const X = i / 4 % 256 - 128, Y = (i / 1024 | 0) - 128; if (X * X + Y * Y > R) continue; const l = Math.max(q[i], q[i + 1], q[i + 2]) / 205; [k.r, k.g, k.b].forEach((v, n) => { q[i + n] = Math.min(255, v * 255 * Math.min(l, 1) + Math.max(0, l - 1) * 420); }); } x.putImageData(d, 0, 0); }
+    x.fillStyle = '#fff'; x.fillRect(0, 248, 8, 8); t.needsUpdate = true;
+  };
+  const m = wheelMats[id] = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .5, metalness: .05 }); m.userData.keep = true; peindre(null); rouesReady.then(i => i && peindre(i)); return m;
+}
 function chassis(r) { // le kart sans son pilote
   const g = new THREE.Group(), b = BODIES[r.body || 0], add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; g.add(x); return x; };
   const coque = bake(b.coque().map(([q, ...z]) => [q, '#fff', ...z])); add(b.art ? drawnUV(coque, b) : wrapSkin(coque), skin(r));
-  const hub = b.art ? r.kart : CHROME, rim = r.rim || (b.art ? r.trim : '#e9e4d8'), id = rim + hub, wg = wheelGeo[id] = wheelGeo[id] || WHEEL(rim, hub); wg.userData.keep = true; wheelMat = wheelMat || PAINT();
-  const [f, a, zf = 1.02, za = -1] = b.roues, axles = [[zf, f], [za, a]].map(([z, s]) => [G.cyl(.05, .05, 1.6), '#4a4654', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
+  const type = r.roue || 0, wg = wheelGeo[type] = wheelGeo[type] || WHEEL(type), wm = wheelMat(type, r.rim);
+  const [f0, a0, zf = 1.02, za = -1] = b.roues, f = f0 * ROUES[type].t, a = a0 * ROUES[type].t, axles = [[zf, f], [za, a]].map(([z, s]) => [G.cyl(.05, .05, 1.6), '#4a4654', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
   add(bake([...b.reste(r.trim, r.kart), ...axles]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .15, envMap: shine.env, envMapIntensity: .55 }));
   if (b.verre) { const [q, pos, rot] = b.verre(), x = add(q, new THREE.MeshStandardMaterial({ color: '#cfeaf5', transparent: true, opacity: .38, roughness: .08, envMap: shine.env, depthWrite: false })); x.position.set(...pos); x.rotation.set(...rot); x.castShadow = false; }
-  g.wheels = [[-.9, zf], [.9, zf], [-.94, za], [.94, za]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.set(b.art ? s * 1.22 : s, s, s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
+  g.wheels = [[-.9, zf], [.9, zf], [-.94, za], [.94, za]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wm), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.set(b.art ? s * 1.22 : s, s, s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
   return g;
 }
 
@@ -254,7 +286,13 @@ const ITEMS = {
   balle: { name: 'Balle rebond', geo: () => bake([[G.sph(.7, 24, 16), '#1fb5ff'], [G.tor(.62, .14, 26), '#fff', [0, 0, 0], [1.2, .3, 0]], [G.sph(.25), '#ffd23f', [0, .55, .32]]]) },
   abeille: { name: 'Abeille', geo: () => bake([[G.sph(.55), '#ffc81f', [0, 0, 0], [0, 0, 0], [.95, .9, 1.25]], [G.tor(.47, .1), '#2a1d1a', [0, 0, -.12], [0, 0, 0], [1, .96, 1]], [G.tor(.37, .1), '#2a1d1a', [0, 0, -.42]], [G.cone(.1, .3), '#2a1d1a', [0, 0, -.8], [-Math.PI / 2, 0, 0]], [G.sph(.38), '#eafaff', [.42, .5, -.05], [0, 0, -.7], [.55, 1.1, .2]], [G.sph(.38), '#eafaff', [-.42, .5, -.05], [0, 0, .7], [.55, 1.1, .2]], [G.sph(.13), '#fff', [.2, .16, .56]], [G.sph(.13), '#fff', [-.2, .16, .56]], [G.sph(.07), '#1a1216', [.2, .16, .67]], [G.sph(.07), '#1a1216', [-.2, .16, .67]]]) },
   bulle: { name: 'Bulle bouclier', geo: () => bake([[G.sph(.72, 26, 18), '#7fe3ff'], [G.sph(.2), '#ffffff', [-.28, .34, .5], [0, 0, .6], [1.4, .8, .5]], [G.sph(.08), '#ffffff', [-.42, .08, .57]]]) },
-  orage: { name: 'Orage', geo: () => bake([[G.sph(.42), '#8a7fd0', [-.38, .35, 0]], [G.sph(.52), '#a79df0', [.08, .48, 0]], [G.sph(.38), '#8a7fd0', [.52, .32, 0]], [G.profile([[.1, .25], [-.3, -.35], [-.02, -.35], [-.22, -.95], [.38, -.18], [.08, -.18], [.36, .25]], .2, .03), '#ffe02e', [0, 0, .15], [0, Math.PI / 2, 0]]]) }
+  orage: { name: 'Orage', geo: () => bake([[G.sph(.42), '#8a7fd0', [-.38, .35, 0]], [G.sph(.52), '#a79df0', [.08, .48, 0]], [G.sph(.38), '#8a7fd0', [.52, .32, 0]], [G.profile([[.1, .25], [-.3, -.35], [-.02, -.35], [-.22, -.95], [.38, -.18], [.08, -.18], [.36, .25]], .2, .03), '#ffe02e', [0, 0, .15], [0, Math.PI / 2, 0]]]) },
+  reine: { name: 'Super abeille', geo: () => bake([[ITEMS.abeille.geo(), '#fff'], ...two(d => [[G.box(.3, .08, .06), '#e8262c', [d * .2, .33, .6], [0, 0, d * .5]], [G.cyl(.15, .15, .7, 14), '#e8262c', [d * .62, -.12, -.15], [Math.PI / 2, 0, 0]], [G.cone(.15, .26, 14), '#fff6e2', [d * .62, -.12, .33], [Math.PI / 2, 0, 0]], [G.cone(.13, .4, 10), '#ff8a1f', [d * .62, -.12, -.7], [-Math.PI / 2, 0, 0]]]),
+    [G.cyl(.3, .26, .16, 18), '#ffb400', [0, .56, .14]], ...[0, 1, 2, 3, 4].flatMap(n => { const a = n * 1.2566 + .3; return [[G.cone(.1, .28, 8), '#ffb400', [Math.sin(a) * .25, .74, .14 + Math.cos(a) * .25]], [G.sph(.055, 8, 6), '#ff3f8e', [Math.sin(a) * .25, .9, .14 + Math.cos(a) * .25]]]; })]) },
+  fusee: { name: 'Super fusée', geo: () => { const b = G.sph(1, 26, 18), p = b.attributes.position; b.rotateX(Math.PI / 2); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), r = z > 0 ? 1 : 1 - .32 * z * z; p.setXYZ(i, p.getX(i) * .78 * (z < 0 ? r * Math.min(1.9, 1 / Math.sqrt(Math.max(.28, 1 - z * z))) : 1), p.getY(i) * .78 * (z < 0 ? r * Math.min(1.9, 1 / Math.sqrt(Math.max(.28, 1 - z * z))) : 1), z * (z > 0 ? 2 : 1.7)); } b.computeVertexNormals();
+    return bake([[b, '#e8262c'], [G.sph(.5, 22, 14), '#fff6e2', [0, 0, 1.52], [0, 0, 0], [1, 1, 1.15]], [G.tor(.74, .07, 28), '#ffd23f', [0, 0, .62]], [G.tor(.72, .07, 28), '#ffd23f', [0, 0, -.85]], [G.cyl(.5, .66, .42, 22), '#4a4450', [0, 0, -1.72], [Math.PI / 2, 0, 0]], [G.cyl(.36, .36, .1, 20), '#ffb52e', [0, 0, -1.93], [Math.PI / 2, 0, 0]],
+      ...[-1, 1].flatMap(d => [[G.sph(.2), '#fff', [d * .3, .3, 1.74], [0, 0, 0], [.85, 1.15, .7]], [G.sph(.105), '#1a1216', [d * .27, .31, 1.88]], [G.box(.34, .08, .1), '#2a1d1a', [d * .3, .56, 1.7], [0, 0, d * .45]]]),
+      ...[0, 1, 2, 3].map(n => { const a = n * Math.PI / 2 + Math.PI / 4; return [G.profile([[-.7, .55], [-1.5, 1.35], [-2.05, 1.35], [-1.7, .5]], .14, .03), '#ffd23f', [0, 0, 0], [0, 0, a]]; })]); } }
 };
 
 const SCENERY = {
