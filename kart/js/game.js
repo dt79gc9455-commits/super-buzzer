@@ -87,7 +87,7 @@ function loadWorld(i) {
   if (world) { scene.remove(world.group); world.dispose(); }
   world = buildWorld(TRACKS[i]); scene.add(world.group); scene.fog = world.fog; scene.background = world.fog.color; drawMapBase();
 }
-function clearRace() { for (const k of karts) { scene.remove(k.m.root, k.blob); if (k.tag) { k.m.root.remove(k.tag); k.tag.material.map.dispose(); k.tag.material.dispose(); } k.m.root.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !k.m.wheels.some(w => w.w === o)) o.geometry.dispose(); }); } for (const o of objs) scene.remove(o.mesh); karts = []; objs = []; puffs.forEach(p => { p.t = 0; }); }
+function clearRace() { stepSouffles(9); reineT = -99; for (const k of karts) { scene.remove(k.m.root, k.blob); if (k.tag) { k.m.root.remove(k.tag); k.tag.material.map.dispose(); k.tag.material.dispose(); } k.m.root.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !k.m.wheels.some(w => w.w === o)) o.geometry.dispose(); }); } for (const o of objs) scene.remove(o.mesh); karts = []; objs = []; puffs.forEach(p => { p.t = 0; }); }
 
 function nameTag(name) {
   const t = canvasTex(256, 64, (c, w, h) => { c.font = '700 38px Fredoka, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const l = Math.min(w, c.measureText(name).width + 34); c.fillStyle = 'rgba(42,26,46,.8)'; c.beginPath(); c.roundRect ? c.roundRect((w - l) / 2, 4, l, h - 8, 24) : c.rect((w - l) / 2, 4, l, h - 8); c.fill(); c.fillStyle = '#fff'; c.fillText(name, w / 2, h / 2 + 2, w - 24); });
@@ -134,30 +134,44 @@ function boost(k, t) { k.boost = Math.max(k.boost, t); if (k.me) Sound.play('boo
 function giveItem(k) { if (k.item || k.roll > 0) return; k.roll = 1.1; if (k.me) Sound.play('box'); }
 function drawItem(k) {
   const pos = Math.ceil(k.pos * 8 / karts.length), w = k.pos === 1 ? { miel: 5, bulle: 3, balle: 3, piment: 1 } : pos <= 3 ? { balle: 4, piment: 3, miel: 3, bulle: 2, abeille: 3 } : pos <= 6 ? { piment: 4, abeille: 4, trio: 2, balle: 2, bulle: 1, orage: .5 } : { trio: 5, piment: 3, abeille: 3, orage: 2.2 };
+  if (pos > 3 && raceT > 20 && raceT - reineT > 25 && !karts.some(q => q.item === 'reine')) w.reine = pos > 6 ? 1.8 : 1; // une à la fois, jamais dans les premières places
   let s = Math.random() * Object.values(w).reduce((a, b) => a + b, 0); for (const n in w) if ((s -= w[n]) <= 0) return n; return 'piment';
 }
 function spawn(kind, k, extra) { const mesh = new THREE.Mesh(geoOf(kind), itemMat); mesh.castShadow = true; scene.add(mesh); const o = Object.assign({ kind, mesh, own: k, x: k.x, y: k.y, z: k.z, i: k.i, u: k.u, lat: k.lat, t: 0 }, extra); objs.push(o); return o; }
 function useItem(k, back) {
-  if (!k.item || k.spin > 0) return; const it = k.item, fx = Math.sin(k.h), fz = Math.cos(k.h);
+  if (!k.item || k.spin > 0) return; if (k.item === 'reine' && premier() === k) { if (k.me) say('Tu es premier, garde-la !', 1.2, true); return; }
+  const it = k.item, fx = Math.sin(k.h), fz = Math.cos(k.h);
   if (it === 'trio') { boost(k, 1.15); if (--k.n <= 0) k.item = null; return; }
   k.item = null; const tgt = order[k.pos - 2], p = { n: 'use', it, k: k.id, o: k.id + ':' + (++seq), x: k.x, z: k.z, h: k.h, v: k.v, back: !!back, tgt: tgt && !tgt.done ? tgt.id : -1, pos: k.pos };
   if (it === 'piment') boost(k, 1.4); else if (it === 'bulle') { k.shield = 8; if (k.me) Sound.play('bubble'); } else {
-    if (it === 'balle' && back) { const b = objs.find(o => o.kind === 'abeille' && o.tgt === k && !o.dead && near2(o, k, 45)); if (b) p.h = Math.atan2(k.x - b.x, k.z - b.z); } // tirée derrière, la balle part vers l'abeille qui nous suit
+    if (it === 'balle' && back) { const b = objs.find(o => BEES.includes(o.kind) && o.tgt === k && !o.dead && near2(o, k, 45)); if (b) p.h = Math.atan2(k.x - b.x, k.z - b.z); } // tirée derrière, la balle part vers l'abeille qui nous suit
     emit(p); launch(k, p);
   }
 }
-let seq = 0;
+let seq = 0, reineT = -99; const BEES = ['abeille', 'reine'], premier = () => order.find(q => !q.done);
 /* Met en jeu un objet lancé, ici ou chez un autre joueur. */
 function launch(k, p) {
   const fx = Math.sin(p.h), fz = Math.cos(p.h), it = p.it;
   if (it === 'miel') { spawn('miel', k, { o: p.o, x: p.x - fx * 3, z: p.z - fz * 3, life: 60 }); if (k.me) Sound.play('drop'); }
   else if (it === 'balle') { const s = p.back ? -1 : 1, v = Math.max(50, Math.abs(p.v) + 20) * s; spawn('balle', k, { o: p.o, x: p.x + fx * 2.6 * s, z: p.z + fz * 2.6 * s, vx: fx * v, vz: fz * v, life: 9 }); if (k.me) Sound.play('shoot'); }
   else if (it === 'abeille') { spawn('abeille', k, { o: p.o, x: p.x + fx * 2.6, z: p.z + fz * 2.6, a: p.h, tgt: karts.find(q => q.id === p.tgt) || null, life: 14 }); if (k.me) Sound.play('shoot'); }
+  else if (it === 'reine') { reineT = raceT; spawn('reine', k, { o: p.o, x: p.x, z: p.z, a: p.h, tgt: null, life: 30, lock: 0 }); Sound.play('alerte'); if (k.me) say('Super abeille !', 1.1, true); }
   else if (it === 'orage') { Sound.play('storm'); flash = 1; for (const o of karts) if (o !== k && o.pos < p.pos && !o.done && mine(o)) { if (hit(o, 'Foudroyé !')) o.small = 4.5; } if (k.me) say('Orage !', 1, true); }
 }
 let flash = 0, vise = false; // vise : le prochain tir part derrière
 function struck(o, k, ok) { if (ok && o.own === me && k !== me) { Sound.play('coin'); say(k.name + ' est touché !', 1.1, true); } }
+/* Super abeille : explosion. Chacun décide pour les karts qu'il conduit. */
+let souffles = [];
+function explose(o, x, y, z) {
+  o.dead = true; if (o.mesh.parent) scene.remove(o.mesh);
+  for (const [c, r] of [['#ff7a1f', 4.4], ['#ffe27a', 2.9]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y + 1, z); scene.add(m); souffles.push({ m, r, t: 0 }); }
+  burst(x, y + 1, z, ['#ff5a1f', '#ffd23f', '#4a3a44', '#fff'], 40, 15, .42, 1); Sound.play('boum'); if (Math.hypot(me.x - x, me.z - z) < 40) shake = Math.max(shake, .6);
+  for (const k of karts) if (mine(k) && Math.hypot(k.x - x, k.z - z) < 6.5 && Math.abs(k.y - y) < 6 && hit(k, 'Boum !')) { k.vy = k === o.tgt ? 12 : 8; k.grounded = false; k.hop = false; k.trick = 0; k.glide = 0; k.air = 0; }
+  if (o.own === me && o.tgt && o.tgt !== me) say('Boum sur ' + o.tgt.name + ' !', 1.3, true);
+}
+function stepSouffles(dt) { souffles = souffles.filter(s => { s.t += dt; const q = s.t / .55; if (q < 1) { s.m.scale.setScalar(s.r * (1 - (1 - q) ** 3) + .1); s.m.material.opacity = .85 * (1 - q); return true; } scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); return false; }); }
 function stepObjs(dt) {
+  stepSouffles(dt);
   for (const o of objs) {
     o.t += dt; if (o.t > o.life) o.dead = true;
     if (o.kind === 'balle') {
@@ -169,12 +183,20 @@ function stepObjs(dt) {
       if (g && near2(o, g, 13)) { tx = g.x; tz = g.z; } else { const q = world.at(o.i + 5); tx = q.x; tz = q.z; }
       const a = Math.atan2(tx - o.x, tz - o.z); o.a = o.a === undefined ? o.own.h : o.a + wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * v * dt; o.z += Math.cos(o.a) * v * dt; locate(o);
       o.y = world.ground(o.u, 0) + 1.4 + Math.sin(o.t * 9) * .2; o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .15);
+    } else if (o.kind === 'reine') { // vole au-dessus de tout le monde jusqu'au premier, se balance devant lui, puis plonge
+      if (!o.lock || !o.tgt || o.tgt.done) { o.tgt = premier() || null; o.lock = 0; } const g = o.tgt, pres = g && near2(o, g, 15);
+      if (!g) o.dead = true;
+      else if (o.lock || pres) {
+        o.lock += dt; const q = Math.min(1, Math.max(0, (o.lock - .75) / .4)), av = 7 * (1 - q), b = Math.sin(o.lock * 9) * 2.2 * (1 - q), f = damp(16, dt), sx = Math.sin(g.va), cz = Math.cos(g.va); o.x = lerp(o.x, g.x + sx * av + cz * b, f); o.z = lerp(o.z, g.z + cz * av - sx * b, f); o.x += Math.sin(g.va) * g.v * dt * (1 - f); o.z += Math.cos(g.va) * g.v * dt * (1 - f); o.a += wrap(g.va + Math.PI - o.a) * damp(10, dt); locate(o); o.y = lerp(o.y, g.y + 1 + 2.4 * (1 - q), f);
+        if (o.lock > 1.15 && mine(g)) { const e = { n: 'boum', k: g.id, o: o.o, x: g.x, y: g.y, z: g.z }; emit(e); explose(o, g.x, g.y, g.z); continue; } if (o.lock > 4) o.dead = true;
+      } else { const q = world.at(o.i + 5), a = Math.atan2(q.x - o.x, q.z - o.z); o.a += wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * 66 * dt; o.z += Math.cos(o.a) * 66 * dt; locate(o); o.y = lerp(o.y, world.ground(o.u, 0) + 5, damp(5, dt)); }
+      o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .12); if ((o.fx = (o.fx || 0) - dt) <= 0) { o.fx = .04; puff(o.x - Math.sin(o.a) * 1.4, o.y, o.z - Math.cos(o.a) * 1.4, pick(['#ff8a1f', '#ffd23f', '#fff']), .4, .45); }
     } else { if (!o.set) { o.set = 1; locate(o); if (Math.abs(o.lat) > WALLIN) o.lat = WALLIN * Math.sign(o.lat); } o.y = lerp(o.y, world.ground(o.u, o.lat) + .1, damp(12, dt)); }
-    o.mesh.position.set(o.x, o.y, o.z); o.mesh.scale.setScalar(Math.min(1, o.t * 6 + .1) * (o.kind === 'miel' ? 1.25 : 1));
-    if (!o.dead) for (const k of karts) if (mine(k) && !(k === o.own && o.t < .7) && near2(o, k, o.kind === 'miel' ? 1.9 : 2) && k.y - o.y < 1.6 && k.y - o.y > -2.4) { const ok = hit(k, { miel: 'Ça colle !', balle: 'Touché !', abeille: 'Piqué !' }[o.kind]); struck(o, k, ok); emit({ n: 'die', k: k.id, o: o.o, r: ok ? 1 : 0 }); o.dead = true; break; }
+    o.mesh.position.set(o.x, o.y, o.z); o.mesh.scale.setScalar(Math.min(1, o.t * 6 + .1) * (o.kind === 'miel' ? 1.25 : o.kind === 'reine' ? 1.9 : 1));
+    if (!o.dead && o.kind !== 'reine') for (const k of karts) if (mine(k) && !(k === o.own && o.t < .7) && near2(o, k, o.kind === 'miel' ? 1.9 : 2) && k.y - o.y < 1.6 && k.y - o.y > -2.4) { const ok = hit(k, { miel: 'Ça colle !', balle: 'Touché !', abeille: 'Piqué !' }[o.kind]); struck(o, k, ok); emit({ n: 'die', k: k.id, o: o.o, r: ok ? 1 : 0 }); o.dead = true; break; }
     // une balle arrête une abeille ; en ligne, c'est le joueur qui a tiré la balle qui décide
-    if (!o.dead && o.kind === 'balle' && mine(o.own)) for (const q of objs) if (!q.dead && q.kind === 'abeille' && q.own !== o.own && near2(o, q, 3.2)) { o.dead = q.dead = true; for (const x of [o, q]) emit({ n: 'die', k: o.own.id, o: x.o, r: 0 }); burst(q.x, q.y, q.z, ['#ffd23f', '#1fb5ff', '#fff'], 16, 8, .3, .6); if (o.own === me) { Sound.play('coin'); say('Abeille arrêtée !', 1.2, true); } break; }
-    if (!o.dead && o.kind !== 'miel') for (const q of objs) if (q !== o && !q.dead && q.kind === 'miel' && near2(o, q, 1.8)) { o.dead = q.dead = true; break; }
+    if (!o.dead && o.kind === 'balle' && mine(o.own)) for (const q of objs) if (!q.dead && BEES.includes(q.kind) && q.own !== o.own && near2(o, q, q.kind === 'reine' ? 4.2 : 3.2)) { o.dead = q.dead = true; for (const x of [o, q]) emit({ n: 'die', k: o.own.id, o: x.o, r: 0 }); burst(q.x, q.y, q.z, ['#ffd23f', '#1fb5ff', '#fff'], 16, 8, .3, .6); if (o.own === me) { Sound.play('coin'); say(q.kind === 'reine' ? 'Super abeille arrêtée !' : 'Abeille arrêtée !', 1.2, true); } break; }
+    if (!o.dead && o.kind !== 'miel' && o.kind !== 'reine') for (const q of objs) if (q !== o && !q.dead && q.kind === 'miel' && near2(o, q, 1.8)) { o.dead = q.dead = true; break; }
     if (o.dead && o.mesh.parent) { burst(o.x, o.y, o.z, o.kind === 'miel' ? ['#f6a40f'] : ['#fff', '#ffd23f'], 8, 5, .25, .5); scene.remove(o.mesh); }
   }
   objs = objs.filter(o => { if (o.dead) scene.remove(o.mesh); return !o.dead; });
@@ -381,9 +403,10 @@ Net.on.e = m => {
   const e = m.e, k = online && karts.find(q => q.id === e.k); if (!k) return;
   if (e.n === 'box' && world.boxes[e.i]) { const b = world.boxes[e.i]; if (b.t <= 0) burst(b.x, b.y, b.z, ['#ffd23f', '#ff5fa0', '#27a7e0'], 10, 6, .22, .6); b.t = 4; }
   else if (e.n === 'coin' && world.coins[e.i]) world.coins[e.i].t = 12;
-  else if (e.n === 'use' && ['miel', 'balle', 'abeille', 'orage'].includes(e.it) && [e.x, e.z, e.h, e.v, e.pos].every(Number.isFinite) && objs.length < 80) launch(k, e);
+  else if (e.n === 'use' && ['miel', 'balle', 'abeille', 'orage', 'reine'].includes(e.it) && [e.x, e.z, e.h, e.v, e.pos].every(Number.isFinite) && objs.length < 80) launch(k, e);
   else if (e.n === 'hit') { burst(k.x, k.y + 1, k.z, e.r ? ['#fff', '#ffd23f'] : ['#8fe9ff', '#fff'], 14, 8); if (e.r) k.spin = 1.15; }
   else if (e.n === 'die') { const o = objs.find(q => q.o === e.o); if (o) { struck(o, k, e.r); o.dead = true; burst(o.x, o.y, o.z, ['#fff', '#ffd23f'], 8, 5, .25, .5); scene.remove(o.mesh); } }
+  else if (e.n === 'boum' && [e.x, e.y, e.z].every(Number.isFinite)) { const o = objs.find(q => q.o === e.o && !q.dead); if (o) { o.tgt = k; explose(o, e.x, e.y, e.z); } }
   else if (e.n === 'fin' && !k.done && Number.isFinite(e.t)) { k.done = ++finishers; k.time = e.t; k.best = +e.b || 1e9; rank(); refreshResults(); }
 };
 Net.on.drv = m => { if (online) online.drv = m.drv; };
@@ -537,8 +560,8 @@ function hud(dt) {
   const c = $('map').getContext('2d'); c.clearRect(0, 0, 260, 260); c.drawImage(mapBase, 0, 0);
   for (const k of [...order].reverse().filter(k => !k.me).concat(me)) { const [x, y] = mapXY(k); c.beginPath(); c.arc(x, y, k.me ? 14 : 9, 0, 7); c.fillStyle = k.me ? '#ffd23f' : k.r.kart; c.fill(); c.lineWidth = k.me ? 5 : 3; c.strokeStyle = k.me ? '#e8262c' : '#fff'; c.stroke(); }
   set($('lap'), `Tour ${clamp(me.lap + 1, 1, LAPS)}/${LAPS}`); set($('time'), fmt(me.done ? me.time : raceT)); set($('coins'), String(me.coins)); set($('pos').children[0], String(me.pos)); set($('pos').children[1], me.pos === 1 ? 'er' : 'e'); $('pos').style.setProperty('--c', ['#ffd23f', '#e6edf2', '#ffae66'][me.pos - 1] || '#fff'); set($('speed').children[0], String(Math.round(Math.abs(me.v) * 2.9)));
-  const it = me.roll > 0 ? roulette[Math.floor(T * 14) % 7] : me.item === 'trio' && me.n < 3 ? 'piment' : me.item, im = $('slot-img'); if (im._v !== it) { im._v = it; it ? im.src = pics[it] : im.removeAttribute('src'); $('slot').classList.toggle('full', !!me.item); } $('slot').classList.toggle('rear', vise && me.item === 'balle');
-  const bee = objs.some(o => o.kind === 'abeille' && o.tgt === me), al = me.wrong > 1 ? 'Demi-tour !' : bee ? 'Abeille en approche !' : ''; $('alert').hidden = !al; set($('alert'), al);
+  const it = me.roll > 0 ? roulette[Math.floor(T * 14) % roulette.length] : me.item === 'trio' && me.n < 3 ? 'piment' : me.item, im = $('slot-img'); if (im._v !== it) { im._v = it; it ? im.src = pics[it] : im.removeAttribute('src'); $('slot').classList.toggle('full', !!me.item); } $('slot').classList.toggle('rear', vise && me.item === 'balle');
+  const bee = objs.some(o => o.kind === 'abeille' && o.tgt === me), al = me.wrong > 1 ? 'Demi-tour !' : objs.some(o => o.kind === 'reine' && o.tgt === me) ? 'Super abeille sur toi !' : bee ? 'Abeille en approche !' : ''; $('alert').hidden = !al; set($('alert'), al);
   $('speedlines').style.opacity = me.boost > 0 && state === 'race' ? .55 : 0;
   Sound.engine(state === 'race' ? Math.abs(me.v) : state === 'grid' ? (keys.acc ? 14 : 3) : -1, me.boost > 0 ? 1 : 0, state === 'race' && me.dr && me.grounded);
 }
@@ -634,7 +657,7 @@ function setPause(p) {
   const show = () => panel(`<h3>Pause</h3>${HELP()}`, [['Reprendre', () => setPause(false)], [Sound.on ? 'Couper le son' : 'Remettre le son', () => { toggleSound(); show(); }], ['Quitter', () => { paused = false; Sound.pause(false); menu(); }]]); show();
 }
 $('pause-btn').onclick = () => setPause(true);
-const TIPS = { piment: 'Gros coup de turbo', trio: 'Trois turbos', miel: 'Piège posé derrière toi', balle: 'Devant ou derrière, rebondit et arrête les abeilles', abeille: 'Poursuit le kart devant toi', bulle: 'Bloque une attaque', orage: 'Foudroie tous ceux devant toi' };
+const TIPS = { piment: 'Gros coup de turbo', trio: 'Trois turbos', miel: 'Piège posé derrière toi', balle: 'Devant ou derrière, rebondit et arrête les abeilles', abeille: 'Poursuit le kart devant toi', bulle: 'Bloque une attaque', orage: 'Foudroie tous ceux devant toi', reine: 'Fonce sur le premier et explose' };
 $('help-btn').onclick = () => panel(`<h3>Comment jouer</h3>${HELP()}<p>Tiens un dérapage : les étincelles passent au bleu, à l'orange, puis au rose. Relâche pour partir en turbo. Appuie sur ${touch.on ? 'Dérape' : 'Espace'} en l'air après un tremplin pour une figure, et sur ${touch.on ? 'Dérape' : 'l\'accélérateur'} juste après l'affichage du « 1 » pour un départ canon.</p><div class="items">${Object.keys(ITEMS).map(k => `<div><img src="${pics[k]}" alt=""><span><b>${ITEMS[k].name}</b><br>${TIPS[k]}</span></div>`).join('')}</div>`, [['Compris', () => { $('panel').hidden = true; }]]);
 
 /* ---------- Image par image ---------- */
