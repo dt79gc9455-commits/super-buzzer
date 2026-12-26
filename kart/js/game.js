@@ -398,7 +398,7 @@ function step(dt) {
 }
 let auto = false;
 function finish(k) {
-  k.done = ++finishers; k.time = raceT; emit({ n: 'fin', k: k.id, t: k.time, b: k.best }); rank(); refreshResults(); if (!k.me) return;
+  k.done = ++finishers; k.time = raceT; if (online && mine(k)) { arrivees.set(k.id, { n: 'fin', r: online.at, k: k.id, t: k.time, b: k.best }); annonce(); } rank(); refreshResults(); if (!k.me) return;
   state = 'end'; endT = 2.6; Sound.music(null); Sound.play(k.pos <= 3 ? 'win' : 'lose'); say(k.pos === 1 ? 'Victoire !' : 'Arrivée !', 2.4);
   const id = world.def.id, b = save.best[id] || {}; k.record = !b.t || raceT < b.t; save.best[id] = { t: Math.min(b.t || 1e9, raceT), lap: Math.min(b.lap || 1e9, k.best) }; persist();
   if (k.pos <= 3) for (let i = 0; i < 90; i++) puff(k.x + (Math.random() - .5) * 16 + Math.sin(k.h) * 14, k.y + 6 + Math.random() * 7, k.z + (Math.random() - .5) * 16 + Math.cos(k.h) * 14, pick(['#ff4b3e', '#ffd23f', '#1fb5ff', '#58b947', '#ff5fa0']), .2, 2.6, (Math.random() - .5) * 3, -1, (Math.random() - .5) * 3, 1.5);
@@ -441,10 +441,19 @@ Net.on.e = m => {
   else if (e.n === 'hit') { burst(k.x, k.y + 1, k.z, e.r ? ['#fff', '#ffd23f'] : ['#8fe9ff', '#fff'], 14, 8); if (e.r) k.spin = 1.15; }
   else if (e.n === 'die') { const o = objs.find(q => q.o === e.o); if (o) { struck(o, k, e.r); o.dead = true; burst(o.x, o.y, o.z, ['#fff', '#ffd23f'], 8, 5, .25, .5); scene.remove(o.mesh); } }
   else if (e.n === 'boum' && [e.x, e.y, e.z].every(Number.isFinite)) { const o = objs.find(q => q.o === e.o && !q.dead); if (o) { o.tgt = k; explose(o, e.x, e.y, e.z); } }
-  else if (e.n === 'fin' && !k.done && Number.isFinite(e.t)) { k.done = ++finishers; k.time = e.t; k.best = +e.b || 1e9; rank(); refreshResults(); }
+};
+/* Arrivées : répétées chaque seconde jusqu'à la réponse du serveur, pour survivre à une coupure. Le serveur donne à tous le même classement. */
+const arrivees = new Map(), annonce = () => { for (const e of arrivees.values()) Net.send({ t: 'e', e }); };
+setInterval(annonce, 1000);
+Net.on.fin = m => {
+  for (const [id, e] of arrivees) if (e.r !== m.at || (online && me.id === id ? m.par[id] : m.fin[id])) arrivees.delete(id);
+  if (!online || online.at !== m.at) return;
+  for (const k of karts) if (!k.me && Number.isFinite(m.fin[k.id])) { if (!k.done) k.done = ++finishers; k.time = m.fin[k.id]; k.best = m.tour[k.id] || k.best; }
+  rank(); refreshResults();
 };
 Net.on.drv = m => { if (online) online.drv = m.drv; };
 Net.on.go = m => {
+  arrivees.clear();
   const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; choix = false; flat = false; resize(); const names = {}, looks = {}; for (const x of g) if (x.pid) { names[x.id] = String(x.name); looks[x.id] = cleanLook(x.look); }
   sel.level = m.level; sel.racer = own.id; online = { at: m.at, drv: Object.fromEntries(g.map(x => [x.id, x.pid || -1])) }; gp = null; shown = false; startRace(m.track, g.map(x => x.id), names, looks); count = (m.at - Net.now()) / 1000;
 };

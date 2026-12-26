@@ -6,7 +6,7 @@ const path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const statique = require('./statique');
 
-const MAX = 8, KARTS = 8, TRACKS = 9, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
+const MAX = 8, KARTS = 8, TRACKS = 9, LEVELS = 3, TICK = 50, START_MS = 6500, AWAY_MS = 2500, BACK_MS = 25000, END_MS = 60000, ATTENTE_MS = 10000, BUDGET = 300, POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 const rooms = new Map();
 
 const http = statique('/kart', path.join(__dirname, '..', 'kart'));
@@ -29,6 +29,18 @@ function score(r) {
   r.grid.slice().sort((a, b) => (r.fin[a.id] || 1e9) - (r.fin[b.id] || 1e9) || (r.prog[b.id] || 0) - (r.prog[a.id] || 0)).forEach((g, i) => { const k = g.pid ? 'p' + g.pid : 'b' + g.id, q = c.pts[k] = c.pts[k] || { pts: 0, gain: 0, wins: 0, last: 9 }; q.gain = POINTS[i]; q.pts += POINTS[i]; q.last = i; if (!i) q.wins++; });
   c.n++; if (c.n < c.len) r.track = c.tracks[c.n];
 }
+/* Arrivée d'un kart. Le temps donné par le joueur lui-même l'emporte toujours sur celui du pilote qui l'a remplacé pendant une coupure,
+   même s'il arrive en retard. Tout le monde reçoit ensuite la même liste, qui sert aussi d'accusé de réception. */
+function arrivee(r, p, e) {
+  const g = r.grid && r.grid.find(x => x.id === e.k); if (!g || e.r !== undefined && e.r !== r.at) return;
+  const sien = g.pid === p.pid; if (!sien && (!r.drv || r.drv[e.k] !== p.pid)) return;
+  if (sien ? !r.par[e.k] : !r.fin[e.k] && r.state === 'race') {
+    const s = (Date.now() - r.at) / 1000; r.fin[e.k] = Math.max(.001, s - (sien ? 60 : 5), Math.min(s, Number.isFinite(e.t) ? e.t : s)); if (Number.isFinite(e.b)) r.tour[e.k] = e.b;
+    if (sien) { r.par[e.k] = p.pid; p.done = true; } if (sien || !g.pid) r.firstDone = r.firstDone || Date.now();
+    if (r.state === 'lobby' && r.champ && r.avant) { Object.assign(r.champ, JSON.parse(r.avant)); score(r); publish(r); } // championnat déjà compté : on recompte
+  }
+  all(r, { t: 'fin', at: r.at, fin: r.fin, par: r.par, tour: r.tour }); checkEnd(r);
+}
 const melange = () => { const l = [...Array(TRACKS).keys()]; for (let i = l.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; }; // circuits d'un championnat : au hasard, jamais deux fois le même
 const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
@@ -44,15 +56,16 @@ function drivers(r) {
 }
 function checkEnd(r) {
   if (r.state !== 'race') return; const racing = r.players.filter(p => p.race && !p.done && !p.gone && !p.away);
-  if (racing.length && !(r.firstDone && Date.now() - r.firstDone > END_MS)) return;
-  r.state = 'lobby'; score(r); publish(r);
+  if (racing.length && !(r.firstDone && Date.now() - r.firstDone > END_MS)) { r.vide = 0; return; }
+  if (!racing.length && r.players.some(p => p.race && !p.done && !p.gone)) { r.vide = r.vide || Date.now(); if (Date.now() - r.vide < ATTENTE_MS) return; } // il ne manque que des joueurs coupés : on leur laisse le temps de revenir
+  r.state = 'lobby'; r.avant = r.champ && JSON.stringify({ n: r.champ.n, pts: r.champ.pts }); score(r); publish(r);
 }
 function start(r) {
   const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0] }));
   if (r.bots) for (const id of shuffle([...Array(KARTS).keys()])) if (!taken.has(id)) grid.push({ id, pid: 0 });
   if (grid.length < 2 || r.champ && r.champ.n >= r.champ.len) return;
   if (r.races > 1 && !r.champ) { r.champ = { n: 0, len: r.races, tracks: melange().slice(0, r.races), pts: {} }; r.track = r.champ.tracks[0]; }
-  r.fin = {}; r.prog = {};
+  r.fin = {}; r.par = {}; r.tour = {}; r.prog = {}; r.vide = 0; r.avant = null;
   shuffle(grid); r.grid = grid; r.state = 'race'; r.at = Date.now() + START_MS; r.buf = {}; r.drv = null; r.pilot = null; r.firstDone = 0;
   for (const p of r.players) { p.race = !!p.ws; p.away = p.done = p.gone = false; p.seen = r.at + 4000; }
   publish(r); all(r, { t: 'go', at: r.at, track: r.track, level: r.level, grid }); drivers(r);
@@ -97,7 +110,7 @@ function onMessage(p, m) {
     case 'back': { // retour après une coupure de réseau
       const n = rooms.get(String(m.code || '')), old = n && n.players.find(q => q.token === m.token);
       if (!old) return out(p, { t: 'lost' });
-      if (old !== p) { clearTimeout(old.timer); const w = old.ws; if (w) { old.ws = null; w.player = null; w.close(); } if (p.room) remove(p); old.ws = p.ws; p.ws.player = old; old.budget = 60; old.seen = Date.now(); }
+      if (old !== p) { clearTimeout(old.timer); const w = old.ws; if (w) { old.ws = null; w.player = null; w.close(); } if (p.room) remove(p); old.ws = p.ws; p.ws.player = old; old.budget = BUDGET; old.seen = Date.now(); }
       out(old, { t: 'you', pid: old.pid, token: old.token, code: n.code }); if (n.drv) out(old, { t: 'drv', drv: n.drv }); return publish(n);
     }
   }
@@ -119,17 +132,15 @@ function onMessage(p, m) {
       return;
     }
     case 'e': {
-      const e = m.e; if (!p.race || !r.drv || !e || typeof e !== 'object' || r.drv[e.k] !== p.pid) return;
-      if (e.n === 'fin' && !r.fin[e.k] && r.state === 'race') { const s = (Date.now() - r.at) / 1000; r.fin[e.k] = Math.max(.001, s - 1.5, Math.min(s, Number.isFinite(e.t) ? e.t : s)); }
-      if (e.n === 'fin' && !p.done && r.grid.some(g => g.id === e.k && g.pid === p.pid)) { p.done = true; r.firstDone = r.firstDone || Date.now(); }
-      all(r, { t: 'e', e }, p); if (e.n === 'fin') checkEnd(r);
+      const e = m.e; if (!p.race || !r.drv || !e || typeof e !== 'object') return; if (e.n === 'fin') return arrivee(r, p, e);
+      if (r.drv[e.k] === p.pid) all(r, { t: 'e', e }, p);
     }
   }
 }
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), conns = new Set();
 wss.on('connection', ws => {
-  ws.player = { ws, room: null, budget: 60 }; ws.alive = true; conns.add(ws);
+  ws.player = { ws, room: null, budget: BUDGET }; ws.alive = true; conns.add(ws);
   ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {});
   ws.on('message', raw => { const p = ws.player; if (!p || --p.budget < 0) return; let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return; try { onMessage(p, m); } catch (e) { console.error('kart', e); } });
   ws.on('close', () => {
@@ -138,7 +149,7 @@ wss.on('connection', ws => {
     if (r.host === p.pid) { const h = r.players.find(q => q.ws); if (h) r.host = h.pid; } publish(r);
   });
 });
-setInterval(() => { for (const ws of conns) if (ws.player) ws.player.budget = 60; }, 1000).unref();
+setInterval(() => { for (const ws of conns) if (ws.player) ws.player.budget = BUDGET; }, 1000).unref();
 setInterval(() => { for (const ws of conns) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 15000).unref();
 const upgrade = (req, socket, head) => wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
 

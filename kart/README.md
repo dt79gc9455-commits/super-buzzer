@@ -26,3 +26,5 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 9 circuits, 3 coupes, obje
 | `img/` | `decor7` à `decor9` : dessins découpés posés au bord des pistes (cases de 512 px, 4 par rangée, voir `PLANCHE` dans `js/decors.js`) ; textures : `sol`, `route` et `ciel` 1 à 9 (plage, glacier, foraine, volcan, jungle, bonbon, manoir, désert, océan), `affiche` (3 publicités), `herbe` (plage) ; `tete-*` (visage à gauche, arrière à droite) et `tete-*-pelage` (zones recolorées par le garage) ; `vue` et `mini` 1 à 6 (illustrations des circuits) |
 
 Réglages courants en haut de `game.js` : nombre de tours, vitesse, niveaux de difficulté, points du Grand Prix.
+
+**Serveur sur Cloudflare :** `node scripts/construire-kart-serveur.js sortie.js` le fabrique à partir de `server/kart.js`.

@@ -29,5 +29,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   a.send({ t: 'start' }); await wait(60); a.send({ t: 'out' }); d.send({ t: 'out' }); await wait(80); assert.equal(a.last('room').champ.n, 1); // course abandonnée : elle ne compte pas
   await race(d, a); assert.equal(a.last('go').track, T[1]); await race(d, a); assert.equal(a.last('go').track, T[2]); v = d.last('room').champ; assert.deepEqual([v.n, v.list.map(x => [x.pid, x.pts, x.wins])], [3, [[pd, 42, 2], [pa, 39, 1]]]); const n = a.all.length; a.send({ t: 'start' }); await wait(60); assert.equal(a.last('room').state, 'lobby'); assert.equal(a.all.length, n);
   d.send({ t: 'stop' }); await wait(40); assert(a.last('room').champ); a.send({ t: 'stop' }); await wait(40); assert.equal(a.last('room').champ, null); console.log('✔ championnat : points, circuits enchaînés, réglages bloqués, vainqueur, puis nouveau départ');
+  // Coupure à l'arrivée : le pilote finit à sa place, puis son vrai temps arrive en retard
+  a.send({ t: 'set', races: 3 }); await wait(40); a.send({ t: 'start' }); await wait(60);
+  { const R = kart.rooms.get(cc); R.at = Date.now() - 100000; const g = a.last('go').grid, ka = g.find(x => x.pid === pa).id, kd = g.find(x => x.pid === pd).id, tok = d.last('you').token;
+    d.ws.close(); await wait(80); a.send({ t: 'e', e: { n: 'fin', k: ka, t: 97 } }); a.send({ t: 'e', e: { n: 'fin', k: kd, t: 98 } }); await wait(80); assert.equal(a.last('room').state, 'race'); assert.equal(a.last('fin').fin[kd], 98); // on l'attend
+    const d2 = await client(); d2.send({ t: 'back', code: cc, token: tok }); await wait(60); d2.send({ t: 'e', e: { n: 'fin', r: R.at, k: kd, t: 95 } }); await wait(80);
+    assert.equal(a.last('fin').fin[kd], 95); assert.deepEqual(a.last('room').champ.list.map(x => [x.pid, x.pts]), [[pd, 15], [pa, 12]]);
+    a.send({ t: 'start' }); await wait(60); const R2 = kart.rooms.get(cc); R2.at = Date.now() - 100000; d2.ws.close(); await wait(60); a.send({ t: 'e', e: { n: 'fin', k: ka, t: 97 } }); await wait(60); R2.vide = Date.now() - 60000; await wait(700); assert.equal(a.last('room').state, 'lobby'); assert.equal(a.last('room').champ.n, 2);
+    const d3 = await client(); d3.send({ t: 'back', code: cc, token: tok }); await wait(60); d3.send({ t: 'e', e: { n: 'fin', r: R2.at, k: kd, t: 96 } }); await wait(80); assert.deepEqual(a.last('room').champ.list.map(x => [x.pid, x.pts]), [[pd, 30], [pa, 24]]); assert.equal(a.last('room').champ.n, 2);
+    console.log('✔ coupure à l\'arrivée : le vrai temps du joueur compte, et tout le monde a le même classement'); }
   process.exit(0);
 })().catch(e => { console.error('✘', e.message); process.exit(1); });
