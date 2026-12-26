@@ -59,7 +59,9 @@ for (const n of ['touchstart', 'touchmove']) document.addEventListener(n, e => {
 function unzoom() { if (!zoomed()) return; const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1.01'; setTimeout(() => { m.content = c; scrollTo(0, 0); resize(); }, 60); }
 document.addEventListener('touchend', () => setTimeout(unzoom, 80)); addEventListener('pageshow', () => setTimeout(unzoom, 300));
 /* Tenue choisie pour chaque pilote, et portrait qui va avec. */
-save.looks = save.looks || {}; const myLook = id => cleanLook(save.looks[RACERS[id].id]);
+save.looks = save.looks || {}; 
+save.auto = save.auto || [(save.looks[RACERS[sel.racer].id] || [])[5] | 0, 0]; // [voiture, roues] : le même choix quel que soit le pilote
+const myLook = id => { const l = cleanLook(save.looks[RACERS[id].id]); l[5] = save.auto[0]; l[7] = save.auto[1]; return cleanLook(l); };
 function face(id, look) {
   const l = cleanLook(look), key = id + ':' + l; if (faces[key]) return faces[key];
   const r = dress(RACERS[id], l), tall = r.kind === 'lapin' || r.kind === 'robot', up = l[4] ? .28 : tall ? .34 : .16; shoot.ready(); faces[key] = shoot(makeHead(r), up, l[4] || tall ? 4.6 : 3.5, -.22); resize(); return faces[key];
@@ -92,7 +94,7 @@ function nameTag(name) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, fog: false })); s.scale.set(3.4, .85, 1); s.position.y = 3.15; return s;
 }
 /* Place les huit karts sur la grille ; ids = ordre de départ. */
-const botLook = id => [0, 0, 0, 0, 0, [0, 1, 4, 2, 1, 6, 5, 3][id], [0, 0, 0, 0, 0, 5, 0, 0][id]];
+const botLook = id => [0, 0, 0, 0, 0, [0, 1, 4, 2, 1, 6, 5, 3][id], [0, 0, 0, 0, 0, 5, 0, 0][id], [0, 3, 4, 0, 2, 3, 1, 1][id]];
 function setupGrid(ids, player, names = {}, looks = {}) {
   clearRace(); for (const id of ids) pics[RACERS[id].id] = face(id, looks[id] || id === player && myLook(id));
   finishers = 0; raceT = 0;
@@ -139,7 +141,10 @@ function useItem(k, back) {
   if (!k.item || k.spin > 0) return; const it = k.item, fx = Math.sin(k.h), fz = Math.cos(k.h);
   if (it === 'trio') { boost(k, 1.15); if (--k.n <= 0) k.item = null; return; }
   k.item = null; const tgt = order[k.pos - 2], p = { n: 'use', it, k: k.id, o: k.id + ':' + (++seq), x: k.x, z: k.z, h: k.h, v: k.v, back: !!back, tgt: tgt && !tgt.done ? tgt.id : -1, pos: k.pos };
-  if (it === 'piment') boost(k, 1.4); else if (it === 'bulle') { k.shield = 8; if (k.me) Sound.play('bubble'); } else { emit(p); launch(k, p); }
+  if (it === 'piment') boost(k, 1.4); else if (it === 'bulle') { k.shield = 8; if (k.me) Sound.play('bubble'); } else {
+    if (it === 'balle' && back) { const b = objs.find(o => o.kind === 'abeille' && o.tgt === k && !o.dead && near2(o, k, 45)); if (b) p.h = Math.atan2(k.x - b.x, k.z - b.z); } // tirée derrière, la balle part vers l'abeille qui nous suit
+    emit(p); launch(k, p);
+  }
 }
 let seq = 0;
 /* Met en jeu un objet lancé, ici ou chez un autre joueur. */
@@ -150,7 +155,7 @@ function launch(k, p) {
   else if (it === 'abeille') { spawn('abeille', k, { o: p.o, x: p.x + fx * 2.6, z: p.z + fz * 2.6, a: p.h, tgt: karts.find(q => q.id === p.tgt) || null, life: 14 }); if (k.me) Sound.play('shoot'); }
   else if (it === 'orage') { Sound.play('storm'); flash = 1; for (const o of karts) if (o !== k && o.pos < p.pos && !o.done && mine(o)) { if (hit(o, 'Foudroyé !')) o.small = 4.5; } if (k.me) say('Orage !', 1, true); }
 }
-let flash = 0;
+let flash = 0, vise = false; // vise : le prochain tir part derrière
 function struck(o, k, ok) { if (ok && o.own === me && k !== me) { Sound.play('coin'); say(k.name + ' est touché !', 1.1, true); } }
 function stepObjs(dt) {
   for (const o of objs) {
@@ -167,10 +172,12 @@ function stepObjs(dt) {
     } else { if (!o.set) { o.set = 1; locate(o); if (Math.abs(o.lat) > WALLIN) o.lat = WALLIN * Math.sign(o.lat); } o.y = lerp(o.y, world.ground(o.u, o.lat) + .1, damp(12, dt)); }
     o.mesh.position.set(o.x, o.y, o.z); o.mesh.scale.setScalar(Math.min(1, o.t * 6 + .1) * (o.kind === 'miel' ? 1.25 : 1));
     if (!o.dead) for (const k of karts) if (mine(k) && !(k === o.own && o.t < .7) && near2(o, k, o.kind === 'miel' ? 1.9 : 2) && k.y - o.y < 1.6 && k.y - o.y > -2.4) { const ok = hit(k, { miel: 'Ça colle !', balle: 'Touché !', abeille: 'Piqué !' }[o.kind]); struck(o, k, ok); emit({ n: 'die', k: k.id, o: o.o, r: ok ? 1 : 0 }); o.dead = true; break; }
+    // une balle arrête une abeille ; en ligne, c'est le joueur qui a tiré la balle qui décide
+    if (!o.dead && o.kind === 'balle' && mine(o.own)) for (const q of objs) if (!q.dead && q.kind === 'abeille' && q.own !== o.own && near2(o, q, 3.2)) { o.dead = q.dead = true; for (const x of [o, q]) emit({ n: 'die', k: o.own.id, o: x.o, r: 0 }); burst(q.x, q.y, q.z, ['#ffd23f', '#1fb5ff', '#fff'], 16, 8, .3, .6); if (o.own === me) { Sound.play('coin'); say('Abeille arrêtée !', 1.2, true); } break; }
     if (!o.dead && o.kind !== 'miel') for (const q of objs) if (q !== o && !q.dead && q.kind === 'miel' && near2(o, q, 1.8)) { o.dead = q.dead = true; break; }
-    if (o.dead) { burst(o.x, o.y, o.z, o.kind === 'miel' ? ['#f6a40f'] : ['#fff', '#ffd23f'], 8, 5, .25, .5); scene.remove(o.mesh); }
+    if (o.dead && o.mesh.parent) { burst(o.x, o.y, o.z, o.kind === 'miel' ? ['#f6a40f'] : ['#fff', '#ffd23f'], 8, 5, .25, .5); scene.remove(o.mesh); }
   }
-  objs = objs.filter(o => !o.dead);
+  objs = objs.filter(o => { if (o.dead) scene.remove(o.mesh); return !o.dead; });
 }
 
 /* ---------- Physique d'un kart ---------- */
@@ -179,7 +186,7 @@ function stepKart(k, c, dt) {
   for (const n of ['boost', 'inv', 'small', 'shield']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt);
   if (k.roll > 0 && (k.roll -= dt) <= 0) { k.item = drawItem(k); k.n = 3; k.useT = 1 + Math.random() * 4; if (k.me) Sound.play('ready'); }
   const off = !fly && Math.abs(k.lat) > ROAD + .3; k.off = off;
-  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= .56; if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
+  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= k.r.off; if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
   if (k.spin > 0) { k.spin -= dt; k.v *= Math.exp(-2.3 * dt); k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; }
   else if (c.brk) { k.v -= (k.v > 0 ? 36 : 14) * dt; if (k.v < -9) k.v = -9; }
   else if (k.boost > 0) k.v += (max - k.v) * damp(5, dt);
@@ -222,7 +229,7 @@ function stepKart(k, c, dt) {
     for (const b of world.coins) if (b.t <= 0 && near2(b, k, 1.7) && k.y < b.y + 1.2) { b.t = 12; emit({ n: 'coin', k: k.id, i: world.coins.indexOf(b) }); if (k.coins < 10) k.coins++; if (k.me) Sound.play('coin'); }
     if (k.grounded) for (const p of world.pads) { const d = k.u - p.i; if (Math.abs(d) < 2 && Math.abs(k.lat - p.l) < 2.9 && k.boost < .8) boost(k, 1); }
   }
-  if (state !== 'grid') for (const g of world.gens) { const d = k.u - g.i; if (Math.abs(d) < 1.1 && Math.abs(k.lat - g.at(world.clock)) < 2 && k.y < k.gy + 2) hit(k, world.def.choc); }
+  if (state !== 'grid') for (const g of world.gens) { const d = k.u - g.i; if (Math.abs(d) < 1.1 && Math.abs(k.lat - g.at(world.clock)) < (g.k.r || 2) && k.y < k.gy + 2 && hit(k, g.k.choc) && g.k.vol) { k.vy = g.k.vol; k.grounded = false; k.hop = false; k.trick = 0; k.air = 0; } }
   // tours
   if (!k.done && state !== 'grid') {
     k.lapT += dt; const lap = Math.floor(k.prog / world.N);
@@ -255,7 +262,7 @@ function brain(k, dt) {
   let cur = 0; for (let j = 2; j < 22; j += 4) cur += at(k.u + j).k / 5;
   let l = clamp(k.lane * (1 - Math.min(.7, Math.abs(cur) * 18)) + clamp(cur * 190, -5.5, 5.5), -ROAD + 1.4, ROAD - 1.4);
   for (const o of objs) if (o.kind === 'miel') { const d = (o.u - k.u + N) % N; if (d < 18 && Math.abs(o.lat - l) < 2.4) l += (l > o.lat ? 1 : -1) * 3.2 * (l > 5 ? -1 : l < -5 ? -1 : 1); }
-  for (const g of world.gens) { const d = (g.i - k.u + N) % N; if (d < 22) { const x = g.at(world.clock + d * STEP / Math.max(8, k.v)); if (Math.abs(x - l) < 3.4) l = clamp(x + (x > 0 ? -4.4 : 4.4), -ROAD + 1, ROAD - 1); } }
+  for (const g of world.gens) { const d = (g.i - k.u + N) % N; if (d < 22) { const x = g.at(world.clock + d * STEP / Math.max(8, k.v)); const r = (g.k.r || 2) + 1.4; if (Math.abs(x - l) < r) l = clamp(x + (x > 0 ? -r - 1 : r + 1), -ROAD + 1, ROAD - 1); } }
   const e = wrap(Math.atan2(q.x + q.rx * l - k.x, q.z + q.rz * l - k.z) - k.h); c.steer = clamp(-e * 3, -1, 1);
   if (Math.abs(e) > .7 && k.v > 16) c.acc = false;
   const hs = karts.filter(h => h.human && !h.done), gap = hs.length && !k.human ? (hs.reduce((t, h) => t + h.prog, 0) / hs.length - k.prog) * STEP : 0; c.rubber = LEVELS[sel.level].ai * k.skill * (1 + clamp(gap / 130, -1, 1) * .055);
@@ -269,13 +276,13 @@ function brain(k, dt) {
 }
 
 /* ---------- Commandes ---------- */
-const keys = {}, touch = { on: false, steer: 0, drift: false, brk: false, item: false }, pad = {};
-const MAP = { ArrowUp: 'acc', KeyW: 'acc', ArrowDown: 'brk', KeyS: 'brk', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'drift', ShiftLeft: 'item', ShiftRight: 'item', KeyE: 'item', Enter: 'item', KeyC: 'back' };
+const keys = {}, touch = { on: false, steer: 0, rear: false, drift: false, brk: false, item: false }, pad = {};
+const MAP = { ArrowUp: 'acc', KeyW: 'acc', ArrowDown: 'brk', KeyS: 'brk', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'drift', ShiftLeft: 'item', ShiftRight: 'item', KeyE: 'item', Enter: 'item', KeyC: 'back', KeyX: 'rear' };
 addEventListener('keydown', e => {
   if (state === 'menu' || !$('panel').hidden) { if (e.code === 'Escape' && !$('panel').hidden) { if (paused) setPause(false); else if (state === 'menu' ? !screen : online && !shown) $('panel').hidden = true; } return; }
   if (e.code === 'Escape' || e.code === 'KeyP') return setPause(true);
   if (e.code === 'KeyM') return toggleSound();
-  const m = MAP[e.code]; if (!m) return; e.preventDefault(); if (e.repeat) return; keys[m] = true; if (m === 'item') keys.useNow = true; if (m === 'acc' || m === 'drift') pressed();
+  const m = MAP[e.code]; if (!m) return; e.preventDefault(); if (e.repeat) return; keys[m] = true; if (m === 'item') keys.useNow = true; if (m === 'rear') tirArriere(); if (m === 'acc' || m === 'drift') pressed();
 });
 addEventListener('keyup', e => { const m = MAP[e.code]; if (m) keys[m] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!online && (state === 'race' || state === 'grid')) setPause(true); });
@@ -288,6 +295,8 @@ for (const [id, k] of [['t-drift', 'drift'], ['t-brake', 'brk']]) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { touch[k] = false; b.classList.remove('on'); });
 }
 $('slot').addEventListener('pointerdown', e => { e.preventDefault(); keys.useNow = true; });
+/* Tir derrière soi : joystick tiré vers l'arrière, frein tenu, ou touche X. Seule la balle se lance dans les deux sens. */
+function tirArriere() { if (me && me.item === 'balle') keys.useNow = keys.rearNow = true; }
 /* Joystick : il se place sous le pouce, n'importe où dans la moitié gauche, et suit s'il en sort. */
 let stick = null; const RAY = 46, base = $('stick'), knob = $('knob');
 function seat() { const s = base.offsetWidth / 2, w = W / zoom, h = H / zoom; base.style.left = clamp(stick.x, s, w - s) - s + 'px'; base.style.top = clamp(stick.y, s, h - s + 14) - s + 'px'; base.style.bottom = 'auto'; }
@@ -296,9 +305,10 @@ function aim(x, y) {
   if (d > RAY * 1.6) { const e = d - RAY * 1.6; stick.x += dx / d * e; stick.y += dy / d * e; seat(); }
   if (d > RAY) { dx *= RAY / d; dy *= RAY / d; } const v = Math.abs(dx / RAY);
   touch.steer = v < .1 ? 0 : Math.sign(dx) * Math.min(1, Math.pow((v - .1) / .8, 1.15)); // petit jeu au centre, puis progressif
+  touch.rear = dy > RAY * .5; // tiré vers l'arrière
   knob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
-function letGo() { stick = null; touch.steer = 0; knob.style.transform = base.style.left = base.style.top = base.style.bottom = ''; base.classList.remove('held'); }
+function letGo() { stick = null; touch.steer = 0; touch.rear = false; knob.style.transform = base.style.left = base.style.top = base.style.bottom = ''; base.classList.remove('held'); }
 $('view').addEventListener('pointerdown', e => { if (!touch.on || stick || state === 'menu' || px(e) > W * .55) return; stick = { id: e.pointerId, x: px(e) / zoom, y: py(e) / zoom }; base.classList.add('held'); seat(); });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) aim(px(e) / zoom, py(e) / zoom); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (stick && e.pointerId === stick.id) letGo(); });
@@ -307,9 +317,10 @@ document.addEventListener('contextmenu', e => { if (state !== 'menu') e.preventD
 /* Départ canon : appuyer sur l'accélérateur (ou Dérape) quand le « 1 » est affiché. */
 let startPress = null; function pressed() { if (state === 'grid') startPress = count; }
 function controls() {
-  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean), c = { acc: !!keys.acc, brk: !!keys.brk, steer: (keys.r ? 1 : 0) - (keys.l ? 1 : 0), drift: !!keys.drift, back: !!keys.back, use: !!keys.useNow }; keys.useNow = false;
+  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean), c = { acc: !!keys.acc, brk: !!keys.brk, steer: (keys.r ? 1 : 0) - (keys.l ? 1 : 0), drift: !!keys.drift, back: !!keys.back, use: !!keys.useNow, rear: !!keys.rearNow }; keys.useNow = keys.rearNow = false;
+  if (touch.rear || keys.brk) c.rear = true;
   if (touch.on) { if (touch.steer) c.steer = touch.steer; c.drift = c.drift || touch.drift; c.brk = c.brk || touch.brk; if (!c.brk) c.acc = true; }
-  if (g) { const b = n => g.buttons[n] && g.buttons[n].pressed, x = g.axes[0] || 0; if (Math.abs(x) > .15) c.steer = x; if (b(14)) c.steer = -1; if (b(15)) c.steer = 1; const a = b(0) || b(7); if (a && !pad.a) pressed(); pad.a = a; c.acc = c.acc || a; c.brk = c.brk || b(1) || b(6); c.drift = c.drift || b(5); const u = b(2) || b(4); if (u && !pad.u) c.use = true; pad.u = u; c.back = c.back || b(3); const s = b(9); if (s && !pad.s) setPause(!paused); pad.s = s; }
+  if (g) { const b = n => g.buttons[n] && g.buttons[n].pressed, x = g.axes[0] || 0; if (Math.abs(x) > .15) c.steer = x; if ((g.axes[1] || 0) > .5 || b(13)) c.rear = true; if (b(14)) c.steer = -1; if (b(15)) c.steer = 1; const a = b(0) || b(7); if (a && !pad.a) pressed(); pad.a = a; c.acc = c.acc || a; c.brk = c.brk || b(1) || b(6); c.drift = c.drift || b(5); const u = b(2) || b(4); if (u && !pad.u) c.use = true; pad.u = u; c.back = c.back || b(3); const s = b(9); if (s && !pad.s) setPause(!paused); pad.s = s; }
   if (c.brk) c.acc = false; return c;
 }
 
@@ -324,8 +335,8 @@ function step(dt) {
     for (const k of karts) k.rev = Math.random() * .03;
   } else if (state === 'race' || state === 'end') {
     raceT = online ? Math.max(0, (Net.now() - online.at) / 1000) : raceT + dt; const c = controls();
-    for (const k of karts) { if (!mine(k)) stepRemote(k, dt); else if (k.me && !k.done && !auto) { if (c.use) useItem(k, c.back); stepKart(k, c, dt); } else stepKart(k, brain(k, dt), dt); }
-    world.clock = raceT; look = c.back && state === 'race'; collide(); stepObjs(dt); rank(); if (online) sendState(dt);
+    for (const k of karts) { if (!mine(k)) stepRemote(k, dt); else if (k.me && !k.done && !auto) { if (c.use) useItem(k, c.back || c.rear); stepKart(k, c, dt); } else stepKart(k, brain(k, dt), dt); }
+    world.clock = raceT; look = c.back && state === 'race'; vise = c.rear || c.back; collide(); stepObjs(dt); rank(); if (online) sendState(dt);
     if (state === 'end' && (endT -= dt) <= 0 && $('panel').hidden) results();
   }
   shake = Math.max(0, shake - dt); stepPuffs(dt);
@@ -377,7 +388,7 @@ Net.on.e = m => {
 };
 Net.on.drv = m => { if (online) online.drv = m.drv; };
 Net.on.go = m => {
-  const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; flat = false; resize(); const names = {}, looks = {}; for (const x of g) if (x.pid) { names[x.id] = String(x.name); looks[x.id] = cleanLook(x.look); }
+  const g = m.grid, own = g.find(x => x.pid === Net.pid); if (!own) return; choix = false; flat = false; resize(); const names = {}, looks = {}; for (const x of g) if (x.pid) { names[x.id] = String(x.name); looks[x.id] = cleanLook(x.look); }
   sel.level = m.level; sel.racer = own.id; online = { at: m.at, drv: Object.fromEntries(g.map(x => [x.id, x.pid || -1])) }; gp = null; shown = false; startRace(m.track, g.map(x => x.id), names, looks); count = (m.at - Net.now()) / 1000;
 };
 Net.on.cut = () => { if (online) say('Connexion perdue, retour en cours', 3, true); };
@@ -399,7 +410,7 @@ function entry(err = '') {
   $('on-code').onkeydown = e => { if (e.key === 'Enter') $('on-join').click(); };
 }
 const serverHere = () => fetch('ping').then(r => r.ok, () => false);
-function closeOnline() { screen = ''; flat = false; resize(); $('panel').hidden = true; menu(); }
+function closeOnline() { screen = ''; choix = false; flat = false; resize(); $('panel').hidden = true; menu(); }
 function champLobby(r) { // entre deux courses d'un championnat en ligne
   screen = 'lobby'; if (flat) { flat = false; resize(); } const c = r.champ, h = Net.host, busy = r.state === 'race', end = c.n >= c.len, boss = r.players.find(p => p.pid === r.host), wait = t => `<p class="wait">${t}</p>`, who = esc(boss ? boss.name : 'L\'hôte');
   const l = c.list.map(x => { const p = r.players.find(q => q.pid === x.pid); return { ...x, name: p ? p.name : RACERS[x.id].name, img: face(x.id, p && p.look), me: x.pid === Net.pid, gain: end ? 0 : x.gain }; }), p = l.findIndex(x => x.me) + 1, circuits = [...Array(c.len)].map((_, i) => (c.from + i) % TRACKS.length);
@@ -412,16 +423,26 @@ function champLobby(r) { // entre deux courses d'un championnat en ligne
   $('card').classList.add('wide'); $('panel').hidden = false; $('lob-out').onclick = () => { Net.leave(); closeOnline(); }; const stop = () => Net.send({ t: 'stop' });
   if ($('ch-go')) $('ch-go').onclick = () => { full(); if (end) stop(); else Net.send({ t: 'start' }); }; if ($('ch-stop')) $('ch-stop').onclick = stop;
 }
+/* Choix de la voiture dans le salon : même tableau que dans le garage. */
+let choix = false;
+function carPick() {
+  const focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
+  $('card').innerHTML = `<div class="tete"><h3>Ta voiture</h3><button id="car-ok" class="big">C'est bon</button></div>${carBoard('c', dress(RACERS[sel.racer], myLook(sel.racer)))}`;
+  $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  bindCar('c', () => { Net.send({ t: 'set', looks: RACERS.map((_, i) => myLook(i)) }); carPick(); }); $('car-ok').onclick = () => { Sound.play('ui'); choix = false; lobby(); };
+}
 function lobby() {
   const r = Net.room; if (!r) return; if (r.champ) return champLobby(r); screen = 'lobby'; if (flat) { flat = false; resize(); } const h = Net.host, me_ = r.players.find(p => p.pid === Net.pid), taken = new Map(r.players.map(p => [p.racer, p])), busy = r.state === 'race', dis = h ? '' : 'disabled', alone = r.players.length < 2 && !r.bots;
+  if (choix && !busy) return carPick(); choix = false;
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
   $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(8)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
-    <div><h3>Ton pilote</h3><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
+    <div><div class="tete"><h3>Ton pilote</h3><button id="lob-car" class="big gold" ${busy ? 'disabled' : ''}>Ma voiture : ${BODIES[save.auto[0]].name}</button></div><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
     <div class="seg mode">${[[1, '1 course'], [3, '3 courses'], [6, '6 courses'], [9, '9 courses']].map(([n, t]) => `<button id="lm-${n}" aria-pressed="${(r.races || 1) === n}" ${dis}>${t}</button>`).join('')}</div><div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" class="pic" style="--pic:url(img/mini${i + 1}.jpg)" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : r.races > 1 ? 'C\'est parti !' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
   $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  $('lob-car').onclick = () => { Sound.play('ui'); choix = true; carPick(); };
   RACERS.forEach((_, i) => { $('lr-' + i).onclick = () => { save.racer = i; persist(); Net.send({ t: 'set', racer: i }); }; }); TRACKS.forEach((_, i) => { $('lt-' + i).onclick = () => Net.send({ t: 'set', track: i }); }); LEVELS.forEach((_, i) => { $('ll-' + i).onclick = () => Net.send({ t: 'set', level: i }); });
-  for (const n of [1, 3, 6]) $('lm-' + n).onclick = () => Net.send({ t: 'set', races: n });
+  for (const n of [1, 3, 6, 9]) $('lm-' + n).onclick = () => Net.send({ t: 'set', races: n });
   $('lb-1').onclick = () => Net.send({ t: 'set', bots: true }); $('lb-0').onclick = () => Net.send({ t: 'set', bots: false }); if ($('lob-go')) $('lob-go').onclick = () => { full(); Net.send({ t: 'start' }); };
   $('lob-out').onclick = () => { Net.leave(); closeOnline(); };
   $('lob-inv').onclick = async e => { const b = e.currentTarget, url = location.href.split(/[?#]/)[0] + '?salon=' + r.code; try { if (touch.on && navigator.share) await navigator.share({ title: 'Zinzin Kart', text: 'Rejoins ma course !', url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié'; } } catch (x) { if (x.name !== 'AbortError') b.textContent = 'Donne le code ' + r.code; } };
@@ -429,7 +450,17 @@ function lobby() {
 function toLobby() { Net.send({ t: 'out' }); online = null; sel.track = Net.room ? Net.room.track : 0; menu(); lobby(); }
 function refreshResults() { if (online && shown) results(); }
 /* Plein écran et verrouillage paysage là où le téléphone le permet (Android). */
-function full() { if (!touch.on || !document.documentElement.requestFullscreen || document.fullscreenElement) return; document.documentElement.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape')).catch(() => {}); }
+/* Plein écran : au premier appui dans un salon ou une course, sauf si le joueur en est sorti exprès. Sur iPhone, seule l'icône de l'écran d'accueil le permet. */
+let sorti = false;
+const plein = () => document.fullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+const boutonPlein = () => { $('fs').hidden = !!plein() || self !== top; };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) sorti = true; boutonPlein(); });
+addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !sorti && (Net.room || state !== 'menu')) full(); }); boutonPlein();
+$('fs').onclick = () => {
+  Sound.init(); Sound.play('ui'); if (document.documentElement.requestFullscreen) { sorti = false; return full(true); }
+  panel('<h3>Plein écran sur iPhone</h3><p>Dans Safari, touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l\'écran d\'accueil</b>.</p><p>Ouvre ensuite le jeu avec sa nouvelle icône : il prend tout l\'écran.</p>', [['Compris', () => { $('panel').hidden = true; }]]);
+};
+function full(force) { if (!(touch.on || force) || !document.documentElement.requestFullscreen || document.fullscreenElement) return; document.documentElement.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape')).catch(() => {}); }
 
 /* ---------- Affichage des karts ---------- */
 function pose(k, dt) {
@@ -506,7 +537,7 @@ function hud(dt) {
   const c = $('map').getContext('2d'); c.clearRect(0, 0, 260, 260); c.drawImage(mapBase, 0, 0);
   for (const k of [...order].reverse().filter(k => !k.me).concat(me)) { const [x, y] = mapXY(k); c.beginPath(); c.arc(x, y, k.me ? 14 : 9, 0, 7); c.fillStyle = k.me ? '#ffd23f' : k.r.kart; c.fill(); c.lineWidth = k.me ? 5 : 3; c.strokeStyle = k.me ? '#e8262c' : '#fff'; c.stroke(); }
   set($('lap'), `Tour ${clamp(me.lap + 1, 1, LAPS)}/${LAPS}`); set($('time'), fmt(me.done ? me.time : raceT)); set($('coins'), String(me.coins)); set($('pos').children[0], String(me.pos)); set($('pos').children[1], me.pos === 1 ? 'er' : 'e'); $('pos').style.setProperty('--c', ['#ffd23f', '#e6edf2', '#ffae66'][me.pos - 1] || '#fff'); set($('speed').children[0], String(Math.round(Math.abs(me.v) * 2.9)));
-  const it = me.roll > 0 ? roulette[Math.floor(T * 14) % 7] : me.item === 'trio' && me.n < 3 ? 'piment' : me.item, im = $('slot-img'); if (im._v !== it) { im._v = it; it ? im.src = pics[it] : im.removeAttribute('src'); $('slot').classList.toggle('full', !!me.item); }
+  const it = me.roll > 0 ? roulette[Math.floor(T * 14) % 7] : me.item === 'trio' && me.n < 3 ? 'piment' : me.item, im = $('slot-img'); if (im._v !== it) { im._v = it; it ? im.src = pics[it] : im.removeAttribute('src'); $('slot').classList.toggle('full', !!me.item); } $('slot').classList.toggle('rear', vise && me.item === 'balle');
   const bee = objs.some(o => o.kind === 'abeille' && o.tgt === me), al = me.wrong > 1 ? 'Demi-tour !' : bee ? 'Abeille en approche !' : ''; $('alert').hidden = !al; set($('alert'), al);
   $('speedlines').style.opacity = me.boost > 0 && state === 'race' ? .55 : 0;
   Sound.engine(state === 'race' ? Math.abs(me.v) : state === 'grid' ? (keys.acc ? 14 : 3) : -1, me.boost > 0 ? 1 : 0, state === 'race' && me.dr && me.grounded);
@@ -523,23 +554,33 @@ function drawMenu() {
   radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, o: Math.floor(i / 3) * 4 + i % 3, c: SHORT[i], img: `mini${i + 1}`, html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, o: i * 4 + 3, c: ['#e8262c', '#d98200', '#1f7fae'][i], img: `mini${i * 3 + 1}.jpg), url(img/mini${i * 3 + 2}.jpg), url(img/mini${i * 3 + 3}`, html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
   radio($('levels'), LEVELS.map(l => ({ label: l.name, html: l.name })), 'level', () => {}); who();
 }
-function who() { const r = RACERS[sel.racer], b = (n, v) => `<div>${n}<i style="--v:${clamp(v, 8, 100)}%"></i></div>`; $('who-name').textContent = r.name; $('stats').innerHTML = b('Vitesse', 25 + (r.vmax - .97) * 1150) + b('Reprise', 20 + (r.acc - .84) * 215) + b('Maniabilité', 20 + (r.turn - .93) * 450); }
+function who() { const r = dress(RACERS[sel.racer], myLook(sel.racer)); $('who-name').textContent = r.name; $('stats').innerHTML = `<p>${BODIES[r.body].name}, roues ${ROUES[r.roue].name.toLowerCase()}</p>` + BARRES.slice(0, 3).map(([n, f]) => `<div>${n}<i style="--v:${clamp(f(r), 8, 100)}%"></i></div>`).join(''); }
 /* Garage : on habille le pilote choisi, le kart à l'écran change aussitôt. */
-const TABS = [['Le kart', [[5, 'Modèle'], [6, 'Motif'], [0, 'Couleur'], [1, 'Détails'], [3, 'Roues']]], ['Le pilote', [[4, 'Chapeau'], [2, 'Pelage']]]], thumbs = {};
+const TABS = [['La voiture', []], ['Les couleurs', [[6, 'Motif'], [0, 'Couleur'], [1, 'Détails'], [3, 'Jantes']]], ['Le pilote', [[4, 'Chapeau'], [2, 'Pelage']]]], thumbs = {};
 let kartsIn = false; kartsReady.then(() => { kartsIn = true; if ($('menu').classList.contains('custom')) garage(true); });
 function thumb(p, i, r) { // vignettes des modèles et des motifs, aux couleurs choisies
-  const key = [p, i, r.kart, r.trim, p === 5 ? [r.rim, r.motif] : ''].join(); if (thumbs[key]) return thumbs[key];
+  const key = [p, i, r.kart, r.trim, p === 5 ? [r.rim, r.motif] : p === 7 ? r.rim : ''].join(); if (thumbs[key]) return thumbs[key];
   if (p === 6) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 128; c.height = 64; x.fillStyle = r.kart; x.fillRect(0, 0, 128, 64); x.scale(.5, .5); x.translate(256, 0); x.rotate(Math.PI / 2); x.scale(.5, .5); x.fillStyle = r.trim === r.kart ? '#ffffff' : r.trim; MOTIFS[i][1](x); return thumbs[key] = c.toDataURL(); }
-  shoot.ready(); const pic = shoot(chassis({ ...r, body: i }), .62, 8.2, .75); if (kartsIn) thumbs[key] = pic; return pic;
+  if (p === 7) { shoot.ready(); const m = new THREE.Group(), w = new THREE.Mesh(WHEEL(r.rim || (BODIES[r.body].art ? r.trim : '#e9e4d8'), BODIES[r.body].art ? r.kart : CHROME, i), PAINT()); w.scale.setScalar(ROUES[i].t); m.add(w); return thumbs[key] = shoot(m, 0, 2.35, -.95); }
+  shoot.ready(); const pic = shoot(chassis({ ...r, body: i, roue: 0 }), .62, 8.2, .75); if (kartsIn) thumbs[key] = pic; return pic;
 }
+/* Voitures et roues à choisir, avec leurs qualités ; pre = début des identifiants (garage ou salon). */
+const BARRES = [['Vitesse', r => 12 + (r.vmax - .97) * 1250], ['Reprise', r => 12 + (r.acc - .7) * 105], ['Virages', r => 12 + (r.turn - .9) * 330], ['Dans l\'herbe', r => 12 + (r.off - .4) * 175], ['Poids', r => 12 + (r.w - .67) * 76]];
+const barres = r => BARRES.map(([n, f]) => `<div>${n}<i style="--v:${clamp(f(r), 8, 100)}%"></i></div>`).join('');
+function carBoard(pre, now) {
+  const rang = (p, n, list) => `<div class="autos ${p === 7 ? 'roues' : ''}" role="radiogroup" aria-label="${n}">${list.map((c, i) => `<button role="radio" id="${pre}-${p}-${i}" aria-checked="${save.auto[p === 7 ? 1 : 0] === i}"><img src="${thumb(p, i, now)}" alt=""><b>${c.name}</b></button>`).join('')}</div>`;
+  const [a, b] = save.auto; return `<div class="carb">${rang(5, 'Voiture', BODIES)}${rang(7, 'Roues', ROUES)}<div class="bars">${barres(now)}</div><p><b>${BODIES[a].name}</b> : ${AUTOS[a].note}. <b>Roues ${ROUES[b].name.toLowerCase()}</b> : ${ROUES[b].note}.</p></div>`;
+}
+function bindCar(pre, then) { for (const [p, list] of [[5, BODIES], [7, ROUES]]) list.forEach((_, i) => { $(`${pre}-${p}-${i}`).onclick = () => { save.auto[p === 7 ? 1 : 0] = i; persist(); Sound.init(); Sound.play('ui'); garage.at = `${pre}-${p}-${i}`; then(); }; }); }
 function garage(open) {
   $('menu').classList.toggle('custom', open); $('custom-btn').hidden = open; if (!open) { drawMenu(); return; }
   const r = RACERS[sel.racer], look = myLook(sel.racer), now = dress(r, look), base = [r.kart, r.trim, r.fur, BODIES[now.body].art ? now.trim : '#e9e4d8'], names = ['Origine', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Turquoise', 'Bleu', 'Violet', 'Rose', 'Blanc', 'Noir'], tab = garage.tab || 0, rows = TABS[tab][1];
-  const wear = l => { save.looks[r.id] = l; persist(); Sound.init(); Sound.play('ui'); preview(); garage(true); };
-  const btn = (p, i, c) => { const [name, inner] = p === 5 ? [c.name, `<img class="fill" src="${thumb(5, i, now)}" alt="">`] : p === 6 ? [c[0], `<img class="fill" src="${thumb(6, i, now)}" alt="">`] : p === 4 ? [c[0], i ? `<img src="${hatPics[i]}" alt="">` : '✕'] : [names[i], i ? '' : '↺']; return `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${name}" title="${name}" style="--c:${p > 3 ? '#f1dfbd' : c || base[p]}">${inner}</button>`; };
-  $('garage').innerHTML = `<div class="tabs"><h2>${r.name}</h2><div class="seg">${TABS.map(([n], i) => `<button id="gt-${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div></div>` + rows.map(([p, n]) => `<div class="part${p === 5 ? ' big-pics' : ''}"><span>${n}</span><div role="radiogroup" aria-label="${n}">${LOOKS[p].map((c, i) => btn(p, i, c)).join('')}</div></div>`).join('')
+  const wear = l => { save.looks[r.id] = l; save.auto = [l[5], l[7]]; persist(); Sound.init(); Sound.play('ui'); preview(); garage(true); };
+  const btn = (p, i, c) => { const [name, inner] = p === 6 ? [c[0], `<img class="fill" src="${thumb(6, i, now)}" alt="">`] : p === 4 ? [c[0], i ? `<img src="${hatPics[i]}" alt="">` : '✕'] : [names[i], i ? '' : '↺']; return `<button role="radio" id="g-${p}-${i}" aria-checked="${look[p] === i}" aria-label="${name}" title="${name}" style="--c:${p > 3 ? '#f1dfbd' : c || base[p]}">${inner}</button>`; };
+  $('garage').innerHTML = `<div class="tabs"><h2>${r.name}</h2><div class="seg">${TABS.map(([n], i) => `<button id="gt-${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div></div>` + (tab ? '' : carBoard('g', now)) + rows.map(([p, n]) => `<div class="part"><span>${n}</span><div role="radiogroup" aria-label="${n}">${LOOKS[p].map((c, i) => btn(p, i, c)).join('')}</div></div>`).join('')
     + '<div class="row"><button id="g-ok" class="big">Terminé</button><button id="g-rnd" class="big alt">Au hasard</button><button id="g-reset" class="link">Tout remettre</button></div>';
   resize(); const focus = garage.at; rows.forEach(([p]) => LOOKS[p].forEach((_, i) => { $(`g-${p}-${i}`).onclick = () => { garage.at = `g-${p}-${i}`; const l = look.slice(); l[p] = i; wear(l); }; })); if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+  if (!tab) { bindCar('g', () => { preview(); garage(true); }); if (focus && $(focus)) $(focus).focus({ preventScroll: true }); }
   TABS.forEach((_, i) => { $('gt-' + i).onclick = () => { garage.tab = i; garage.at = 'gt-' + i; Sound.play('ui'); garage(true); }; });
   $('g-ok').onclick = () => { Sound.play('ui'); garage.at = ''; garage(false); }; $('g-reset').onclick = () => { garage.at = 'g-reset'; wear(LOOKS.map(() => 0)); };
   $('g-rnd').onclick = () => { garage.at = 'g-rnd'; wear(LOOKS.map(a => Math.floor(Math.random() * a.length))); };
@@ -585,7 +626,7 @@ function championship() {
     [['Continuer', () => { full(); sel.racer = c.racer; sel.level = c.level; gp = { ...season('Championnat', all), n: c.n, pts: c.pts.slice(), wins: c.wins.slice(), champ: true }; startRace(all[c.n], rang.slice().reverse()); }], ['Recommencer', () => { save.champ = null; persist(); championship(); }], back]);
 }
 $('champ-btn').onclick = () => { Sound.init(); Sound.play('ui'); championship(); };
-const HELP = () => `<dl>${(touch.on ? [['Tourner', 'joystick, sous ton pouce gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Regarder derrière', 'C (tire aussi la balle en arrière)'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const HELP = () => `<dl>${(touch.on ? [['Tourner', 'joystick, sous ton pouce gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet'], ['Balle en arrière', 'tire le joystick vers toi, puis touche l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Balle en arrière', 'flèche bas + Objet, ou X'], ['Regarder derrière', 'C'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 function toggleSound() { Sound.set(!Sound.on); save.mute = !Sound.on; persist(); }
 function setPause(p) {
   if (state !== 'race' && state !== 'grid') return; if (p === paused) return; if (online) { if (p) panel(`<h3>La course continue</h3>${HELP()}`, [['Reprendre', () => { $('panel').hidden = true; }], ['Abandonner', toLobby]]); return; } paused = p; Sound.pause(p);
@@ -593,7 +634,7 @@ function setPause(p) {
   const show = () => panel(`<h3>Pause</h3>${HELP()}`, [['Reprendre', () => setPause(false)], [Sound.on ? 'Couper le son' : 'Remettre le son', () => { toggleSound(); show(); }], ['Quitter', () => { paused = false; Sound.pause(false); menu(); }]]); show();
 }
 $('pause-btn').onclick = () => setPause(true);
-const TIPS = { piment: 'Gros coup de turbo', trio: 'Trois turbos', miel: 'Piège posé derrière toi', balle: 'Tir droit, rebondit sur les murs', abeille: 'Poursuit le kart devant toi', bulle: 'Bloque une attaque', orage: 'Foudroie tous ceux devant toi' };
+const TIPS = { piment: 'Gros coup de turbo', trio: 'Trois turbos', miel: 'Piège posé derrière toi', balle: 'Devant ou derrière, rebondit et arrête les abeilles', abeille: 'Poursuit le kart devant toi', bulle: 'Bloque une attaque', orage: 'Foudroie tous ceux devant toi' };
 $('help-btn').onclick = () => panel(`<h3>Comment jouer</h3>${HELP()}<p>Tiens un dérapage : les étincelles passent au bleu, à l'orange, puis au rose. Relâche pour partir en turbo. Appuie sur ${touch.on ? 'Dérape' : 'Espace'} en l'air après un tremplin pour une figure, et sur ${touch.on ? 'Dérape' : 'l\'accélérateur'} juste après l'affichage du « 1 » pour un départ canon.</p><div class="items">${Object.keys(ITEMS).map(k => `<div><img src="${pics[k]}" alt=""><span><b>${ITEMS[k].name}</b><br>${TIPS[k]}</span></div>`).join('')}</div>`, [['Compris', () => { $('panel').hidden = true; }]]);
 
 /* ---------- Image par image ---------- */
@@ -616,5 +657,5 @@ headsReady.then(ok => { // les vrais visages remplacent les portraits provisoire
 requestAnimationFrame(frame);
 
 /* Accès pour les tests automatiques. */
-window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, results, LEVELS };
+window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, lance: launch, results, LEVELS };
 }

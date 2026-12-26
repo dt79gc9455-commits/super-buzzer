@@ -220,8 +220,13 @@ function buildWorld(def) {
   const pads = def.pads.map(([f, l]) => { const i = Math.round(f * N), p = at(i); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 7).rotateX(-Math.PI / 2).rotateY(Math.PI), padMat); place(m, p, l, .06); m.rotation.order = 'YXZ'; m.rotation.x = -Math.atan2(at(i + 1).y - at(i - 1).y, 2 * STEP); return { i, l }; });
 
   /* Obstacles qui traversent la piste ; leur place ne dépend que du temps de course, donc identique pour tous en ligne */
-  const gen = GENS[theme], gens = gen ? def.gens.map(([f, amp, w], n) => ({ i: Math.round(f * N), amp, w, n, at: t => Math.sin(t * w + n * 1.9) * amp })) : [];
-  if (gen) { const geo = gen.geo && SCENERY[gen.geo](), mat = geo && MATTE(); for (const g of gens) { const m = geo ? new THREE.Mesh(geo, mat) : dessins.seul(...gen.dessin), p = at(g.i), b = new THREE.Group(); m.castShadow = !!geo; b.add(m); b.scale.setScalar(gen.s); b.rotation.y = p.h + Math.PI; group.add(b); anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); gen.move(m, T, g.n, x); }); } }
+  const gens = (def.gens || []).map(([f, amp, w, q = 0], n) => ({ i: Math.round(f * N), amp, w, n, k: GENS[theme][q], at: t => Math.sin(t * w + n * 1.9) * amp })), moules = {};
+  for (const g of gens) {
+    const { k } = g, nom = k.geo || k.faire, p = at(g.i), b = new THREE.Group(); let m;
+    if (k.faire === 'tornade') m = tornade(); else if (nom) { const [geo, mat] = moules[nom] = moules[nom] || [(k.geo ? SCENERY[nom] : SPECIAUX[nom])(), MATTE()]; m = new THREE.Mesh(geo, mat); m.castShadow = true; } else m = dessins.seul(...k.dessin);
+    b.add(m); b.scale.setScalar(k.s); b.rotation.y = p.h + Math.PI; group.add(b);
+    anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); k.move(m, T, g.n, k.s === 1 || k.geo ? x : x / k.s); });
+  }
 
   /* Boîtes à objets et pièces */
   const boxes = def.boxes.flatMap(f => [-6, -3, 0, 3, 6].map(l => { const i = Math.round(f * N), p = at(i); return { i, x: p.x + p.rx * l, y: p.y + 1.15, z: p.z + p.rz * l, l, t: 0 }; }));

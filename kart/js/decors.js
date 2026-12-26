@@ -87,10 +87,38 @@ const DECOR = {
   }
 };
 /* Obstacles mobiles : modèle, rayon, façon de bouger (m = maillage, T = temps, v = vitesse latérale). */
+/* Dangers qui traversent la piste. Par décor, une liste ; le 4e nombre de `gens` dans tracks.js choisit lequel (0 par défaut).
+   choc : mot affiché ; r : demi-largeur qui touche ; vol : élan vers le haut ; faire : fabrique l'objet ; move : l'anime. */
+const roule = r => (m, T, i, x) => { m.position.y += r; m.rotation.z -= x / r; };
+const SPECIAUX = {
+  crabe: () => bake([[G.sph(1.1, 20, 14), '#f0452f', [0, 1.05, 0], [0, 0, 0], [1.35, .72, 1]], [G.sph(1, 16, 10), '#ffd9a8', [0, .85, .2], [0, 0, 0], [1.2, .55, .95]], ...two(d => [
+    [G.cyl(.07, .09, .7, 8), '#f0452f', [d * .4, 1.95, .5]], [G.sph(.27, 12, 10), '#fff', [d * .4, 2.35, .52]], [G.sph(.13, 10, 8), '#221a26', [d * .4, 2.38, .75]],
+    ...branche([[d * 1.2, 1.1, .4], [d * 1.9, 1.3, .7], [d * 2, 2, .8]], .2, .17, '#d93a28'), [G.sph(.55, 14, 10), '#ff5a3e', [d * 2, 2.4, .8], [0, 0, d * -.3], [.8, 1, .6]], [G.cone(.24, .8, 8), '#ff5a3e', [d * 1.72, 3, .8], [0, 0, d * -.25]], [G.cone(.2, .7, 8), '#ff5a3e', [d * 2.3, 2.95, .8], [0, 0, d * -.1]],
+    ...[-.7, -.1, .5].flatMap(z => branche([[d * 1, .8, z], [d * 1.8, .95, z * 1.3], [d * 2.1, .05, z * 1.5]], .13, .07, '#d93a28'))])]),
+  neige: () => bake([[G.ico(1.7, 3), '#ffffff'], ...[...Array(14)].map((_, i) => { const y = 1 - (i + .5) / 7, a = i * 2.4, r = Math.sqrt(1 - y * y); return [G.sph(.5, 8, 6), i % 3 ? '#dcecfa' : '#b8d6ee', [Math.cos(a) * r * 1.38, y * 1.38, Math.sin(a) * r * 1.38]]; }), [G.cyl(.09, .13, 1.5, 6), '#7a4e2c', [1.5, .9, .3], [0, 0, -1]], [G.cone(.3, .9, 6), '#2f8f4a', [-1.1, 1.5, .4], [0, 0, .7]]]),
+  toupie: () => bake([[G.cone(.75, 1.3, 20), '#ffd23f', [0, .65, 0], [Math.PI, 0, 0]], [G.cyl(1.75, .8, 1, 28), '#ff3f8e', [0, 1.6, 0]], [G.cyl(1.8, 1.8, .35, 28), '#22e0d0', [0, 2.2, 0]], [G.cyl(.7, 1.75, .8, 28), '#7a4dff', [0, 2.75, 0]], [G.cyl(.16, .16, 1, 10), '#fff6e2', [0, 3.5, 0]], [G.sph(.32, 12, 10), '#ff3f8e', [0, 4.05, 0]], ...ring(8, a => [G.sph(.17, 8, 6), '#fff3b0', [Math.cos(a) * 1.8, 2.2, Math.sin(a) * 1.8]])]),
+  lave: () => bake([[G.ico(1.65, 1), '#3a2430'], ...ring(5, (a, i) => [G.tor(1.5, .1, 18), i % 2 ? '#ff7a1f' : '#ffc21f', [0, 0, 0], [a, a * 1.7, 0]]), ...[...Array(9)].map((_, i) => { const y = 1 - (i + .5) / 4.5, a = i * 2.4, r = Math.sqrt(1 - y * y); return [G.ico(.5), '#54323a', [Math.cos(a) * r * 1.3, y * 1.3, Math.sin(a) * r * 1.3]]; })]),
+  tronc: () => bake([[G.cyl(1.05, 1.1, 4.4, 14), '#8a5a30', [0, 0, 0], [Math.PI / 2, 0, 0]], ...two(d => [[G.cyl(.92, .92, .1, 16), '#e8bd7c', [0, 0, d * 2.22], [Math.PI / 2, 0, 0]], [G.tor(.55, .05, 18), '#b8803f', [0, 0, d * 2.28]], [G.sph(.14, 8, 6), '#b8803f', [0, 0, d * 2.26]]]), ...ring(5, (a, i) => [G.sph(.45, 8, 6), '#4fae3a', [Math.cos(a) * .95, Math.sin(a) * .95, i * .75 - 1.5], [0, 0, a], [.35, 1, 1.2]]), [G.cyl(.2, .28, .7, 8), '#7a4c28', [.8, 1, .6], [0, 0, -.7]]]),
+  gomme: () => bake([[G.sph(1.6, 28, 20), '#ff5fa0'], ...[0, 1, 2].map(i => [G.tor(1.56, .13, 32), i ? '#ffffff' : '#ffd84a', [0, 0, 0], [i * 1.05, i * .6, 0]]), [G.sph(.3, 10, 8), '#ffffff', [.75, 1.15, .75], [0, 0, 0], [1, .7, 1]]])
+};
+/* Tornade : deux entonnoirs de sable qui tournent, et des débris emportés. */
+function tornade() {
+  const tex = f => { const t = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const y = (i * 53) % h, l = 60 + (i * 37) % 150, x = (i * 91) % w; c.strokeStyle = ['#fff0cf', '#a8622f', '#7d4526'][i % 3]; c.globalAlpha = f * (.45 + (i % 4) * .15); c.lineWidth = 5 + i % 4 * 4; c.lineCap = 'round'; for (const o of [0, -w]) { c.beginPath(); c.moveTo(x + o, y); c.lineTo(x + l + o, y - 16); c.stroke(); } } c.globalCompositeOperation = 'destination-over'; c.globalAlpha = f * .72; c.fillStyle = '#c07a42'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }, true); return t; };
+  const cone = (k, n) => new THREE.LatheGeometry([...Array(15)].map((_, i) => { const y = i / 14; return new THREE.Vector2(k * (.55 + 2.9 * y * y + .5 * y + Math.sin(i * 1.9) * .13), y * 9); }), n), g = new THREE.Group(), v = [];
+  for (const [k, f] of [[.62, 1], [1, .8]]) { const t = tex(f), m = new THREE.Mesh(cone(k, 26), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })); v.push([m, t]); g.add(m); }
+  const deb = new THREE.Mesh(bake([...ring(9, (a, i) => { const y = .5 + i * .85, r = 1.5 + y * .33; return [i % 3 ? roc(.4, .35, .4, i) : G.box(.14, .14, 1.1), ['#b0602f', '#9a6a34', '#7a4e2c'][i % 3], [Math.cos(a * 2) * r, y, Math.sin(a * 2) * r], [i, i * 2, 0]]; }), ...ring(10, a => [G.sph(.75, 8, 6), '#ecc188', [Math.cos(a) * 1.5, .15, Math.sin(a) * 1.5], [0, 0, 0], [1, .55, 1]])]), MATTE()); g.add(deb);
+  g.userData.tourne = T => { v.forEach(([m, t], i) => { t.offset.x = -(T * (i ? .9 : 1.5)) % 1; m.rotation.z = Math.sin(T * 1.7 + i) * .06; }); deb.rotation.y = -T * 5; }; return g;
+}
 const GENS = {
-  haunt: { dessin: ['fantome', 4.2], s: 1, move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 3 + i) * .3; } },
-  desert: { geo: 'weed', glow: '#000', s: 1.2, move: (m, T, i, x) => { m.position.y += 1.45 + Math.abs(Math.sin(x * .7)) * .5; m.rotation.z -= x / 1.45; } },
-  ocean: { dessin: ['meduse', 4.2], s: 1, move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 2 + i) * .35; const b = Math.sin(T * 4 + i) * .06, h = m.userData.h; m.scale.set(h * (1 + b), h * (1 - b), h); } }
+  beach: [{ faire: 'crabe', s: .95, choc: 'Pincé !', move: (m, T, i) => { m.position.y += Math.abs(Math.sin(T * 9 + i)) * .16; m.rotation.z = Math.sin(T * 9 + i) * .07; } }],
+  snow: [{ faire: 'neige', s: 1, choc: 'Boule de neige !', move: roule(1.65) }],
+  night: [{ faire: 'toupie', s: .9, choc: 'Toupie !', move: (m, T, i) => { m.rotation.set(Math.sin(T * 2.6 + i) * .14, T * 9, Math.cos(T * 2.6 + i) * .14); } }],
+  volcano: [{ faire: 'lave', s: 1, choc: 'Ça brûle !', move: roule(1.6) }],
+  jungle: [{ faire: 'tronc', s: 1.05, choc: 'Tronc !', move: roule(1.05) }],
+  candy: [{ faire: 'gomme', s: 1, choc: 'Boule de gomme !', move: (m, T, i, x) => { m.position.y += 1.6 + Math.abs(Math.sin(T * 4 + i)) * .9; m.rotation.z -= x / 1.6; } }],
+  haunt: [{ dessin: ['fantome', 4.2], s: 1, choc: 'Bouh !', move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 3 + i) * .3; } }],
+  desert: [{ geo: 'weed', s: 1.2, choc: 'Broussaille !', move: (m, T, i, x) => { m.position.y += 1.45 + Math.abs(Math.sin(x * .7)) * .5; m.rotation.z -= x / 1.45; } }, { faire: 'tornade', s: 1, r: 2.7, vol: 13, choc: 'Tornade !', move: (m, T, i) => m.userData.tourne(T + i) }],
+  ocean: [{ dessin: ['meduse', 4.2], s: 1, choc: 'Méduse !', move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 2 + i) * .35; const b = Math.sin(T * 4 + i) * .06, h = m.userData.h; m.scale.set(h * (1 + b), h * (1 - b), h); } }]
 };
 /* Voile du deltaplane, déployée après les grands tremplins bleus. */
 const voile = c => bake([...two(d => [[new THREE.SphereGeometry(2.5, 12, 6, 0, Math.PI * 2, 0, .75), c, [d * 1.5, .9, -.2], [0, 0, -d * .22], [1, .55, .8]], [G.cyl(.05, .05, 2.5, 5), '#fff', [d * 1.1, .75, -.1], [0, 0, -d * .45]]]), [new THREE.SphereGeometry(2.5, 12, 6, 0, Math.PI * 2, 0, .72), '#fff6e0', [0, 1.12, -.2], [0, 0, 0], [.62, .6, .84]]]);

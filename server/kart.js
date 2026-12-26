@@ -29,7 +29,7 @@ function score(r) {
   r.grid.slice().sort((a, b) => (r.fin[a.id] || 1e9) - (r.fin[b.id] || 1e9) || (r.prog[b.id] || 0) - (r.prog[a.id] || 0)).forEach((g, i) => { const k = g.pid ? 'p' + g.pid : 'b' + g.id, q = c.pts[k] = c.pts[k] || { pts: 0, gain: 0, wins: 0, last: 9 }; q.gain = POINTS[i]; q.pts += POINTS[i]; q.last = i; if (!i) q.wins++; });
   c.n++; if (c.n < c.len) r.track = (c.from + c.n) % TRACKS;
 }
-const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
+const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
 function newCode() { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (rooms.has(c)); return c; } // 4 chiffres
 function freeRacer(r, want, self) { const used = new Set(r.players.filter(p => p !== self).map(p => p.racer)); want = int(want, KARTS); for (let i = 0; i < KARTS; i++) if (!used.has((want + i) % KARTS)) return (want + i) % KARTS; return 0; }
@@ -47,7 +47,7 @@ function checkEnd(r) {
   r.state = 'lobby'; score(r); publish(r);
 }
 function start(r) {
-  const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0] }));
+  const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0] }));
   if (r.bots) for (const id of shuffle([...Array(KARTS).keys()])) if (!taken.has(id)) grid.push({ id, pid: 0 });
   if (grid.length < 2 || r.champ && r.champ.n >= r.champ.len) return;
   if (r.races > 1 && !r.champ) r.champ = { n: 0, len: r.races, from: r.track, pts: {} };
@@ -64,7 +64,7 @@ function remove(p) {
   drivers(r); checkEnd(r); publish(r);
 }
 /* Tenue d'un pilote : sept petits numéros, vérifiés à nouveau par le jeu. */
-const cleanLook = l => [0, 1, 2, 3, 4, 5, 6].map(i => Array.isArray(l) ? int(l[i], 32, 0) : 0);
+const cleanLook = l => [0, 1, 2, 3, 4, 5, 6, 7].map(i => Array.isArray(l) ? int(l[i], 32, 0) : 0);
 function enter(p, r, m) {
   if (p.room) remove(p);
   p.name = cleanName(m.name); p.room = r; p.race = p.away = p.done = p.gone = false; p.looks = Array.isArray(m.looks) ? m.looks.slice(0, KARTS).map(cleanLook) : []; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; p.racer = freeRacer(r, m.racer, p); r.players.push(p);
@@ -89,7 +89,7 @@ function onMessage(p, m) {
     }
     case 'join': {
       const n = rooms.get(String(m.code || '').toUpperCase().trim());
-      if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 lettres.' });
+      if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 chiffres.' });
       if (n !== r && n.players.length >= MAX) return out(p, { t: 'err', m: `Ce salon est complet (${MAX} joueurs).` });
       return enter(p, n, m);
     }
@@ -106,6 +106,7 @@ function onMessage(p, m) {
     case 'set':
       if (r.champ) return; // pendant un championnat, pilotes et réglages ne bougent plus
       if (m.racer !== undefined && r.state === 'lobby') { const w = int(m.racer, KARTS, p.racer); if (!r.players.some(q => q !== p && q.racer === w)) p.racer = w; }
+      if (Array.isArray(m.looks) && r.state === 'lobby') p.looks = m.looks.slice(0, KARTS).map(cleanLook); // voiture changée dans le salon
       if (p.pid === r.host) { if (m.track !== undefined) r.track = int(m.track, TRACKS, r.track); if (m.level !== undefined) r.level = int(m.level, LEVELS, r.level); if (m.bots !== undefined) r.bots = !!m.bots; if ([1, 3, 6, 9].includes(m.races)) r.races = m.races; }
       return publish(r);
     case 'stop': if (p.pid === r.host && r.champ && r.state === 'lobby') { r.champ = null; publish(r); } return;

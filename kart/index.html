@@ -24,7 +24,7 @@
   <div id="who"><b id="who-name"></b><div id="stats"></div><button id="custom-btn">Personnaliser</button></div>
   <div id="sheet">
     <div class="blk" id="garage"></div>
-    <div class="blk" id="blk-racers"><h2>Pilote</h2><div id="racers" role="radiogroup" aria-label="Pilote"></div></div>
+    <div class="blk" id="blk-racers"><button id="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran</button><h2>Pilote</h2><div id="racers" role="radiogroup" aria-label="Pilote"></div></div>
     <div class="blk" id="blk-tracks"><h2>Circuit <small id="track-info"></small></h2><div id="tracks" role="radiogroup" aria-label="Circuit"></div></div>
     <div class="blk" id="blk-go">
       <div id="levels" role="radiogroup" aria-label="Difficulté"></div>
@@ -38,7 +38,7 @@
 
 <section id="hud" aria-label="Informations de course" hidden>
   <div id="top-left"><div id="lap"></div><div id="time"></div><div id="coins"></div></div>
-  <button id="slot" aria-label="Utiliser l'objet"><img id="slot-img" alt=""></button>
+  <button id="slot" aria-label="Utiliser l'objet"><img id="slot-img" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v14M5 12l7 7 7-7"/></svg></button>
   <div id="top-right"><button id="pause-btn" aria-label="Pause"><i></i><i></i></button><canvas id="map" width="260" height="260"></canvas></div>
   <div id="pos"><b></b><sup></sup></div>
   <div id="speed"><b>0</b> km/h</div>

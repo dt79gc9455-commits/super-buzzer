@@ -55,16 +55,16 @@ const MATTE = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 const IMG = (() => { const s = document.currentScript && document.currentScript.src; return s ? new URL('../img/', s).href : 'img/'; })(); // à côté de ce fichier, même quand une autre page (Zinzin Party) le charge
 const loadImage = (() => { const cache = {}; return n => cache[n] = cache[n] || fetch(`${IMG}${n.includes('.') ? n : n + '.jpg'}`).then(r => { if (!r.ok) throw new Error(n); return r.blob(); }).then(b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(b); })); })();
 
-/* vmax / acc / turn : multiplicateurs ; w : poids dans les chocs. */
+/* Les pilotes ne changent que l'apparence : les qualités viennent de la voiture (AUTOS) et des roues (ROUES). */
 const RACERS = [
-  { id: 'rouki', name: 'Rouki', kind: 'renard', fur: '#f07a24', belly: '#fff3e0', kart: '#e8262c', trim: '#ffd23f', suit: ['#d42a30', '#ffc928', '#d42a30'], vmax: 1, acc: 1, turn: 1, w: 1 },
-  { id: 'bulo', name: 'Bulo', kind: 'grenouille', fur: '#7cc231', belly: '#e9f7b9', kart: '#1f8f4d', trim: '#ffef5a', suit: ['#6cc52f', '#0f8a56', '#7a4a2c'], vmax: .985, acc: 1.12, turn: 1.05, w: .9 },
-  { id: 'momo', name: 'Momo', kind: 'panda', fur: '#ffffff', belly: '#ffffff', kart: '#2b2d3a', trim: '#ff5a5f', suit: ['#30313f', '#e0262c', '#e0262c'], vmax: 1.015, acc: .92, turn: .97, w: 1.2 },
-  { id: 'pipa', name: 'Pipa', kind: 'lapin', fur: '#f7a8b8', belly: '#ffffff', kart: '#ff5fa0', trim: '#ffffff', suit: ['#ff8fbd', '#d9307f', '#ffffff'], vmax: .98, acc: 1.15, turn: 1.07, w: .8 },
-  { id: 'grizou', name: 'Grizou', kind: 'ours', fur: '#9a5f35', belly: '#e2bd8f', kart: '#f39a1d', trim: '#3a2418', suit: ['#ee7420', '#fff0d2', '#9a5f35'], vmax: 1.03, acc: .84, turn: .93, w: 1.4 },
-  { id: 'kiki', name: 'Kiki', kind: 'poussin', fur: '#f6d860', belly: '#fff3a8', kart: '#27a7e0', trim: '#ffffff', suit: ['#2b93e0', '#2450b0', '#f0a030'], vmax: .97, acc: 1.2, turn: 1.1, w: .7 },
-  { id: 'lulu', name: 'Lulu', kind: 'chat', fur: '#8560b8', belly: '#efe8ff', kart: '#6533b8', trim: '#4fe3c8', suit: ['#7a3fc0', '#2fb6cc', '#2fb6cc'], vmax: .995, acc: 1.02, turn: 1.04, w: .95 },
-  { id: 'zed', name: 'Zed', kind: 'robot', fur: '#b9c6cf', belly: '#26343f', kart: '#0fa3a3', trim: '#ff8a1f', suit: ['#8f979f', '#19a5b5', '#ff8a1f'], vmax: 1.02, acc: .95, turn: .95, w: 1.15 }
+  { id: 'rouki', name: 'Rouki', kind: 'renard', fur: '#f07a24', belly: '#fff3e0', kart: '#e8262c', trim: '#ffd23f', suit: ['#d42a30', '#ffc928', '#d42a30'] },
+  { id: 'bulo', name: 'Bulo', kind: 'grenouille', fur: '#7cc231', belly: '#e9f7b9', kart: '#1f8f4d', trim: '#ffef5a', suit: ['#6cc52f', '#0f8a56', '#7a4a2c'] },
+  { id: 'momo', name: 'Momo', kind: 'panda', fur: '#ffffff', belly: '#ffffff', kart: '#2b2d3a', trim: '#ff5a5f', suit: ['#30313f', '#e0262c', '#e0262c'] },
+  { id: 'pipa', name: 'Pipa', kind: 'lapin', fur: '#f7a8b8', belly: '#ffffff', kart: '#ff5fa0', trim: '#ffffff', suit: ['#ff8fbd', '#d9307f', '#ffffff'] },
+  { id: 'grizou', name: 'Grizou', kind: 'ours', fur: '#9a5f35', belly: '#e2bd8f', kart: '#f39a1d', trim: '#3a2418', suit: ['#ee7420', '#fff0d2', '#9a5f35'] },
+  { id: 'kiki', name: 'Kiki', kind: 'poussin', fur: '#f6d860', belly: '#fff3a8', kart: '#27a7e0', trim: '#ffffff', suit: ['#2b93e0', '#2450b0', '#f0a030'] },
+  { id: 'lulu', name: 'Lulu', kind: 'chat', fur: '#8560b8', belly: '#efe8ff', kart: '#6533b8', trim: '#4fe3c8', suit: ['#7a3fc0', '#2fb6cc', '#2fb6cc'] },
+  { id: 'zed', name: 'Zed', kind: 'robot', fur: '#b9c6cf', belly: '#26343f', kart: '#0fa3a3', trim: '#ff8a1f', suit: ['#8f979f', '#19a5b5', '#ff8a1f'] }
 ];
 
 /* Têtes sculptées d'après les dessins : relief dans heads.js, couleurs dans img/tete-*.jpg (avant à gauche, arrière à droite).
@@ -175,6 +175,15 @@ const BODIES = [
       [G.tube([[0, .7, 1.62], [0, 1.25, 1.6], [0, 1.36, 1.42], [0, 1.2, 1.26]], .07, 16), CHROME], [G.cyl(.09, .09, .1, 12), CHROME, [0, 1.18, 1.26]], [G.sph(.17, 12, 8), '#ffd23f', [.42, .98, .95]], [G.sph(.11, 10, 8), '#ffd23f', [.42, 1.16, 1.02]], [G.cone(.05, .1, 6), '#ff8a1f', [.42, 1.15, 1.15], [1.57, 0, 0]],
       ...two(d => [[G.cyl(.05, .05, .3, 8), CHROME, [d * .22, .98, 1.62]], [G.box(.24, .06, .06), d < 0 ? '#e8262c' : '#2f7df0', [d * .22, 1.14, 1.62]], ...lampe(d * .42, .5, 1.54, .12), ...pot(d * .32, .56, -1.7)])] }
 ];
+/* Qualités : [vitesse, reprise, maniabilité, vitesse gardée hors-piste, poids], dans l'ordre de BODIES puis des roues. Tout est multiplié, sauf le hors-piste, qui s'ajoute. */
+const AUTOS = [
+  { q: [1.014, .94, 1.01, .54, .95], note: 'rapide et précise' }, { q: [.988, 1.04, 1, .72, 1.25], note: 'passe partout' }, { q: [1, 1.04, 1.02, .57, 1], note: 'équilibrée' }, { q: [1.026, .8, .95, .5, 1.05], note: 'la plus rapide, démarre doucement' },
+  { q: [1.012, .92, .96, .58, 1.45], note: 'lourde, pousse les autres' }, { q: [.992, 1.08, 1.09, .56, .9], note: 'tourne très court' }, { q: [.982, 1.3, 1.04, .56, .75], note: 'repart en un éclair, mais légère' }
+];
+const ROUES = [
+  { name: 'Classiques', note: 'bonnes partout', q: [1, 1, 1, 0, 1], t: 1 }, { name: 'Lisses', note: 'plus de vitesse, mauvaises dans l\'herbe', q: [1.012, .93, .98, -.1, 1], t: 1 }, { name: 'Crampons', note: 'ne craignent pas l\'herbe', q: [.992, 1.03, 1, .16, 1.05], t: 1.04 },
+  { name: 'Mini', note: 'reprise et virages', q: [.988, 1.16, 1.07, -.04, .9], t: .8 }, { name: 'Géantes', note: 'lourdes et solides', q: [1.006, .88, .95, .1, 1.25], t: 1.2 }
+];
 /* Motifs peints sur la coque : c est une toile de 256 × 512, le nez du kart est en haut. */
 const MOTIFS = [
   ['Uni', () => {}],
@@ -186,9 +195,10 @@ const MOTIFS = [
   ['Pois', c => { for (let y = 0; y < 9; y++) for (let x = -1; x < 5; x++) { c.beginPath(); c.arc(x * 64 + (y % 2) * 32 + 16, y * 60 + 16, 17, 0, 7); c.fill(); } }],
   ['Zèbre', c => { for (let y = -1; y < 11; y++) { const Y = y * 50, h = 20 + (y & 1) * 8; c.beginPath(); c.moveTo(0, Y + 30); c.bezierCurveTo(70, Y - 20, 110, Y + 60, 128, Y + 34); c.bezierCurveTo(146, Y + 60, 186, Y - 20, 256, Y + 30); c.lineTo(256, Y + 30 + h); c.bezierCurveTo(186, Y + 4, 146, Y + 74, 128, Y + 44); c.bezierCurveTo(110, Y + 74, 70, Y + 4, 0, Y + 30 + h); c.fill(); } }]
 ];
-const LOOKS = [PAINTS, PAINTS, PAINTS, PAINTS, HATS, BODIES, MOTIFS];
+const LOOKS = [PAINTS, PAINTS, PAINTS, PAINTS, HATS, BODIES, MOTIFS, ROUES];
 const cleanLook = l => LOOKS.map((a, i) => { const v = l && Number.isInteger(l[i]) ? l[i] : 0; return v >= 0 && v < a.length ? v : 0; });
-function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]], hat: l[4], body: l[5], motif: l[6] }; }
+function dress(r, l) { l = cleanLook(l); return { ...r, kart: PAINTS[l[0]] || r.kart, trim: PAINTS[l[1]] || r.trim, fur: PAINTS[l[2]] || r.fur, rim: PAINTS[l[3]], hat: l[4], body: l[5], motif: l[6], roue: l[7], ...qualites(l[5], l[7]) }; }
+function qualites(auto, roue) { const a = AUTOS[auto].q, b = ROUES[roue].q; return { vmax: a[0] * b[0], acc: a[1] * b[1], turn: a[2] * b[2], off: a[3] + b[3], w: a[4] * b[4] }; }
 
 const shine = { env: null }; // reflets de la peinture, préparés par game.js
 const skins = new Map(); // peintures déjà faites, par couleurs et motif
@@ -204,14 +214,24 @@ function wrapSkin(g) {
   for (let i = 0; i < p.count; i += 3) { const top = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) > 1.6; for (let k = i; k < i + 3; k++) { uv[k * 2] = top ? p.getX(k) / 2.2 + .5 : (p.getY(k) - .5) / 2.2 + .5; uv[k * 2 + 1] = (p.getZ(k) + 2.1) / 4.2; } }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
-const WHEEL = (rim, hub) => bake([[G.tor(.25, .115, 24), '#26232b', [-.1, 0, 0], [0, Math.PI / 2, 0]], [G.tor(.25, .115, 24), '#26232b', [.1, 0, 0], [0, Math.PI / 2, 0]], [G.cyl(.362, .362, .2, 24), '#312d38', [0, 0, 0], [0, 0, Math.PI / 2]], ...[...Array(12)].map((_, i) => [G.box(.3, .05, .05), '#1b1920', [0, Math.cos(i * .5236) * .352, Math.sin(i * .5236) * .352], [i * .5236, 0, 0]]),
+/* Pneus, dans l'ordre de ROUES ; largeur = bord extérieur, où se pose la jante. */
+const boudin = (x, r = .115, c = '#26232b') => [G.tor(.365 - r, r, 24), c, [x, 0, 0], [0, Math.PI / 2, 0]], bandeau = (l, c = '#312d38', r = .362) => [G.cyl(r, r, l, 24), c, [0, 0, 0], [0, 0, Math.PI / 2]], paves = (n, l, h, x, c, k = 0) => [...Array(n)].map((_, i) => { const a = (i + k) * 6.2832 / n; return [G.box(l, h, .1), c, [x, Math.cos(a) * .37, Math.sin(a) * .37], [a, 0, 0]]; });
+const PNEUS = [
+  null,
+  [.23, [boudin(-.16, .1, '#1d1b22'), boudin(.16, .1, '#1d1b22'), bandeau(.34, '#1d1b22', .365), ...two(d => [[G.tor(.3, .014, 24), '#ffd23f', [d * .252, 0, 0], [0, Math.PI / 2, 0]]])]],
+  [.19, [boudin(-.12), boudin(.12), bandeau(.26), ...two(d => paves(11, .15, .1, d * .1, '#3f3a45', d > 0 ? .5 : 0))]],
+  [.16, [boudin(-.08, .1), boudin(.08, .1), bandeau(.16), ...two(d => [[G.tor(.29, .03, 24), '#fff6e2', [d * .165, 0, 0], [0, Math.PI / 2, 0]]])]],
+  [.25, [boudin(-.17, .13), boudin(.17, .13), bandeau(.38), ...paves(9, .5, .07, 0, '#3f3a45')]]
+];
+const jante = (rim, hub, x) => [[G.cyl(.215, .215, x * 1.7, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.2, .034, 20), rim, [d * x, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.05, .2, .08), rim, [d * x, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.08, 12, 8), hub, [d * x, 0, 0], [0, 0, 0], [.6, 1, 1]]])];
+const WHEEL = (rim, hub, type = 0) => type ? bake([...PNEUS[type][1], ...jante(rim, hub, PNEUS[type][0])]) : bake([[G.tor(.25, .115, 24), '#26232b', [-.1, 0, 0], [0, Math.PI / 2, 0]], [G.tor(.25, .115, 24), '#26232b', [.1, 0, 0], [0, Math.PI / 2, 0]], [G.cyl(.362, .362, .2, 24), '#312d38', [0, 0, 0], [0, 0, Math.PI / 2]], ...[...Array(12)].map((_, i) => [G.box(.3, .05, .05), '#1b1920', [0, Math.cos(i * .5236) * .352, Math.sin(i * .5236) * .352], [i * .5236, 0, 0]]),
   [G.cyl(.215, .215, .3, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.205, .028, 20), rim, [d * .16, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.04, .2, .07), rim, [d * .165, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.075, 12, 8), hub, [d * .165, 0, 0], [0, 0, 0], [.6, 1, 1]]])]);
 const wheelGeo = {}; let wheelMat;
 function chassis(r) { // le kart sans son pilote
   const g = new THREE.Group(), b = BODIES[r.body || 0], add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; g.add(x); return x; };
   const coque = bake(b.coque().map(([q, ...z]) => [q, '#fff', ...z])); add(b.art ? drawnUV(coque, b) : wrapSkin(coque), skin(r));
-  const hub = b.art ? r.kart : CHROME, rim = r.rim || (b.art ? r.trim : '#e9e4d8'), id = rim + hub, wg = wheelGeo[id] = wheelGeo[id] || WHEEL(rim, hub); wg.userData.keep = true; wheelMat = wheelMat || PAINT();
-  const [f, a, zf = 1.02, za = -1] = b.roues, axles = [[zf, f], [za, a]].map(([z, s]) => [G.cyl(.05, .05, 1.6), '#4a4654', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
+  const hub = b.art ? r.kart : CHROME, rim = r.rim || (b.art ? r.trim : '#e9e4d8'), type = r.roue || 0, id = rim + hub + type, wg = wheelGeo[id] = wheelGeo[id] || WHEEL(rim, hub, type); wg.userData.keep = true; wheelMat = wheelMat || PAINT();
+  const [f0, a0, zf = 1.02, za = -1] = b.roues, f = f0 * ROUES[type].t, a = a0 * ROUES[type].t, axles = [[zf, f], [za, a]].map(([z, s]) => [G.cyl(.05, .05, 1.6), '#4a4654', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
   add(bake([...b.reste(r.trim, r.kart), ...axles]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .15, envMap: shine.env, envMapIntensity: .55 }));
   if (b.verre) { const [q, pos, rot] = b.verre(), x = add(q, new THREE.MeshStandardMaterial({ color: '#cfeaf5', transparent: true, opacity: .38, roughness: .08, envMap: shine.env, depthWrite: false })); x.position.set(...pos); x.rotation.set(...rot); x.castShadow = false; }
   g.wheels = [[-.9, zf], [.9, zf], [-.94, za], [.94, za]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.set(b.art ? s * 1.22 : s, s, s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
