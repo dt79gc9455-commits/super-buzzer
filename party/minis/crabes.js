@@ -18,7 +18,7 @@
   function view(sim, st) {
     const d = U.decor(st, { sky: '#8fdcf2', ground: '#35bfe0', props: [['palm', -10.5, -6, 1.1], ['palm', 10.8, -6.2, 1.2], ['parasol', -5.4, -6.8, .9], ['parasol', 5, -7, 1], ['rock', 0, -7.6, .7]] }), n = sim.ids.length;
     d.solid([[G.cyl(1, 1.05, .9, 60), '#f7dc97', [0, -.46, 0], [0, 0, 0], [16, 1, 8.6]], [G.cyl(1, 1.04, .3, 60), '#c8f3f2', [0, -.8, 0], [0, 0, 0], [17, 1, 9.6]]]); d.flat(40, 8, { color: '#efd08a' }, 0, .012, -.4);
-    const geo = [bake(crab('#2f8bff', '#1550ad')), bake(crab('#ff3b2f', '#a81712'))]; let crabs = [], shown = -1; const box = document.createElement('div'); box.className = 'quiz'; st.host.replaceChildren(box); let drawn = '';
+    const geo = [bake([...crab('#2f8bff', '#1550ad'), /* une coquille : rouge et bleu se distinguent aussi par la forme */ [G.sph(.44, 16, 12), '#fff3dc', [0, 1.02, -.2], [0, 0, 0], [1, 1.05, 1]], [G.tor(.36, .06, 20), '#8a6bd8', [0, 1, -.2], [1.2, 0, 0]], [G.tor(.26, .055, 18), '#8a6bd8', [0, 1.28, -.2], [1.2, 0, 0]], [G.cone(.14, .3, 8), '#fff3dc', [0, 1.55, -.2]]]), bake(crab('#ff3b2f', '#a81712'))]; let crabs = [], shown = -1; const box = document.createElement('div'); box.className = 'quiz'; st.host.replaceChildren(box); let drawn = '';
     return {
       camera: { look: [0, .9, -1], tilt: .72, halfW: 8, halfH: 4.9 }, pick(point, e) { const b = e.target.closest('[data-pick]'); return b ? Number(b.dataset.pick) : null; },
       event(e) { if (e.t === 'pick' && e.id === st.me) st.beat(1); if (e.t !== 'show') return; for (const id of sim.ids) { const p = sim.points(id, e.m); st.float(id, p ? `+${p}` : 'Raté !', !p); if (id === st.me) { if (p) { st.beat(2); setTimeout(() => st.beat(3), 130); } else st.beat(0, true); } } },
@@ -31,5 +31,5 @@
       },
     };
   }
-  return { id: 'crabes', legal: U.Rounds.legal, name: 'Combien de Crabes ?', pick: true, verb: 'touche le bon nombre', keys: '1, 2, 3 ou 4', stick: false, unit: (n) => `${n} point${n > 1 ? 's' : ''}`, left: (sim) => (sim.kind === 'ask' ? Math.max(0, Math.ceil(CFG.ask - sim.k)) : null), rules: ['Compte les crabes rouges qui passent.', 'Les bleus ne comptent pas !', 'Touche le bon nombre, vite.'], Sim, view };
+  return { id: 'crabes', legal: U.Rounds.legal, name: 'Combien de Crabes ?', pick: true, verb: 'touche le bon nombre', keys: '1, 2, 3 ou 4', stick: false, unit: (n) => `${n} point${n > 1 ? 's' : ''}`, left: (sim) => (sim.kind === 'ask' ? Math.max(0, Math.ceil(CFG.ask - sim.k)) : null), rules: ['Compte les crabes rouges qui passent.', 'Les bleus à coquille ne comptent pas !', 'Touche le bon nombre, vite.'], Sim, view };
 });

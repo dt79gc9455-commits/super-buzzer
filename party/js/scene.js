@@ -15,7 +15,7 @@ const Scene = (() => {
   function advance(dt) { for (const w of [...tweens]) { w.t += dt * 1000 * S.speed; const k = Math.min(1, w.t / w.ms); w.f(k); if (k === 1) { tweens.delete(w); w.ok(); } } }
 
   /* ---------- Caméra : suit un point, ou montre toute l'île ---------- */
-  const WIDE = { x: 0, z: 1.1 }, goal = { x: 0, z: 1.1, d: 0 }, now = { x: 0, z: 1.1, d: 0 }; let wide = true;
+  const WIDE = { x: 0, z: 1.1 }, goal = { x: 0, z: 1.1, d: 0, h: 0, up: 0 }, now = { x: 0, z: 1.1, d: 0, h: 0, up: 0 }; let wide = true;
   let upright = false; // vrai pendant qu'on écrit au clavier : la page reste droite, et le clavier ne la fait pas pivoter
   function resize() {
     turned = !upright && matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth; app.classList.toggle('turn', turned);
@@ -34,10 +34,12 @@ const Scene = (() => {
   for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => fingers.delete(e.pointerId));
   view.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
   const target = new THREE.Vector3(); let subject = null; // point ou pilote suivi
+  /* De près : la caméra monte avec les étages, et passe au-dessus du volcan quand on marche derrière. */
   function moveCamera(dt) {
     if (wide && !free) Object.assign(goal, WIDE, { d: fit }); else if (!wide && subject) { target.copy(subject.isVector3 ? subject : subject.root.position); goal.x = target.x; goal.z = target.z - 1.7; goal.d = 16.5; }
+    const near = !wide && subject, cone = near && world && world.cone; goal.h = near ? Math.max(0, (subject.isVector3 ? target.y : world.spot(subject.at).y) - 1.2) : 0; goal.up = cone && target.z < cone[1] && Math.abs(target.x - cone[0]) < 8 ? .36 : 0;
     const k = calm ? 1 : 1 - Math.exp(-4.5 * dt * Math.max(1, S.speed * .7)); for (const a in now) now[a] += (goal[a] - now[a]) * k;
-    const tilt = .98 - .42 * (1 - Math.min(1, now.d / fit)); const y = 1.5 + 2.2 * (1 - Math.min(1, now.d / fit)); /* de près, on vise plus haut : le dé tient sous le bandeau */ cam.position.set(now.x, y + Math.sin(tilt) * now.d, now.z + Math.cos(tilt) * now.d); cam.lookAt(now.x, y, now.z);
+    const tilt = .98 - .42 * (1 - Math.min(1, now.d / fit)) + now.up; const y = now.h + 1.5 + 2.2 * (1 - Math.min(1, now.d / fit)); /* de près, on vise plus haut : le dé tient sous le bandeau */ cam.position.set(now.x, y + Math.sin(tilt) * now.d, now.z + Math.cos(tilt) * now.d); cam.lookAt(now.x, y, now.z);
   }
 
   /* ---------- Pilotes ---------- */
@@ -90,7 +92,7 @@ const Scene = (() => {
     const ink = '#d01f28', tex = (n) => canvasTex(128, 128, (c, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = ink; c.font = '400 108px "Titan One", Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 6); });
     die.redraw = () => { faces.forEach((t) => t.dispose()); faces.length = 0; for (let n = 1; n <= 10; n++) faces.push(tex(n)); if (face) face.map = faces[0]; };
     die.redraw(); face = new THREE.MeshStandardMaterial({ map: faces[0], roughness: .4 }); const body = new THREE.Mesh(G.round(1.3, 1.3, 1.3, .3), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .4 })); body.castShadow = true; die.add(body);
-    for (const [x, y, z, a, b] of [[0, 0, 1, 0, 0], [0, 0, -1, 0, Math.PI], [1, 0, 0, 0, Math.PI / 2], [-1, 0, 0, 0, -Math.PI / 2], [0, 1, 0, -Math.PI / 2, 0], [0, -1, 0, Math.PI / 2, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7), face); m.position.set(x * .656, y * .656, z * .656); m.rotation.set(a, b, 0); die.add(m); }
+    for (const [x, y, z, a, b] of [[0, 0, 1, 0, 0], [0, 0, -1, 0, Math.PI], [1, 0, 0, 0, Math.PI / 2], [-1, 0, 0, 0, -Math.PI / 2], [0, 1, 0, -Math.PI / 2, 0], [0, -1, 0, Math.PI / 2, 0]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7), face); m.position.set(x * .656, y * .656, z * .656); m.rotation.set(a, b, 0); die.add(m); } die.traverse((m) => { m.renderOrder = 3; }); /* après la silhouette rose, pour ne pas la porter */
     die.visible = false; scene.add(die);
   }
   const overHead = (p, h = 3.5) => { die.position.copy(p.root.position); die.position.y += h; };

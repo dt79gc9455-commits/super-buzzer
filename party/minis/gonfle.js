@@ -46,7 +46,7 @@
           const c = q.n[id], boom = sim.burst(id), hot = c >= q.warn && !boom, b = balls[id]; kick[id] = (kick[id] === undefined ? 9 : kick[id]) + dt; pop[id] += dt; seen[id] += (.32 + c * .042 - seen[id]) * Math.min(1, dt * 14); b.visible = !boom; b.scale.setScalar(seen[id] * (1 + Math.max(0, .12 - kick[id]) * .8)); const j = hot ? Math.sin(T * 45) * .05 : 0; b.position.x = X(i) + .85 + j; b.material.color.copy(b.userData.c).lerp(red, hot ? .45 + Math.sin(T * 18) * .3 : 0);
           const down = Math.max(0, 1 - kick[id] * 7); rods[id].position.y = 1.95 - down * .4; const end = sim.kind === 'end'; st.place(id, X(i) - .75, .4 + (end && !boom && c ? Math.abs(Math.sin(T * 9)) * .3 : 0), -.05, 0, 0, boom && pop[id] < 2); st.pilots[id].hands(...(end && !boom ? U.HANDS.up : boom ? U.HANDS.sad : [[-.3, 1.75 - down * .4, .85], [.3, 1.75 - down * .4, .85]])); st.tag(id, sim.kind === 'intro' ? '' : boom ? '0' : String(c), boom ? 'bad' : '');
         });
-        const c = q.n[st.me], boom = sim.burst(st.me); st.hint(sim.kind === 'intro' ? `Ballon ${m + 1} sur ${ROUNDS}` : sim.kind === 'end' ? '' : boom ? 'Éclaté ! Zéro point.' : c >= q.warn ? 'Il tremble… Arrête-toi ?' : m === 0 && c < 6 ? 'Appuie vite, plusieurs fois !' : '');
+        const c = q.n[st.me], boom = sim.burst(st.me); st.hint(sim.kind === 'intro' ? `Ballon ${m + 1} sur ${ROUNDS}` : sim.kind === 'end' ? '' : boom ? 'Éclaté ! Zéro point.' : c >= q.warn ? 'DANGER ! Stop : garde tes points' : m === 0 && c > 11 ? 'Arrête-toi quand tu veux' : m === 0 && c < 6 ? 'Appuie vite, plusieurs fois !' : '');
       },
     };
   }

@@ -30,7 +30,7 @@ function stored() {
 }
 const pic = (type) => { const c = document.createElement('canvas'); c.width = c.height = 80; drawCase(c.getContext('2d'), 80, type); return c.toDataURL(); };
 let pics = null;
-const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur le plateau.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li></ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
+const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur le plateau.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li>${board && board.volcan ? '<li>Tous les 4 tours, le <b>sirop</b> déborde : il emporte ceux qui sont sur les cases cerclées de rouge.</li>' : ''}</ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
 $('help').onclick = () => help();
 // Son : deux réglages séparés, qu'on entend tout de suite
 const sound = () => { const seg = (k, t) => `<div class="son"><b id="son-${k}">${t}</b><div class="seg" role="radiogroup" aria-labelledby="son-${k}">${['Coupé', 'Doux', 'Fort'].map((n, i) => `<button role="radio" data-k="${k}" data-n="${i}" aria-checked="${Son.reglages[k] === i}">${n}</button>`).join('')}</div></div>`; return card(`<h3>Son</h3>${seg('musique', 'Musique')}${seg('bruits', 'Bruitages')}<p>Tu n'entends rien ? Regarde si ton téléphone est en silencieux.</p><div class="row"><button class="big">Compris</button></div>`, (b) => { if (!b.dataset.k) return true; Son.regle(b.dataset.k, Number(b.dataset.n)); for (const x of b.parentNode.children) x.setAttribute('aria-checked', String(x === b)); return false; }); };
@@ -101,12 +101,12 @@ function layArrows() {
   const head = S.project(S.pilots.get(me).root.position, 3.2)[1], [l0, r0] = L.slice().sort((p, q) => p.x - q.x); // jamais sur le pilote : on écarte de côté
   for (const o of L) if (Math.abs(o.x - from[0]) < o.w / 2 + 48 && o.y + o.h / 2 > head && o.y - o.h / 2 < from[1] + 10) o.x = from[0] + (o === (r0 || l0) && r0 ? 1 : -1) * (o.w / 2 + 48);
   if (L.length === 2) { const [p, q] = L[0].x < L[1].x ? L : [L[1], L[0]], gapX = (p.w + q.w) / 2 + 14 - (q.x - p.x), gapY = (p.h + q.h) / 2 + 12 - Math.abs(q.y - p.y); if (gapX > 0 && gapY > 0) { p.x -= gapX / 2; q.x += gapX / 2; } }
-  for (const o of L) { const x = Math.max(o.w / 2 + 12, Math.min(W - o.w / 2 - 12, o.x)), y = Math.max(74 + o.h / 2, Math.min(H - o.h / 2 - 72, o.y)); o.a.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; o.a.svg.style.transform = `rotate(${o.turn}deg)`; }
+  for (const o of L) { const x = Math.max(o.w / 2 + 12, Math.min(W - o.w / 2 - 12, o.x)), y = Math.max(74 + o.h / 2, Math.min(H - o.h / 2 - 78, o.y)); o.a.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; o.a.svg.style.transform = `rotate(${o.turn}deg)`; }
 }
 function choosePath(w) {
   return new Promise((ok) => {
     arrows = w.options.map((to) => { const el = document.createElement('button'), d = distances(board, to)[shownCrown] + 1; el.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14h15V5l17 15-17 15v-9H4z" fill="#e8262c" stroke="#2a1a2e" stroke-width="3" stroke-linejoin="round"/></svg>${board.def.routes[to] || 'Par ici'}<small>Couronne à ${d} case${d > 1 ? 's' : ''}</small>`; el.onclick = () => { $('arrows').innerHTML = ''; arrows = []; hush(); ok({ to }); }; $('arrows').append(el); return { el, to, svg: el.firstChild }; });
-    say(`Choisis ton chemin : encore ${w.left} case${w.left > 1 ? 's' : ''}`, 0); arrows[0].el.focus({ preventScroll: true });
+    say(`Choisis : encore ${w.left} case${w.left > 1 ? 's' : ''}`, 0); arrows[0].el.focus({ preventScroll: true });
   });
 }
 // Avant le dé : un objet au plus. Toucher un objet explique ce qu'il fait, puis on confirme.
@@ -162,7 +162,7 @@ const SHOW = {
   async final(e) { Son.air('finale'); Son.prepare('fanfare'); setMap(true); await say('Zinzin finale ! Les cases bleues et rouges comptent double', 2600, true); setMap(false); if (e.last) { S.follow(S.pilots.get(e.last)); await say(`${e.last === me ? 'Tu es' : who(e.last).name + ' est'} dernier : un cadeau !`, 1500, true); } },
   async dice(e) {
     const l = e.dice || [e.n]; for (const [i, n] of l.entries()) { if (i) { S.dieSpin(e.id); await S.wait(260); } await S.dieStop(e.id, n, l.length > 1); }
-    if (e.slow) await say(`Orage : ${e.n} cases, pas plus !`, 1300); else if (e.plus) await say(`${l[0]} + ${e.plus} = ${e.n} cases`, 1100, true); else if (l.length > 1) await say(`${l.join(' + ')} = ${e.n} cases !`, 1300, true); S.wear(e.id, 'orage', false); count(e.id, e.n);
+    if (e.slow) await say(`Orage : ${e.n} cases, pas plus !`, 1300); else if (e.plus) await say(`${l[0]} + ${e.plus} = ${e.n} cases`, 1600, true); else if (l.length > 1) await say(`${l.join(' + ')} = ${e.n} cases !`, 1300, true); S.wear(e.id, 'orage', false); count(e.id, e.n);
   },
   async item(e) { who(e.id).items.push(e.item); say(`${e.id === me ? 'Tu achètes' : who(e.id).name + ' achète'} : ${ITEMS[e.item].name}`, 1200); await S.show(e.id, e.item); hud(); },
   async use(e) {

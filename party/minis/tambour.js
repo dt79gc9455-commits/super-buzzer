@@ -77,7 +77,7 @@
       // Tambour touché : le plus proche du doigt, dans la moitié basse de l'écran.
       pick([x, y]) { const [, H] = Scene.size; if (y < H * .42) return null; const l = drums.map((d) => Math.abs(Scene.project(d.g.position, .4)[0] - x)); return l.indexOf(Math.min(...l)); },
       event(e) {
-        if (e.t === 'hit') { beat[e.id] = 0; const bad = e.c !== sim.seq[e.m][e.n]; if (e.id === st.me) { strike(e.c, bad); if (bad) st.shake(.35); } if (bad) { st.tag(e.id, 'Raté !', 'bad'); st.burst(st.pilots[e.id].root.position, 10, ['#9aa6b2', '#ffffff']); } else if (sim.done(e.id, e.m)) st.tag(e.id, 'Réussi !', 'good'); } // les autres : on voit s'ils avancent, jamais quelle couleur ils touchent
+        if (e.t === 'hit') { beat[e.id] = 0; const bad = e.c !== sim.seq[e.m][e.n]; if (e.id === st.me) { strike(e.c, bad); if (bad) st.shake(.35); } if (bad) { st.tag(e.id, 'Raté !', 'bad'); st.burst(st.pilots[e.id].root.position, 10, ['#9aa6b2', '#ffffff']); } else if (sim.done(e.id, e.m)) st.tag(e.id, '✔', 'good'); } // les autres : on voit s'ils avancent, jamais quelle couleur ils touchent
         if (e.t === 'show') for (const id of sim.ids) if (sim.done(id, e.m)) st.burst(st.pilots[id].root.position, 12);
       },
       update(dt, T) {

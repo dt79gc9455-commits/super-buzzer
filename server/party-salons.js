@@ -62,7 +62,7 @@ const TICK = 33, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 100
 const players = (r) => present(r).filter((p) => p.play && r.mini.ids.includes(p.seat));
 // base, tied : mort subite entre les joueurs « tied », après la partie « base ».
 function miniStart(r, w, base, tied) {
-  const ids = tied || w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, base, game: base ? MORT : MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0 };
+  const ids = tied || w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, base, game: base ? MORT : MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0, tom: { next: {}, safe: {}, blind: {}, hit: [] } };
   M.sim = new M.game.Sim({ ids, seed, mine: [], bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }); M.sim.net = 'hote'; for (const p of r.players) { p.play = true; p.k = 0; }
   all(r, { t: 'mini', n: r.n, ...what(M), seed, by: M.by }); M.loop = setInterval(() => { try { miniTick(r, M); } catch (e) { console.error('party', e); clearInterval(M.loop); r.mini = null; if (r.g) miniEnd(r, w, base || M.sim); } }, TICK);
 }
@@ -73,13 +73,21 @@ function miniTick(r, M) {
   if (!M.at) { const l = players(r); if (now < M.by && !l.every((p) => M.rdy.has(p.pid))) return; M.at = now + T.count; for (const p of l) M.heard[p.pid] = M.at; return all(r, { t: 'mgo', n: r.n, at: M.at, x: T.rate }); }
   const t = (now - M.at) / 1000 * T.rate; if (t < 0) return;
   for (const p of players(r)) if (now - M.heard[p.pid] > T.quiet && !M.fin.has(p.pid)) p.play = false; // téléphone muet : un robot prend la suite
-  const human = new Set(players(r).map((p) => p.seat)); sim.mine = M.ids.filter((id) => !human.has(id));
+  const human = new Set(players(r).map((p) => p.seat)); tomatoes(r, M, human); sim.mine = M.ids.filter((id) => !human.has(id));
   while (sim.t < t && !sim.over) { const at = sim.t; for (const e of sim.step(1 / 60)) if (e.t !== 'show') { e.at = e.at === undefined ? undefined : r3(e.at); M.log.push([r3(sim.t), e.id, e]); M.fresh.push([e.id, e]); } if (sim.t === at) break; }
   for (const id of sim.mine) M.pos[id] = [r3(sim.t), trim(sim.pose(id))];
   // Un pilote caché n'est envoyé qu'à ceux qui ont le droit de le voir (null : caché).
   const w = sim.world ? [r3(sim.t), trim(sim.world())] : undefined, hide = M.game.hide, base = { t: 'ms', n: r.n, e: M.fresh, w };
   if (!hide) all(r, { ...base, p: M.pos }); else for (const p of r.players) out(p, { ...base, p: Object.fromEntries(Object.entries(M.pos).map(([id, q]) => [id, id !== p.seat && hide(sim, p.seat, id) ? null : q])) }); M.fresh = [];
   if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; if (M.base) miniEnd(r, M.w, M.base, true, sim); else settle(r, M.w, sim, true); } }
+}
+// Éliminé, on lance des tomates (l'image est dans party/js/minis.js). Un robot touché ne voit plus rien un instant ; chez un joueur, c'est son écran qui est sali.
+const TOM = { wait: 3.2, safe: 5, fly: .5, blind: .7 }, beaten = (M, id) => !!M.game.out && !M.base && M.game.out(M.sim, id), aims = (M, id) => M.ids.filter((o) => o !== id && !beaten(M, o) && (M.w.kind === 'solo' || !M.w.teams.find((t) => t.includes(id)).includes(o)));
+function toss(r, M, id, to) { const t = M.sim.t; M.tom.next[id] = t + TOM.wait; M.tom.safe[to] = t + TOM.safe; M.tom.hit.push([t + TOM.fly, to]); all(r, { t: 'tom', n: r.n, id, to }); }
+function tomatoes(r, M, human) {
+  if (!M.game.out || M.base) return; const { next, safe, blind } = M.tom, sim = M.sim, t = sim.t; for (const id in blind) if (t >= blind[id].at) { sim.bots[id] = blind[id].level; delete blind[id]; }
+  M.tom.hit = M.tom.hit.filter(([at, id]) => { if (at > t) return true; if (!human.has(id) && !blind[id] && sim.bots[id]) { blind[id] = { at: t + TOM.blind, level: sim.bots[id] }; delete sim.bots[id]; } return false; });
+  if (!sim.over) for (const id of M.ids) if (!human.has(id) && beaten(M, id)) { if (next[id] === undefined) next[id] = t + 3 + Math.random() * 4; if (t >= next[id]) { const l = aims(M, id).filter((o) => !(safe[o] > t)); if (l.length) toss(r, M, id, l[Math.floor(Math.random() * l.length)]); next[id] = t + 6 + Math.random() * 5; } }
 }
 // Retour en plein mini-jeu : tout ce qui s'est passé, et le joueur reprend son pilote là où le robot l'a mené.
 function rejoin(r, p) {
@@ -89,6 +97,7 @@ function rejoin(r, p) {
 }
 const MINI = {
   rdy(r, M, p) { M.rdy.add(p.pid); }, mfin(r, M, p) { if (p.play && M.at) M.fin.add(p.pid); }, msync(r, M, p) { if (M.at) rejoin(r, p); },
+  tom(r, M, p, m) { const id = p.seat; if (M.at && !M.sim.over && M.ids.includes(id) && beaten(M, id) && aims(M, id).includes(m.to) && !(M.tom.next[id] > M.sim.t)) toss(r, M, id, m.to); },
   mp(r, M, p, m) { // événements, puis position du pilote de ce joueur
     if (!M.at || !M.ids.includes(p.seat) || m.k !== p.k || Date.now() < M.at - 500) return; if (!p.play) return rejoin(r, p); M.heard[p.pid] = Math.max(M.heard[p.pid] || 0, Date.now()); const sim = M.sim, id = p.seat, model = sim.pose(id), q = m.p;
     if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < (M.game.far || 60)))) {

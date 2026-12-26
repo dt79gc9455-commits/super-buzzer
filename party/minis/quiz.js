@@ -68,7 +68,7 @@
       },
       update(dt, T) {
         draw(); const m = sim.round, end = sim.kind === 'end';
-        for (const [i, id] of sim.ids.entries()) { const h = (hit[id] += dt), a = sim.answered(id), good = end && sim.good(id, m); st.place(id, PX(i), .45 + (good ? Math.abs(Math.sin(T * 9)) * .4 : 0), -.1, 0, 0, false); st.pilots[id].hands(...(good ? [[-.6, 1.95, .2], [.6, 1.95, .2]] : [[-.3, 1.3, .8], [.12, 1.42 - Math.max(0, 1 - h * 5) * .12, .95]])); st.pilots[id].head.rotation.set(end && !good ? .3 : 0, 0, sim.kind === 'ask' && !a ? Math.sin(T * 2.4 + i) * .12 : 0); const c = end ? (good ? '#37e05c' : '#ff3b30') : a ? '#ffd23f' : null; lamps[id].material.color.set(c || '#9aa0ab'); lamps[id].material.emissive.set(c || '#000').multiplyScalar(c ? .6 : 0); st.tag(id, sim.kind === 'ask' && a ? 'Prêt' : ''); }
+        for (const [i, id] of sim.ids.entries()) { const h = (hit[id] += dt), a = sim.answered(id), good = end && sim.good(id, m); st.place(id, PX(i), .45 + (good ? Math.abs(Math.sin(T * 9)) * .4 : 0), -.1, 0, 0, false); st.pilots[id].hands(...(good ? [[-.6, 1.95, .2], [.6, 1.95, .2]] : [[-.3, 1.3, .8], [.12, 1.42 - Math.max(0, 1 - h * 5) * .12, .95]])); st.pilots[id].head.rotation.set(end && !good ? .3 : 0, 0, sim.kind === 'ask' && !a ? Math.sin(T * 2.4 + i) * .12 : 0); const c = end ? (good ? '#37e05c' : '#ff3b30') : a ? '#ffd23f' : null; lamps[id].material.color.set(c || '#9aa0ab'); lamps[id].material.emissive.set(c || '#000').multiplyScalar(c ? .6 : 0); }
         st.hint('');
       },
     };

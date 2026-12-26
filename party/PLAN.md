@@ -435,4 +435,10 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - Si seuls des robots sont à égalité, elle est calculée sans être montrée. En ligne, le serveur la lance (`settle` dans `server/party-salons.js`), chaque téléphone mesure sa propre réaction, et les autres joueurs regardent.
 - **Pilote toujours visible** : silhouette rose en pointillé à travers ce qui le cache (`ghost` dans `scene.js`), vues du Géant et de la Grimpette recadrées, bouton, joystick ou message transparents quand il passe dessous (`.voile`).
 - **Joystick** plus gros : 156 px au lieu de 116.
-- Pas encore traités : attente des éliminés, textes de Chacun Son Coffre placés au mauvais endroit, bulles qui cachent des infos (plateau, Pont Caché), bandes pâles des Pastèques, « bravo / raté » à Passe-Passe Coco.
+- Ensuite corrigés :
+  - Éliminé : on lance des tomates (bouton, ou toucher un joueur). Un robot touché s'arrête 0,7 s ; un joueur a de la tomate sur l'écran (au plus une fois toutes les 4 s). 3,5 s d'attente entre deux lancers. Les robots éliminés en lancent aussi. Seul : bouton « Passer ». En ligne, le serveur contrôle tout (`tom` dans `server/party-salons.js`). Pas de tomates en mort subite. Marche pour tout jeu qui a `out`.
+  - Textes « +8 », « Zut ! » : posés à l'arrivée du pilote (Coffre), l'un sous l'autre s'ils se touchent, jamais sur les scores.
+  - « Prêt » devient ✔ ou disparaît (Quiz) ; Coco : cercle rose sur mon choix, « Bravo » ou « Raté », aide en bas.
+  - Pastèques : bandes rouge vif avec flèches ; Crabes : les bleus ont une coquille ; Piment : compte à rebours des 3 dernières secondes ; Gonfle : « DANGER ! ».
+  - Plateau : la caméra monte avec les étages et passe au-dessus du volcan, dé entier, titres sur fond sombre, sirop expliqué dans l'aide.
+- Pas encore testé : un vrai iPhone.

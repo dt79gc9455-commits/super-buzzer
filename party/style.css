@@ -15,7 +15,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .racers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;width:100%;max-width:800px}
 .racers button{padding:4px 2px 6px;display:grid;justify-items:center;font-size:15px;background:rgba(255,255,255,.9);min-width:0}.racers img{width:100%;max-width:min(84px,22cqh);aspect-ratio:1;display:block}
 [aria-checked=true]{background:var(--or)!important;box-shadow:0 0 0 3px #fff}
-.opts{display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap}.opts h2{font-size:17px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin:0 0 4px 4px}.seg{display:flex;gap:6px}
+.opts{display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap}.opts h2{width:max-content;font-size:17px;color:#fff;background:var(--ink);border-radius:9px;padding:1px 10px;margin:0 0 4px 4px}.seg{display:flex;gap:6px}
 
 #top{position:absolute;left:var(--sl);right:var(--sr);top:8px;display:flex;align-items:center;gap:8px;pointer-events:none}#top button{pointer-events:auto}
 #players{list-style:none;padding:0;display:flex;gap:7px;flex:1;min-width:0}
@@ -67,7 +67,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .hint{position:absolute;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:calc(100% - 320px);padding:9px 20px;background:var(--or);border:3px solid var(--ink);border-radius:18px;font:400 22px/1.15 "Titan One",Fredoka,sans-serif;text-align:center;pointer-events:none}.hint[hidden]{display:none}
 .mini[data-phase=demo] .hint{left:73%;max-width:50%;font-size:17px}.mini[data-phase=essai] .hint{bottom:78px}
 .mini .chips div:has(b[hidden]){padding-right:3px}.mini .chips .out{background:#b9c4cc}.mini .chips .out img{opacity:.45}.mini .chips .out b{font-size:16px}
-.mini.lost .pad,.mini.lost .act{display:none}
+.mini.lost .pad{display:none}
 .go2{display:flex;gap:10px}.big.alt{background:#fff}.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.pick button{min-height:60px;padding:0 16px;font-size:19px;background:var(--or)}
 #tips{position:absolute;right:var(--sr);top:14px;display:flex;gap:8px}.son{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 0}.son b{font-size:19px}.how{margin:4px 0 0;padding-left:22px;text-align:left;font-size:17px;line-height:1.35}.how .ic{display:inline-block;vertical-align:-2px}.cases{display:flex;gap:10px;justify-content:center;margin-top:10px}.cases div{display:grid;justify-items:center;flex:1;font-size:14px;line-height:1.15}.cases img{width:38px;height:38px;border-radius:50%;border:3px solid var(--ink)}.cases span{font-weight:500}.go2 .big{padding:0 22px;font-size:23px}
 .go2 .big{white-space:nowrap}@container jeu (max-width:760px){.go2 .big{padding:0 15px;font-size:19px}}
@@ -108,7 +108,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 @container jeu (max-width:480px){.pick{gap:8px;margin-top:6px}.pick button{min-height:52px;padding:0 6px;font-size:16px;line-height:1.1}}
 @container jeu (max-height:480px){#salon{padding:7px var(--sr) 8px var(--sl);gap:4px}#salon .code b{font-size:32px}#salon .racers img{max-width:15cqh}#salon .racers button{padding:2px 2px 3px;font-size:14px}#salon #s-info{padding:1px 12px;font-size:15px}#salon .opts{row-gap:5px}#salon .opts h2{font-size:15px;margin-bottom:2px}#salon .opts .wide h2{margin:0}#salon .go2 .big{padding-top:7px;padding-bottom:7px}}
 @container jeu (max-width:560px) and (orientation:portrait){.racers{grid-template-columns:repeat(4,minmax(0,1fr))}.racers img{max-width:64px}}
-@container jeu (orientation:portrait){.opts .wide{flex-wrap:wrap;gap:4px}.opts .wide h2{flex-basis:100%;text-align:center}}
+@container jeu (orientation:portrait){.opts .wide{flex-direction:column;gap:4px}}
 /* Téléphone couché dans un navigateur : la barre d'adresse prend de la hauteur, tout doit tenir quand même */
 @container jeu (max-height:480px) and (min-width:640px){.pick{grid-template-columns:repeat(6,1fr)}}
 @container jeu (max-height:480px){#menu.set{padding:9px var(--sr) 9px var(--sl)}#menu.set #tips{top:auto;bottom:12px}#setup .go2 .big{padding-top:7px;padding-bottom:7px}}
@@ -117,3 +117,7 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 @container jeu (max-height:380px) and (min-width:540px){.pick{grid-template-columns:repeat(6,1fr);gap:5px}.pick button{min-height:40px;padding:0 3px;font-size:13px}}
 @container jeu (max-height:372px) and (min-width:640px){.pick{grid-template-columns:repeat(7,1fr)}}
 .voile{opacity:.35}.mini.mort[data-phase=demo] .hint{left:50%;max-width:80%;font-size:20px}.mini .paper td small{display:block;font:600 11px/1.1 Fredoka,sans-serif;color:#c3202c;white-space:nowrap}
+/* Éliminé : tomates, et « Passer » quand on joue seul */
+.mini .skip{position:absolute;left:var(--sl);bottom:18px;min-height:50px;padding:0 20px;font-size:19px}.mini .skip[hidden]{display:none}
+.splat{position:absolute;inset:0;pointer-events:none;opacity:0;--t:rgba(222,30,30,.93);background:radial-gradient(circle at 34% 42%,var(--t) 0 13%,transparent 13.4%),radial-gradient(circle at 60% 34%,var(--t) 0 10%,transparent 10.4%),radial-gradient(circle at 52% 64%,var(--t) 0 12%,transparent 12.4%),radial-gradient(circle at 74% 58%,var(--t) 0 6%,transparent 6.4%),radial-gradient(circle at 22% 68%,var(--t) 0 5%,transparent 5.4%),radial-gradient(circle at 45% 20%,var(--t) 0 5%,transparent 5.4%)}.splat.on{animation:splat 1.7s ease-in forwards}@keyframes splat{0%{opacity:1;transform:rotate(var(--r)) scale(.4)}8%{transform:rotate(var(--r)) scale(1.05)}55%{opacity:.95;transform:rotate(var(--r)) scale(1)}100%{opacity:0;transform:rotate(var(--r)) scale(1.05)}}
+.mini[data-jeu=cocos]:not([data-phase=demo]) .hint{top:auto;bottom:14px!important}.mini[data-phase=demo] .quiz .q{margin-right:58px}

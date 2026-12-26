@@ -61,7 +61,7 @@
     return {
       camera: { look: [0, 3.15, 0], tilt: .2, halfW: 5, halfH: 4 },
       event(e) {
-        if (e.t === 'press' && e.id === st.me) st.tag(e.id, 'Tu as appuyé !'); if (e.t !== 'show') return; // les autres appuis ne se voient pas
+        if (e.t === 'press' && e.id === st.me) st.tag(e.id, '✔'); if (e.t !== 'show') return; // les autres appuis ne se voient pas
         const v = sim.press[sim.round][e.id], s = stand[e.id]; st.tag(e.id, v === undefined ? 'Pas appuyé !' : sec(v), e.gap <= 50 ? 'good' : e.gap > 150 ? 'bad' : '', v === undefined ? '' : e.gap <= 10 ? 'pile !' : v < GOAL ? 'trop tôt' : 'trop tard'); if (e.best) winner = e.gap < MISS ? e.id : null; s.mood = e.best && e.gap < MISS ? 'top' : e.gap > 150 ? 'sad' : 'ok'; s.k = 0; if (s.mood === 'top') st.burst(st.pilots[e.id].root.position, 16); else if (s.mood === 'sad' && e.id === st.me) st.shake(.12);
       },
       update(dt, T) {
