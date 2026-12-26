@@ -6,7 +6,7 @@ Course de karts en 3D dans le navigateur : 8 pilotes, 9 circuits, 3 coupes, obje
 
 **Jouer en ligne (8 joueurs max) :** https://zinzin-kart.zinzins.workers.dev (Worker Cloudflare `zinzin-kart`, à mettre à jour à part : fusionner dans `main` ne suffit pas). L'ancienne adresse `/kart/` du serveur du quiz y renvoie. En local, `npm run start:kart` lance le jeu seul, sans le quiz. Créer un salon, partager le lien, chacun choisit son pilote et « Ma voiture », l'hôte lance une course ou un championnat de 3, 6 ou 9 courses (points comptés par le serveur). Chaque joueur calcule son kart, l'un d'eux calcule les robots ; en cas de coupure, un autre prend le relais et la place est gardée 25 s.
 
-**Voitures :** le pilote ne change que l'apparence. La vitesse, la reprise, les virages, l'herbe et le poids viennent de la voiture (`AUTOS`) et des roues (`ROUES`), dans `js/models.js`. Une balle part derrière avec le joystick tiré vers soi, et arrête une abeille.
+**Voitures :** le pilote ne change que l'apparence. La vitesse, la reprise, les virages, l'herbe et le poids viennent de la voiture (`AUTOS`) et des roues (`ROUES`), dans `js/models.js`. Une balle part derrière avec le joystick tiré vers soi, et arrête une abeille. Rester derrière un kart (`aspire()`) donne un turbo.
 
 | Fichier | Rôle |
 |---|---|
