@@ -14,7 +14,7 @@ save.best = save.best || {};
 const persist = () => { try { localStorage.setItem('zinzin-kart', JSON.stringify(save)); } catch (e) { /* stockage indisponible */ } };
 if (!save.v) { if (save.track === 3) save.track = 6; save.v = 2; }
 if (save.v < 3) { if (save.track >= 6) save.track += 3; save.v = 3; } // l'ancien Grand Prix était le 4e choix
-const CUPS = ['Coupe Mangue', 'Coupe Bonbon', 'Coupe Perle'], CUP = TRACKS.length, SHORT = ['#0f9bb5', '#4a8fd0', '#8a2f92', '#c4461c', '#2f8f4a', '#e0559a', '#5a4688', '#d9813a', '#1f88b4']; // une coupe = 3 circuits à la suite
+const CUPS = ['Coupe Mangue', 'Coupe Bonbon', 'Coupe Perle'], COUPES = [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9]], court = t => t.name.split(' ').pop(), CUP = TRACKS.length, SHORT = ['#0f9bb5', '#4a8fd0', '#8a2f92', '#c4461c', '#2f8f4a', '#e0559a', '#5a4688', '#d9813a', '#1f88b4', '#5b9be0']; // COUPES : circuits courus à la suite
 let sel = { racer: clamp(save.racer | 0, 0, 7), track: clamp(save.track === undefined ? 0 : save.track | 0, 0, CUP + CUPS.length - 1), level: clamp(save.level === undefined ? 1 : save.level | 0, 0, 2) };
 
 /* ---------- Rendu ---------- */
@@ -101,7 +101,7 @@ function setupGrid(ids, player, names = {}, looks = {}) {
   finishers = 0; raceT = 0;
   ids.forEach((id, i) => {
     const r = dress(RACERS[id], looks[id] || (id === player ? myLook(id) : !names[id] && botLook(id))), u = world.N - 4 - i * 2.6, lat = i % 2 ? 3.4 : -3.4, p = world.at(u), m = makeKart(r), blob = new THREE.Mesh(blobGeo, blobMat);
-    const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
+    const k = { r, id, m, blob, me: id === player, human: id === player || !!names[id], name: names[id] || r.name, net: null, x: p.x + p.rx * lat, z: p.z + p.rz * lat, y: 0, vy: 0, h: p.h, va: p.h, v: 0, st: 0, i: Math.round(u) % world.N, u, lat, prog: u - world.N, gy: 0, q: p, way: null, plan: null, air: 0, grounded: true, dr: 0, charge: 0, boost: 0, spin: 0, spinA: 0, inv: 0, small: 0, shield: 0, coins: 0, item: null, n: 0, roll: 0, lane: lat, laneT: 0, useT: 0, lap: 0, lapT: 0, best: 1e9, done: 0, slow: 0, wrong: 0, vis: 0, skill: 1 + (Math.random() - .5) * .035, rot: 0, lastAim: 0, sq: 1 };
     k.y = k.gy = world.ground(u, lat); scene.add(m.root, blob); karts.push(k); if (k.me) me = k; else if (names[id]) m.root.add(k.tag = nameTag(names[id]));
   });
   // les adversaires les plus en forme changent à chaque course
@@ -111,12 +111,24 @@ function setupGrid(ids, player, names = {}, looks = {}) {
 }
 
 /* ---------- Repérage sur le circuit ---------- */
+/* k.way : le chemin en plus où l'on roule (null sur la piste), k.wi et k.wu : l'endroit sur ce chemin. k.u reste l'avancée sur la piste. k.q : le morceau de route sous les roues. */
 function locate(k) {
-  const { P, N } = world; let b = 1e9, bi = k.i;
-  for (let d = -8; d <= 8; d++) { const i = ((k.i + d) % N + N) % N, q = P[i], e = (q.x - k.x) ** 2 + (q.z - k.z) ** 2; if (e < b) { b = e; bi = i; } }
-  const q = P[bi], dx = k.x - q.x, dz = k.z - q.z, old = k.u;
-  k.i = bi; k.u = (bi + (dx * q.tx + dz * q.tz) / STEP + N) % N; k.lat = dx * q.rx + dz * q.rz;
+  const { P, N, ways } = world, old = k.u; let w = k.way && onWay(k.way, k.x, k.z, k.wi - 8, k.wi + 8);
+  if (w && (w.end || Math.abs(w.lat) > w.w.wall + 8)) w = null;
+  if (w) k.i = ((Math.round(w.q.at) % N) + N) % N;
+  let b = 1e9, bi = k.i; for (let d = -8; d <= 8; d++) { const i = ((k.i + d) % N + N) % N, q = P[i], e = (q.x - k.x) ** 2 + (q.z - k.z) ** 2; if (e < b) { b = e; bi = i; } }
+  const q = P[bi], dx = k.x - q.x, dz = k.z - q.z, lat = dx * q.rx + dz * q.rz, f = (dx * q.tx + dz * q.tz) / STEP, out = Math.abs(lat) > WALLIN || Math.abs(f) > 2; k.path = false;
+  if (!w && (out || Math.abs(lat) > ROAD)) for (const o of ways) if (k.i > o.u0 - 14 && k.i < o.u1 + 14) { const r = onWay(o, k.x, k.z); if (r.end || Math.abs(r.lat) > o.wall - .55) continue; if (out) w = r; else k.path = Math.abs(r.lat) < o.road; }
+  if (w && out) { k.way = w.w; k.wi = w.i; k.wu = w.u; k.q = w.q; k.lat = w.lat; k.u = (w.q.at + clamp(w.u - w.i, -1, 1) * (w.w.Q[Math.min(w.w.n, w.i + 1)].at - w.w.Q[Math.max(0, w.i - 1)].at) / 2 + N) % N; }
+  else { k.way = null; k.i = bi; k.u = (bi + f + N) % N; k.lat = lat; k.q = q; }
   let du = k.u - old; if (du > N / 2) du -= N; if (du < -N / 2) du += N; return du;
+}
+const wallOf = k => (k.way ? k.way.wall - .55 : WALLIN), offRoad = k => !k.path && Math.abs(k.lat) > (k.way ? k.way.road : ROAD) + .3;
+const floor = (k, d = 0) => (k.way ? world.groundWay(k.way, k.wu + d, k.lat) : world.ground(k.u + d, k.lat));
+/* La route n échantillons plus loin, sur le chemin suivi ou choisi. */
+function ahead(k, n) {
+  const w = k.way || k.plan; if (!w) return world.at(k.u + n);
+  const j = k.way ? k.wu + n : k.u + n - w.u0; return j < 0 ? world.at(k.u + n) : j <= w.n ? w.Q[Math.round(j)] : world.at(w.u1 + j - w.n);
 }
 const near2 = (a, b, r) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < r * r;
 function rank() { order = [...karts].sort((a, b) => (a.done && b.done) ? a.time - b.time : a.done ? -1 : b.done ? 1 : b.prog - a.prog); order.forEach((k, i) => { k.pos = i + 1; }); }
@@ -141,7 +153,7 @@ function drawItem(k) {
 }
 /* La super abeille est un dessin (img/reine.webp) toujours face à la caméra ; le modèle 3D sert de secours tant qu'il n'est pas chargé. */
 let reineMat = null; loadImage('reine.webp').then(i => { const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; reineMat = new THREE.SpriteMaterial({ map: t, alphaTest: .4, alphaToCoverage: true, fog: false }); }, () => { });
-function spawn(kind, k, extra) { const plat = kind === 'reine' && reineMat, mesh = plat ? new THREE.Sprite(reineMat) : new THREE.Mesh(geoOf(kind), itemMat); mesh.castShadow = !plat; scene.add(mesh); const o = Object.assign({ kind, mesh, own: k, x: k.x, y: k.y, z: k.z, i: k.i, u: k.u, lat: k.lat, t: 0 }, extra); objs.push(o); return o; }
+function spawn(kind, k, extra) { const plat = kind === 'reine' && reineMat, mesh = plat ? new THREE.Sprite(reineMat) : new THREE.Mesh(geoOf(kind), itemMat); mesh.castShadow = !plat; scene.add(mesh); const o = Object.assign({ kind, mesh, own: k, x: k.x, y: k.y, z: k.z, i: k.i, u: k.u, lat: k.lat, way: k.way, wi: k.wi, wu: k.wu, q: k.q, t: 0 }, extra); objs.push(o); return o; }
 function useItem(k, back) {
   if (!k.item || k.spin > 0 || k.fus > 0) return; if (k.item === 'reine' && premier() === k) { if (k.me) say('Tu es premier, garde-la !', 1.2, true); return; }
   const it = k.item, fx = Math.sin(k.h), fz = Math.cos(k.h);
@@ -179,23 +191,23 @@ function stepObjs(dt) {
   for (const o of objs) {
     o.t += dt; if (o.t > o.life) o.dead = true;
     if (o.kind === 'balle') {
-      o.x += o.vx * dt; o.z += o.vz * dt; locate(o); const q = world.at(o.i);
-      if (Math.abs(o.lat) > WALLIN) { const s = Math.sign(o.lat), nx = q.rx * s, nz = q.rz * s, d = o.vx * nx + o.vz * nz; if (d > 0) { o.vx -= 2 * d * nx; o.vz -= 2 * d * nz; burst(o.x, o.y, o.z, ['#fff'], 4, 4, .2, .4); o.b = (o.b || 0) + 1; if (o.b > 7) o.dead = true; } o.x -= nx * (Math.abs(o.lat) - WALLIN); o.z -= nz * (Math.abs(o.lat) - WALLIN); }
-      o.y = world.ground(o.u, o.lat) + .75; o.mesh.rotation.set(o.t * 14, o.t * 3, 0);
+      o.x += o.vx * dt; o.z += o.vz * dt; locate(o); const q = o.q, wall = wallOf(o);
+      if (Math.abs(o.lat) > wall) { const s = Math.sign(o.lat), nx = q.rx * s, nz = q.rz * s, d = o.vx * nx + o.vz * nz; if (d > 0) { o.vx -= 2 * d * nx; o.vz -= 2 * d * nz; burst(o.x, o.y, o.z, ['#fff'], 4, 4, .2, .4); o.b = (o.b || 0) + 1; if (o.b > 7) o.dead = true; } o.x -= nx * (Math.abs(o.lat) - wall); o.z -= nz * (Math.abs(o.lat) - wall); }
+      o.y = floor(o) + .75; o.mesh.rotation.set(o.t * 14, o.t * 3, 0);
     } else if (o.kind === 'abeille') {
       const g = o.tgt && !o.tgt.done ? o.tgt : null, v = 52; let tx, tz;
-      if (g && near2(o, g, 13)) { tx = g.x; tz = g.z; } else { const q = world.at(o.i + 5); tx = q.x; tz = q.z; }
+      if (g && near2(o, g, 13)) { tx = g.x; tz = g.z; } else { if (g && g.way && !o.way) o.plan = g.way; const q = ahead(o, 5); tx = q.x; tz = q.z; }
       const a = Math.atan2(tx - o.x, tz - o.z); o.a = o.a === undefined ? o.own.h : o.a + wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * v * dt; o.z += Math.cos(o.a) * v * dt; locate(o);
-      o.y = world.ground(o.u, 0) + 1.4 + Math.sin(o.t * 9) * .2; o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .15);
+      o.y = floor(o) + 1.4 + Math.sin(o.t * 9) * .2; o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .15);
     } else if (o.kind === 'reine') { // vole au-dessus de tout le monde jusqu'au premier, se balance devant lui, puis plonge
       if (!o.lock || !o.tgt || o.tgt.done) { o.tgt = premier() || null; o.lock = 0; } const g = o.tgt, pres = g && near2(o, g, 15);
       if (!g) o.dead = true;
       else if (o.lock || pres) {
         o.lock += dt; const q = Math.min(1, Math.max(0, (o.lock - .75) / .4)), av = 7 * (1 - q), b = Math.sin(o.lock * 9) * 2.2 * (1 - q), f = damp(16, dt), sx = Math.sin(g.va), cz = Math.cos(g.va); o.x = lerp(o.x, g.x + sx * av + cz * b, f); o.z = lerp(o.z, g.z + cz * av - sx * b, f); o.x += Math.sin(g.va) * g.v * dt * (1 - f); o.z += Math.cos(g.va) * g.v * dt * (1 - f); o.a += wrap(g.va + Math.PI - o.a) * damp(10, dt); locate(o); o.y = lerp(o.y, g.y + 1 + 2.4 * (1 - q), f);
         if (o.lock > 1.15 && mine(g)) { const e = { n: 'boum', k: g.id, o: o.o, x: g.x, y: g.y, z: g.z }; emit(e); explose(o, g.x, g.y, g.z); continue; } if (o.lock > 4) o.dead = true;
-      } else { const q = world.at(o.i + 5), a = Math.atan2(q.x - o.x, q.z - o.z); o.a += wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * 66 * dt; o.z += Math.cos(o.a) * 66 * dt; locate(o); o.y = lerp(o.y, world.ground(o.u, 0) + 5, damp(5, dt)); }
+      } else { const q = world.at(o.i + 5), a = Math.atan2(q.x - o.x, q.z - o.z); o.a += wrap(a - o.a) * damp(9, dt); o.x += Math.sin(o.a) * 66 * dt; o.z += Math.cos(o.a) * 66 * dt; locate(o); o.y = lerp(o.y, floor(o) + 5, damp(5, dt)); }
       o.mesh.rotation.set(0, o.a, Math.sin(o.t * 30) * .12); if (o.mesh.isSprite) o.mesh.material.rotation = Math.sin(o.t * 16) * .1; if ((o.fx = (o.fx || 0) - dt) <= 0) { o.fx = .04; puff(o.x - Math.sin(o.a) * 1.4, o.y, o.z - Math.cos(o.a) * 1.4, pick(['#ff8a1f', '#ffd23f', '#fff']), .4, .45); }
-    } else { if (!o.set) { o.set = 1; locate(o); if (Math.abs(o.lat) > WALLIN) o.lat = WALLIN * Math.sign(o.lat); } o.y = lerp(o.y, world.ground(o.u, o.lat) + .1, damp(12, dt)); }
+    } else { if (!o.set) { o.set = 1; locate(o); const wall = wallOf(o); if (Math.abs(o.lat) > wall) o.lat = wall * Math.sign(o.lat); } o.y = lerp(o.y, floor(o) + .1, damp(12, dt)); }
     o.mesh.position.set(o.x, o.y, o.z); o.mesh.scale.setScalar(Math.min(1, o.t * 6 + .1) * (o.kind === 'miel' ? 1.25 : o.kind === 'reine' ? o.mesh.isSprite ? 5.6 : 1.9 : 1));
     if (!o.dead && o.kind !== 'reine') for (const k of karts) if (mine(k) && !(k === o.own && o.t < .7) && near2(o, k, o.kind === 'miel' ? 1.9 : 2) && k.y - o.y < 1.6 && k.y - o.y > -2.4) { const ok = hit(k, { miel: 'Ça colle !', balle: 'Touché !', abeille: 'Piqué !' }[o.kind]); struck(o, k, ok); emit({ n: 'die', k: k.id, o: o.o, r: ok ? 1 : 0 }); o.dead = true; break; }
     // une balle arrête une abeille ; en ligne, c'est le joueur qui a tiré la balle qui décide
@@ -219,12 +231,12 @@ function aspire(k, dt) {
 /* ---------- Physique d'un kart ---------- */
 /* Super fusée : pilote toute seule, intouchable et renverse ceux qu'elle touche. S'arrête au bout de 6 s ou dans les trois premiers. */
 function stepFusee(k, dt) {
-  const { at } = world, d = 5 + k.v * .12, q = at(k.u + d), l = clamp(k.lat, -4, 4) * .6;
+  const d = 5 + k.v * .12, q = ahead(k, d), l = clamp(k.lat, -4, 4) * .6;
   for (const n of ['boost', 'small', 'shield']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt); k.spin = 0; k.inv = Math.max(k.inv, .2); k.held = false; k.asp = 0;
   k.v += (VMAX * LEVELS[sel.level].v * 1.75 - k.v) * damp(3.5, dt); const e = wrap(Math.atan2(q.x + q.rx * l - k.x, q.z + q.rz * l - k.z) - k.h); k.h += e * damp(12, dt); k.va = k.h; k.st += (clamp(-e * 2, -1, 1) - k.st) * damp(8, dt);
   k.x += Math.sin(k.h) * k.v * dt; k.z += Math.cos(k.h) * k.v * dt; k.prog += locate(k);
-  const o = Math.abs(k.lat) - ROAD; if (o > 0) { const p = at(k.i), s = Math.sign(k.lat); k.x -= p.rx * s * o; k.z -= p.rz * s * o; k.lat = ROAD * s; }
-  k.gy = world.ground(k.u, k.lat); k.y = Math.max(k.gy + .1, k.y + (k.gy + .75 - k.y) * damp(7, dt)); k.grounded = true; k.off = false; k.lastSl = 0; k.air = 0; k.hop = false; k.vy = 0;
+  const R = k.way ? k.way.road : ROAD, o = Math.abs(k.lat) - R; if (o > 0 && !k.path) { const p = k.q, s = Math.sign(k.lat); k.x -= p.rx * s * o; k.z -= p.rz * s * o; k.lat = R * s; }
+  k.gy = floor(k); k.y = Math.max(k.gy + .1, k.y + (k.gy + .75 - k.y) * damp(7, dt)); k.grounded = true; k.off = false; k.lastSl = 0; k.air = 0; k.hop = false; k.vy = 0;
   if ((k.fxT = (k.fxT || 0) - dt) <= 0) { k.fxT = .025; puff(k.x - Math.sin(k.h) * 3, k.y + .6, k.z - Math.cos(k.h) * 3, pick(['#ff7a1f', '#ffd23f', '#fff', '#8d8794']), .42, .5, (Math.random() - .5) * 3, 1, (Math.random() - .5) * 3); }
   tours(k, dt); if ((k.fus -= dt) <= 0 || k.pos <= 3 && k.fus < 5 || k.done) { k.fus = 0; k.inv = 1.5; k.v = Math.min(k.v, VMAX * 1.25); k.grounded = false; k.vy = 1; burst(k.x, k.y + 1, k.z, ['#ff7a1f', '#ffd23f', '#fff'], 16, 8, .35, .6); if (!k.done) boost(k, .7); }
 }
@@ -237,8 +249,8 @@ function stepKart(k, c, dt) {
   const L = LEVELS[sel.level], fly = !k.grounded;
   for (const n of ['boost', 'inv', 'small', 'shield']) if (k[n] > 0) k[n] = Math.max(0, k[n] - dt);
   if (k.roll > 0 && (k.roll -= dt) <= 0) { k.item = drawItem(k); k.n = 3; k.useT = 1 + Math.random() * 4; if (k.me) Sound.play('ready'); }
-  const off = !fly && Math.abs(k.lat) > ROAD + .3; k.off = off;
-  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= k.r.off; if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
+  const off = !fly && offRoad(k); k.off = off;
+  let max = VMAX * L.v * k.r.vmax * (1 + .005 * k.coins) * (c.rubber || 1); if (off && k.boost <= 0) max *= k.r.off; else if (k.way && k.way.cut && k.boost <= 0) max *= .86; /* terre : le piment fait vraiment la différence */ if (k.small > 0) max *= .7; if (k.boost > 0) max *= 1.3;
   if (k.spin > 0) { k.spin -= dt; k.v *= Math.exp(-2.3 * dt); k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; }
   else if (c.brk) { k.v -= (k.v > 0 ? 36 : 14) * dt; if (k.v < -9) k.v = -9; }
   else if (k.boost > 0) k.v += (max - k.v) * damp(5, dt);
@@ -260,18 +272,18 @@ function stepKart(k, c, dt) {
   if (k.spin > 0) w = 0; if (fly) w *= k.glide ? .8 : .55; k.h -= w * dt;
   k.va += wrap(k.h - k.va) * damp(k.dr ? 3.6 : c.turn ? 9 : world.def.grip, dt);
   k.x += Math.sin(k.va) * k.v * dt; k.z += Math.cos(k.va) * k.v * dt;
-  k.prog += locate(k);
+  const was = k.way; k.prog += locate(k); if (k.me && k.way && !was && !k.done && state === 'race') say(k.way.cut ? 'Raccourci !' : 'Route bis !', .9, true);
 
   // barrières
-  const q = world.at(k.i), over = Math.abs(k.lat) - WALLIN;
+  const q = k.q, wall = wallOf(k), over = Math.abs(k.lat) - wall;
   if (over > 0) {
-    const s = Math.sign(k.lat), nx = q.rx * s, nz = q.rz * s, vx = Math.sin(k.va) * k.v, vz = Math.cos(k.va) * k.v, vn = vx * nx + vz * nz; k.x -= nx * over; k.z -= nz * over; k.lat = WALLIN * s;
+    const s = Math.sign(k.lat), nx = q.rx * s, nz = q.rz * s, vx = Math.sin(k.va) * k.v, vz = Math.cos(k.va) * k.v, vn = vx * nx + vz * nz; k.x -= nx * over; k.z -= nz * over; k.lat = wall * s;
     if (vn > 0) { const back = k.v < 0, tx = vx - nx * vn * 1.15, tz = vz - nz * vn * 1.15, sp = Math.max(Math.hypot(tx, tz) - vn * .25, 0); if (back) k.v = -sp; else { k.va = Math.atan2(tx, tz); k.v = sp; k.h += wrap(k.va - k.h) * .35; } if (vn > 7) { k.dr = 0; k.charge = 0; if (k.me) { Sound.play('bump'); shake = Math.min(.4, vn * .02); } burst(k.x + nx, k.y + .8, k.z + nz, ['#fff', '#ffd23f'], 6, 5, .2, .4); } }
   }
 
   // hauteur
-  const gy = world.ground(k.u, k.lat);
-  if (k.grounded) { const sl = clamp((gy - k.gy) / dt, -9, 9); if (gy < k.y - .6) { const r = world.ramps.find(r => r.wing && Math.abs(k.u - r.i - r.len) < 5); k.glide = r ? 1 : 0; if (r && k.me) Sound.play('spark'); k.grounded = false; k.vy = Math.max(0, k.lastSl || 0) + 1.5; k.air = 0; k.hop = false; k.trick = 0; } else { k.y = gy; k.lastSl = sl; } }
+  const gy = floor(k);
+  if (k.grounded) { const sl = clamp((gy - k.gy) / dt, -9, 9); if (gy < k.y - .6) { const r = world.ramps.find(r => r.wing && !k.way && Math.abs(k.u - r.i - r.len) < 5); k.glide = r ? 1 : 0; if (r && k.me) Sound.play('spark'); k.grounded = false; k.vy = Math.max(0, k.lastSl || 0) + 1.5; k.air = 0; k.hop = false; k.trick = 0; } else { k.y = gy; k.lastSl = sl; } }
   else { k.vy -= GRAV * (k.glide ? .3 : 1) * (k.hop ? 1 : world.def.grav || 1) * dt; if (k.glide) k.vy = Math.max(k.vy, -7); k.y += k.vy * dt; k.air += dt; if (k.y <= gy) { k.y = gy; k.grounded = true; if (k.air > .35) { k.sq = .72; for (let i = 0; i < 6; i++) puff(k.x, k.y + .2, k.z, '#fff', .4, .5, (Math.random() - .5) * 7, 1.5, (Math.random() - .5) * 7); } if (k.trick) boost(k, .8); if (k.glide) boost(k, .6); k.glide = 0; k.trick = 0; k.air = 0; k.hop = false; } }
   k.gy = gy;
 
@@ -279,9 +291,9 @@ function stepKart(k, c, dt) {
   if (!k.done || k.me) {
     for (const b of world.boxes) if (b.t <= 0 && near2(b, k, 1.9) && k.y < b.y + 1.5) { b.t = 4; emit({ n: 'box', k: k.id, i: world.boxes.indexOf(b) }); giveItem(k); burst(b.x, b.y, b.z, ['#ffd23f', '#ff5fa0', '#27a7e0'], 10, 6, .22, .6); }
     for (const b of world.coins) if (b.t <= 0 && near2(b, k, 1.7) && k.y < b.y + 1.2) { b.t = 12; emit({ n: 'coin', k: k.id, i: world.coins.indexOf(b) }); if (k.coins < 10) k.coins++; if (k.me) Sound.play('coin'); }
-    if (k.grounded) for (const p of world.pads) { const d = k.u - p.i; if (Math.abs(d) < 2 && Math.abs(k.lat - p.l) < 2.9 && k.boost < .8) boost(k, 1); }
+    if (k.grounded) for (const p of world.pads) { if ((p.way || null) !== k.way) continue; const d = (p.way ? k.wu : k.u) - p.i; if (Math.abs(d) < 2 && Math.abs(k.lat - p.l) < 2.9 && k.boost < .8) boost(k, 1); }
   }
-  if (state !== 'grid') for (const g of world.gens) { const d = k.u - g.i; if (Math.abs(d) < 1.1 && Math.abs(k.lat - g.at(world.clock)) < (g.k.r || 2) && k.y < k.gy + 2 && hit(k, g.k.choc) && g.k.vol) { k.vy = g.k.vol; k.grounded = false; k.hop = false; k.trick = 0; k.air = 0; } }
+  if (state !== 'grid') if (!k.way) for (const g of world.gens) { const d = k.u - g.i; if (Math.abs(d) < 1.1 && Math.abs(k.lat - g.at(world.clock)) < (g.k.r || 2) && k.y < k.gy + 2 && hit(k, g.k.choc) && g.k.vol) { k.vy = g.k.vol; k.grounded = false; k.hop = false; k.trick = 0; k.air = 0; } }
   tours(k, dt);
   if (!k.done && state !== 'grid') {
     k.wrong = Math.cos(wrap(k.h - q.h)) < -.3 && k.v > 3 ? k.wrong + dt : 0;
@@ -309,12 +321,15 @@ function collide() {
 
 /* ---------- Adversaires ---------- */
 function brain(k, dt) {
-  const c = { acc: true, brk: false, steer: 0, drift: false, turn: 1.6 }, { N, at } = world, ahead = 4 + Math.abs(k.v) * .17, i = k.u + ahead, q = at(i);
-  if ((k.laneT -= dt) <= 0) { k.laneT = 2 + Math.random() * 3; k.lane = (Math.random() - .5) * 9; if (!k.item && k.roll <= 0) for (const b of world.boxes) { const d = (b.i - k.u + N) % N; if (d > 6 && d < 40 && b.t <= 0) { k.lane = pick([-6, -3, 0, 3, 6]); k.laneT = 2.2; break; } } }
-  let cur = 0; for (let j = 2; j < 22; j += 4) cur += at(k.u + j).k / 5;
-  let l = clamp(k.lane * (1 - Math.min(.7, Math.abs(cur) * 18)) + clamp(cur * 190, -5.5, 5.5), -ROAD + 1.4, ROAD - 1.4);
-  for (const o of objs) if (o.kind === 'miel') { const d = (o.u - k.u + N) % N; if (d < 18 && Math.abs(o.lat - l) < 2.4) l += (l > o.lat ? 1 : -1) * 3.2 * (l > 5 ? -1 : l < -5 ? -1 : 1); }
-  for (const g of world.gens) { const d = (g.i - k.u + N) % N; if (d < 22) { const x = g.at(world.clock + d * STEP / Math.max(8, k.v)); const r = (g.k.r || 2) + 1.4; if (Math.abs(x - l) < r) l = clamp(x + (x > 0 ? -r - 1 : r + 1), -ROAD + 1, ROAD - 1); } }
+  const c = { acc: true, brk: false, steer: 0, drift: false, turn: 1.6 }, { N } = world, far = 4 + Math.abs(k.v) * .17;
+  // à l'approche d'un chemin : on le prend parfois, plus volontiers le raccourci avec un turbo en poche
+  for (const w of world.ways) { const d = w.u0 - k.u; if (d > 0 && d < 24) { if (k.seen !== w) { k.seen = w; k.plan = Math.random() < (w.cut ? (k.item === 'piment' || k.item === 'trio' ? .8 : .3) : .5) ? w : null; } } else if (k.seen === w && (k.u > w.u1 || k.u < w.u0 - 40)) k.seen = k.plan = null; }
+  const q = ahead(k, far), on = q.at === undefined ? null : k.way || k.plan, half = on ? on.road : ROAD;
+  if ((k.laneT -= dt) <= 0) { k.laneT = 2 + Math.random() * 3; k.lane = (Math.random() - .5) * 9; if (!k.item && k.roll <= 0) for (const b of world.boxes) { const d = (b.i - k.u + N) % N; if (d > 6 && d < 40 && b.t <= 0 && (b.way || null) === k.way) { k.lane = pick([-6, -3, 0, 3, 6]); k.laneT = 2.2; break; } } }
+  let cur = 0; for (let j = 2; j < 22; j += 4) cur += ahead(k, j).k / 5;
+  let l = clamp(k.lane * (1 - Math.min(.7, Math.abs(cur) * 18)) + clamp(cur * 190, -5.5, 5.5), -half + 1.4, half - 1.4);
+  for (const o of objs) if (o.kind === 'miel' && o.way === k.way) { const d = (o.u - k.u + N) % N; if (d < 18 && Math.abs(o.lat - l) < 2.4) l += (l > o.lat ? 1 : -1) * 3.2 * (l > 5 ? -1 : l < -5 ? -1 : 1); }
+  if (!on) for (const g of world.gens) { const d = (g.i - k.u + N) % N; if (d < 22) { const x = g.at(world.clock + d * STEP / Math.max(8, k.v)); const r = (g.k.r || 2) + 1.4; if (Math.abs(x - l) < r) l = clamp(x + (x > 0 ? -r - 1 : r + 1), -ROAD + 1, ROAD - 1); } }
   const e = wrap(Math.atan2(q.x + q.rx * l - k.x, q.z + q.rz * l - k.z) - k.h); c.steer = clamp(-e * 3, -1, 1);
   if (Math.abs(e) > .7 && k.v > 16) c.acc = false;
   const hs = karts.filter(h => h.human && !h.done), gap = hs.length && !k.human ? (hs.reduce((t, h) => t + h.prog, 0) / hs.length - k.prog) * STEP : 0; c.rubber = LEVELS[sel.level].ai * k.skill * (1 + clamp(gap / 130, -1, 1) * .055);
@@ -326,7 +341,7 @@ function brain(k, dt) {
     const f = order[k.pos - 2], g = f ? (f.prog - k.prog) * STEP : 99; const straight = Math.abs(cur) < .012;
     if (k.item === 'piment' || k.item === 'trio' ? straight : k.item === 'balle' ? g < 28 && straight : k.item === 'abeille' ? f && (!f.human || T - f.lastAim > 9) : true) { if (k.item === 'abeille' && f.human) f.lastAim = T; useItem(k); k.useT = 1.2; } else k.useT = .3;
   }
-  if (Math.abs(k.v) < 3 && k.spin <= 0) { if ((k.slow += dt) > 2) { const p = at(k.i); k.x = p.x; k.z = p.z; k.h = k.va = p.h; k.v = 8; k.slow = 0; } } else k.slow = 0;
+  if (Math.abs(k.v) < 3 && k.spin <= 0) { if ((k.slow += dt) > 2) { const p = k.q; k.x = p.x; k.z = p.z; k.h = k.va = p.h; k.v = 8; k.slow = 0; } } else k.slow = 0;
   return c;
 }
 
@@ -431,7 +446,7 @@ function stepRemote(k, dt) {
   if (Math.hypot(n.x - k.x, n.z - k.z) > 14) { k.x = n.x; k.z = n.z; k.h = n.h; }
   // le kart avance à sa vitesse connue et rejoint en douceur sa vraie place : vite s'il en est loin, sans trembler s'il en est près
   k.v += (n.v - k.v) * damp(12, dt); k.va += wrap(n.va - k.va) * damp(12, dt); k.x += Math.sin(n.va) * n.v * dt; k.z += Math.cos(n.va) * n.v * dt; const a = damp(2.5 + Math.min(9, Math.hypot(n.x - k.x, n.z - k.z) * 1.1), dt); k.x += (n.x - k.x) * a; k.z += (n.z - k.z) * a; k.h += wrap(n.h - k.h) * damp(10, dt);
-  k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = world.ground(k.u, k.lat); k.off = Math.abs(k.lat) > ROAD + .3 && k.grounded; k.y = k.grounded && !(k.fus > 0) ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
+  k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = floor(k); k.off = offRoad(k) && k.grounded; k.y = k.grounded && !(k.fus > 0) ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
 }
 Net.on.e = m => {
   const e = m.e, k = online && karts.find(q => q.id === e.k); if (!k) return;
@@ -503,12 +518,12 @@ function lobby() {
   const boss = r.players.find(p => p.pid === r.host), focus = document.activeElement && document.activeElement.id, top = $('card').scrollTop;
   $('card').innerHTML = `<div id="lob"><div><div class="code"><span>Code du salon</span><b>${esc(r.code)}</b><button id="lob-inv" class="big alt">Copier le lien</button></div><ul>${[...Array(8)].map((_, i) => { const p = r.players[i]; return p ? `<li class="${p === me_ ? 'me' : ''}"><img src="${face(p.racer, p.look)}" alt=""><span>${esc(p.name)}</span><small>${!p.on ? 'déconnecté' : p.pid === r.host ? 'hôte' : ''}</small></li>` : '<li class="free">Place libre</li>'; }).join('')}</ul></div>
     <div><div class="tete"><h3>Ton pilote</h3><button id="lob-car" class="big gold" ${busy ? 'disabled' : ''}>Ma voiture : ${BODIES[save.auto[0]].name}</button></div><div id="lob-r">${RACERS.map((x, i) => { const p = taken.get(i); return `<button id="lr-${i}" style="--c:${x.kart}" aria-label="${x.name}" aria-pressed="${p === me_}" ${busy || p && p !== me_ ? 'disabled' : ''}><img src="${face(i, p ? p.look : myLook(i))}" alt=""></button>`; }).join('')}</div>
-    <div class="seg mode">${[[1, '1 course'], [3, '3 courses'], [6, '6 courses'], [9, '9 courses']].map(([n, t]) => `<button id="lm-${n}" aria-pressed="${(r.races || 1) === n}" ${dis}>${t}</button>`).join('')}</div>${r.races > 1 ? `<p class="hasard">${r.races === 9 ? 'Les 9 circuits, dans un ordre' : `${r.races} circuits tirés`} au hasard</p>` : `<div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" class="pic" style="--pic:url(img/mini${i + 1}.jpg)" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div>`}<div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
+    <div class="seg mode">${[[1, '1 course'], [3, '3 courses'], [6, '6 courses'], [10, '10 courses']].map(([n, t]) => `<button id="lm-${n}" aria-pressed="${(r.races || 1) === n}" ${dis}>${t}</button>`).join('')}</div>${r.races > 1 ? `<p class="hasard">${r.races === 10 ? 'Les 10 circuits, dans un ordre' : `${r.races} circuits tirés`} au hasard</p>` : `<div class="seg six">${TRACKS.map((t, i) => `<button id="lt-${i}" class="pic" style="--pic:url(img/mini${i + 1}.jpg)" aria-pressed="${r.track === i}" ${dis}>${t.name}</button>`).join('')}</div>`}<div class="seg">${LEVELS.map((t, i) => `<button id="ll-${i}" aria-pressed="${r.level === i}" ${dis}>${t.name}</button>`).join('')}</div><div class="seg"><button id="lb-1" aria-pressed="${r.bots}" ${dis}>Avec robots</button><button id="lb-0" aria-pressed="${!r.bots}" ${dis}>Entre nous</button></div>
     <div class="row">${busy ? '<p class="wait">Une course est en cours, la prochaine arrive.</p>' : h ? `<button id="lob-go" class="big" ${alone ? 'disabled' : ''}>${alone ? 'Il faut 2 joueurs' : r.races > 1 ? 'C\'est parti !' : 'Lancer la course'}</button>` : `<p class="wait">${esc(boss ? boss.name : 'L\'hôte')} va lancer la course.</p>`}<button id="lob-out" class="link">Quitter le salon</button></div></div></div>`;
   $('card').classList.add('wide'); $('panel').hidden = false; $('card').scrollTop = top; if (focus && $(focus)) $(focus).focus({ preventScroll: true });
   $('lob-car').onclick = () => { Sound.play('ui'); choix = true; carPick(); };
   RACERS.forEach((_, i) => { $('lr-' + i).onclick = () => { save.racer = i; persist(); Net.send({ t: 'set', racer: i }); }; }); if (r.races === 1) TRACKS.forEach((_, i) => { $('lt-' + i).onclick = () => Net.send({ t: 'set', track: i }); }); LEVELS.forEach((_, i) => { $('ll-' + i).onclick = () => Net.send({ t: 'set', level: i }); });
-  for (const n of [1, 3, 6, 9]) $('lm-' + n).onclick = () => Net.send({ t: 'set', races: n });
+  for (const n of [1, 3, 6, 10]) $('lm-' + n).onclick = () => Net.send({ t: 'set', races: n });
   $('lb-1').onclick = () => Net.send({ t: 'set', bots: true }); $('lb-0').onclick = () => Net.send({ t: 'set', bots: false }); if ($('lob-go')) $('lob-go').onclick = () => { full(); Net.send({ t: 'start' }); };
   $('lob-out').onclick = () => { Net.leave(); closeOnline(); };
   $('lob-inv').onclick = async e => { const b = e.currentTarget, url = location.href.split(/[?#]/)[0] + '?salon=' + r.code; try { if (touch.on && navigator.share) await navigator.share({ title: 'Zinzin Kart', text: 'Rejoins ma course !', url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié'; } } catch (x) { if (x.name !== 'AbortError') b.textContent = 'Donne le code ' + r.code; } };
@@ -530,7 +545,7 @@ function full(force) { if (!(touch.on || force) || !document.documentElement.req
 
 /* ---------- Affichage des karts ---------- */
 function pose(k, dt) {
-  const m = k.m, g = world, f = k.u + 1.2 / STEP, hf = g.ground(f, k.lat), hb = g.ground(k.u - .6, k.lat), al = Math.cos(wrap(k.h - g.at(k.i).h));
+  const m = k.m, hf = floor(k, 1.2 / STEP), hb = floor(k, -.6), al = Math.cos(wrap(k.h - k.q.h));
   k.sq += (1 - k.sq) * damp(9, dt); k.vis += ((k.dr ? -k.dr * .3 : 0) - k.vis) * damp(10, dt);
   m.root.position.set(k.x, k.y + (state === 'grid' ? k.rev || 0 : 0), k.z); m.root.rotation.y = k.h + k.vis + (k.spin > 0 ? k.spinA : 0);
   const pitch = k.grounded ? -Math.atan2(hf - hb, 2.4) * al : clamp(-k.vy * .025, -.3, .3); m.tilt.rotation.x += (pitch - m.tilt.rotation.x) * damp(12, dt || .1); m.tilt.rotation.z += (k.st * .06 * Math.min(1, Math.abs(k.v) / 20) + (k.dr ? k.dr * .07 : 0) - m.tilt.rotation.z) * damp(8, dt);
@@ -595,7 +610,7 @@ let mapBase = null, mapXY = null;
 function drawMapBase() {
   const { P, N } = world, xs = P.map(p => p.x), zs = P.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), s = 224 / Math.max(x1 - x0, z1 - z0);
   mapXY = p => [130 + (p.x - (x0 + x1) / 2) * s, 130 + (p.z - (z0 + z1) / 2) * s]; mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 260; const c = mapBase.getContext('2d');
-  c.lineJoin = 'round'; for (const [w, col] of [[20, 'rgba(42,26,46,.85)'], [11, '#fff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); P.forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); }
+  c.lineJoin = 'round'; for (const [w, col] of [[20, 'rgba(42,26,46,.85)'], [11, '#fff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); P.forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); for (const o of world.ways) { c.lineWidth = w * .62; c.strokeStyle = w > 15 ? col : o.cut ? '#ffd23f' : '#8fd0ff'; c.beginPath(); o.Q.slice(o.s - 4, o.e + 5).forEach((p, i) => { const [x, y] = mapXY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } }
   const [x, y] = mapXY(P[0]); c.fillStyle = '#e8262c'; c.fillRect(x - 3, y - 11, 6, 22);
 }
 const roulette = Object.keys(ITEMS);
@@ -611,14 +626,14 @@ function hud(dt) {
 }
 
 /* ---------- Écrans ---------- */
-function preview() { if (state !== 'menu') return; loadWorld(sel.track < CUP ? sel.track : (sel.track - CUP) * 3); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
+function preview() { if (state !== 'menu') return; loadWorld(sel.track < CUP ? sel.track : COUPES[sel.track - CUP][0]); const ids = RACERS.map((_, i) => i).filter(i => i !== sel.racer); setupGrid([sel.racer, ...ids], sel.racer); }
 function menu() { stopFete(); online = null; screen = ''; shown = false; state = 'menu'; gp = null; Sound.music(null); $('menu').hidden = false; $('hud').hidden = true; $('panel').hidden = $('poster').hidden = true; document.body.classList.add('in-menu'); Sound.engine(-1, 0, 0); garage(false); preview(); }
 const radio = (host, list, key, onPick) => { host.innerHTML = list.map((x, i) => `<button role="radio" id="${host.id}-${i}" aria-checked="${sel[key] === i}" aria-label="${x.label}" class="${x.img ? x.img.includes('url') ? 'pic cup' : 'pic' : ''}" style="${x.o === undefined ? '' : `order:${x.o};`}--c:${x.c || ''}${x.img ? `;--pic:url(img/${x.img}.jpg)` : ''}">${x.html}</button>`).join(''); [...host.children].forEach((b, i) => { b.onclick = () => { sel[key] = i; save[key] = i; persist(); Sound.init(); Sound.play('ui'); [...host.children].forEach((d, j) => d.setAttribute('aria-checked', j === i)); onPick(); }; }); };
 const outline = TRACKS.map(t => { const { P } = buildPath(t), X = P.map(p => p.x), Z = P.map(p => p.z), x = Math.min(...X) - 12, z = Math.min(...Z) - 12; return `<svg viewBox="${x} ${z} ${Math.max(...X) - x + 12} ${Math.max(...Z) - z + 12}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 6 === 0).map(p => p.x.toFixed(0) + ' ' + p.z.toFixed(0)).join('L')}Z"/></svg>`; });
 function drawMenu() {
   radio($('racers'), RACERS.map((r, i) => ({ label: r.name, c: r.kart, html: `<img src="${face(i, myLook(i))}" alt="">` })), 'racer', () => { who(); preview(); });
-  const info = () => { const t = TRACKS[sel.track], b = t && save.best[t.id]; $('track-info').textContent = t ? b ? 'Record ' + fmt(b.t) : t.note : TRACKS.slice((sel.track - CUP) * 3, (sel.track - CUP) * 3 + 3).map(x => x.name.split(' ')[1]).join(', '); };
-  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, o: Math.floor(i / 3) * 4 + i % 3, c: SHORT[i], img: `mini${i + 1}`, html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, o: i * 4 + 3, c: ['#e8262c', '#d98200', '#1f7fae'][i], img: `mini${i * 3 + 1}.jpg), url(img/mini${i * 3 + 2}.jpg), url(img/mini${i * 3 + 3}`, html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
+  const info = () => { const t = TRACKS[sel.track], b = t && save.best[t.id]; $('track-info').textContent = t ? b ? 'Record ' + fmt(b.t) : t.note : COUPES[sel.track - CUP].map(i => court(TRACKS[i])).join(', '); };
+  radio($('tracks'), [...TRACKS.map((t, i) => ({ label: t.name, c: SHORT[i], img: `mini${i + 1}`, html: `${outline[i]}<b>${t.name}</b>` })), ...CUPS.map((n, i) => ({ label: `Grand Prix, ${n}`, c: ['#e8262c', '#d98200', '#1f7fae'][i], img: COUPES[i].map(t => `mini${t + 1}`).join('.jpg), url(img/'), html: `<svg viewBox="0 0 100 80" aria-hidden="true" style="stroke-width:7"><path d="M30 10H70V34A20 20 0 0 1 30 34ZM30 16H14V22A16 14 0 0 0 31 38M70 16H86V22A16 14 0 0 1 69 38M50 54V68M34 72H66"/></svg><b>${n}</b>` }))], 'track', () => { info(); preview(); }); info();
   radio($('levels'), LEVELS.map(l => ({ label: l.name, html: l.name })), 'level', () => {}); who();
 }
 function who() { const r = dress(RACERS[sel.racer], myLook(sel.racer)); $('who-name').textContent = r.name; $('stats').innerHTML = `<p>${BODIES[r.body].name}, roues ${ROUES[r.roue].name.toLowerCase()}</p>` + BARRES.slice(0, 3).map(([n, f]) => `<div>${n}<i style="--v:${clamp(f(r), 8, 100)}%"></i></div>`).join(''); }
@@ -659,7 +674,7 @@ function startRace(track, grid, names, looks) {
 }
 const shuffled = () => { const a = RACERS.map((_, i) => i).filter(i => i !== sel.racer).sort(() => Math.random() - .5); a.splice(5, 0, sel.racer); return a; };
 $('online').onclick = () => { Sound.init(); entry(); };
-$('go').onclick = () => { Sound.init(); full(); if (sel.track >= CUP) { const c = sel.track - CUP; gp = season(CUPS[c], [0, 1, 2].map(i => c * 3 + i)); startRace(gp.list[0], shuffled()); } else { gp = null; startRace(sel.track, shuffled()); } };
+$('go').onclick = () => { Sound.init(); full(); if (sel.track >= CUP) { const c = sel.track - CUP; gp = season(CUPS[c], COUPES[c]); startRace(gp.list[0], shuffled()); } else { gp = null; startRace(sel.track, shuffled()); } };
 function panel(html, acts) { $('card').classList.remove('wide'); $('card').innerHTML = html + `<div class="row">${acts.map((a, i) => `<button id="act-${i}" class="big ${i ? 'alt' : ''}">${a[0]}</button>`).join('')}</div>`; $('panel').hidden = false; acts.forEach((a, i) => { $('act-' + i).onclick = () => { Sound.play('ui'); a[1](); }; }); $('act-0').focus({ preventScroll: true }); $('card').scrollTop = 0; }
 const row = (k, i, a, b) => `<li class="${k.me ? 'me' : ''}"><b>${i + 1}</b><img src="${pics[k.r.id]}" alt=""><span>${esc(k.name)}</span><span>${a}</span><em>${b}</em></li>`;
 function results() {
@@ -673,7 +688,7 @@ const place = p => p === 1 ? '1er' : p + 'e';
 /* Classement aux points, partagé par les coupes, le championnat et le jeu en ligne : lignes { id, name, img, pts, gain, me } déjà triées. */
 const table = l => `<ol class="table">${l.map((x, i) => `<li class="${x.me ? 'me' : ''}"><b>${i + 1}</b><img src="${x.img}" alt=""><span>${esc(x.name)}</span><span>${x.gain ? '+' + x.gain : ''}</span><em>${x.pts} pts</em></li>`).join('')}</ol>`;
 const podium = l => `<div class="podium">${[1, 0, 2].map(i => l[i] ? `<div class="p${i + 1}"><img src="${l[i].img}" alt=""><b>${esc(l[i].name)}</b><i>${i + 1}</i></div>` : '').join('')}</div>`;
-const steps = (list, n) => `<div class="steps">${list.map((t, i) => `<span class="pic ${i < n ? 'done' : i === n ? 'next' : ''}" style="--pic:url(img/mini${t + 1}.jpg)">${i < n ? '✓ ' : ''}${TRACKS[t].name.split(' ')[1]}</span>`).join('')}</div>`;
+const steps = (list, n) => `<div class="steps">${list.map((t, i) => `<span class="pic ${i < n ? 'done' : i === n ? 'next' : ''}" style="--pic:url(img/mini${t + 1}.jpg)">${i < n ? '✓ ' : ''}${court(TRACKS[t])}</span>`).join('')}</div>`;
 function standings() {
   const list = karts.slice().sort((a, b) => gp.pts[b.id] - gp.pts[a.id] || gp.wins[b.id] - gp.wins[a.id] || a.pos - b.pos), len = gp.list.length, end = gp.n >= len, p = list.indexOf(me) + 1, g = gp;
   const l = list.map(k => ({ id: k.id, name: k.name, img: pics[k.r.id], pts: g.pts[k.id], gain: g.gain[k.id], me: k.me }));
@@ -708,7 +723,7 @@ $('help-btn').onclick = () => panel(`<h3>Comment jouer</h3>${HELP()}<p>Tiens un 
 let last = 0, slowN = 0, frames = 0, acc = 0;
 function draw(dt) { if (!fete) for (const k of karts) pose(k, dt); camera(dt); world.update(dt, T, cam, fete ? fete.group.position : me.m.root.position); if (state !== 'menu' && !fete) hud(dt); if (flash > 0) { flash = Math.max(0, flash - dt * 2.5); renderer.toneMappingExposure = 1; $('view').style.filter = flash > .05 ? `brightness(${1 + flash * 1.6})` : ''; } renderer.render(scene, cam); }
 function frame(t) {
-  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (paused || window.__hold) return; if (online && raw > 1.5 && !me.done) { if (me.net && Net.now() - me.net.t < 3000) { Object.assign(me, { x: me.net.x, z: me.net.z, h: me.net.h, va: me.net.va, v: me.net.v, prog: me.net.prog, lap: Math.max(me.lap, Math.floor(me.net.prog / world.N)), u: me.net.u, i: ((Math.round(me.net.u) % world.N) + world.N) % world.N }); } resync = .15; } const dt = clamp(raw, .001, .1), n = Math.ceil(dt * 60 - .2) || 1;
+  requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (paused || window.__hold) return; if (online && raw > 1.5 && !me.done) { if (me.net && Net.now() - me.net.t < 3000) { Object.assign(me, { x: me.net.x, z: me.net.z, h: me.net.h, va: me.net.va, v: me.net.v, prog: me.net.prog, lap: Math.max(me.lap, Math.floor(me.net.prog / world.N)), u: me.net.u, i: ((Math.round(me.net.u) % world.N) + world.N) % world.N, way: null }); } resync = .15; } const dt = clamp(raw, .001, .1), n = Math.ceil(dt * 60 - .2) || 1;
   for (let i = 0; i < n; i++) step(dt / n); draw(dt);
   // si l'appareil peine, on allège l'image
   if (raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .024) { if (pixel > 1) { pixel = Math.max(1, pixel - .5); resize(); } else if (renderer.shadowMap.enabled && ++slowN > 1) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } else if (!renderer.shadowMap.enabled && pixel > .75) { pixel = .75; resize(); } } frames = 0; acc = 0; } }
@@ -724,5 +739,5 @@ headsReady.then(ok => { // les vrais visages remplacent les portraits provisoire
 requestAnimationFrame(frame);
 
 /* Accès pour les tests automatiques. */
-window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, set auto(v) { auto = v; }, keys, useItem, lance: launch, results, LEVELS };
+window.ZK = { get online() { return online; }, stepRemote, step, draw, startRace, shuffled, sel, touch, touchMode, ceremony, get fete() { return fete; }, get s() { return { state, raceT, karts, me, objs, world, order }; }, cam, scene, renderer, get world() { return world; }, set auto(v) { auto = v; }, keys, useItem, lance: launch, results, LEVELS };
 }
