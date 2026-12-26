@@ -429,7 +429,8 @@ function stepRemote(k, dt) {
   const n = k.net; if (!n) return; lead(n, dt, k);
   if (k.spin > 0) { k.spin -= dt; k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; } for (const q of ['boost', 'small', 'inv', 'fus']) k[q] = Math.max(0, k[q] - dt * .5);
   if (Math.hypot(n.x - k.x, n.z - k.z) > 14) { k.x = n.x; k.z = n.z; k.h = n.h; }
-  k.v = n.v; k.va = n.va; k.x += Math.sin(n.va) * n.v * dt; k.z += Math.cos(n.va) * n.v * dt; const a = damp(11, dt); k.x += (n.x - k.x) * a; k.z += (n.z - k.z) * a; k.h += wrap(n.h - k.h) * damp(14, dt);
+  // le kart avance à sa vitesse connue et rejoint en douceur sa vraie place : vite s'il en est loin, sans trembler s'il en est près
+  k.v += (n.v - k.v) * damp(12, dt); k.va += wrap(n.va - k.va) * damp(12, dt); k.x += Math.sin(n.va) * n.v * dt; k.z += Math.cos(n.va) * n.v * dt; const a = damp(2.5 + Math.min(9, Math.hypot(n.x - k.x, n.z - k.z) * 1.1), dt); k.x += (n.x - k.x) * a; k.z += (n.z - k.z) * a; k.h += wrap(n.h - k.h) * damp(10, dt);
   k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = world.ground(k.u, k.lat); k.off = Math.abs(k.lat) > ROAD + .3 && k.grounded; k.y = k.grounded && !(k.fus > 0) ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
 }
 Net.on.e = m => {
@@ -701,7 +702,7 @@ function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000; last = t; if (paused || window.__hold) return; if (online && raw > 1.5 && !me.done) { if (me.net && Net.now() - me.net.t < 3000) { Object.assign(me, { x: me.net.x, z: me.net.z, h: me.net.h, va: me.net.va, v: me.net.v, prog: me.net.prog, lap: Math.max(me.lap, Math.floor(me.net.prog / world.N)), u: me.net.u, i: ((Math.round(me.net.u) % world.N) + world.N) % world.N }); } resync = .15; } const dt = clamp(raw, .001, .1), n = Math.ceil(dt * 60 - .2) || 1;
   for (let i = 0; i < n; i++) step(dt / n); draw(dt);
   // si l'appareil peine, on allège l'image
-  if (raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .024) { if (pixel > 1) { pixel = Math.max(1, pixel - .5); resize(); } else if (renderer.shadowMap.enabled && ++slowN > 1) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } } frames = 0; acc = 0; } }
+  if (raw < .2) { acc += raw; if (++frames === 90) { if (acc / 90 > .024) { if (pixel > 1) { pixel = Math.max(1, pixel - .5); resize(); } else if (renderer.shadowMap.enabled && ++slowN > 1) { renderer.shadowMap.enabled = false; world.sun.castShadow = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } else if (!renderer.shadowMap.enabled && pixel > .75) { pixel = .75; resize(); } } frames = 0; acc = 0; } }
 }
 if (save.mute) Sound.set(false);
 menu();
