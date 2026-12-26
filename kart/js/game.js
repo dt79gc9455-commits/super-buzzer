@@ -419,16 +419,19 @@ Net.on.s = m => {
   if (!online || !Array.isArray(m.k)) return;
   for (const a of m.k) { const k = karts.find(q => q.id === a[1]); if (!k || a.length !== 16) continue; const own = online.drv[k.id] === Net.pid; if (own) continue; if (k.net && a[0] <= k.net.t) continue;
     const [t, , x, y, z, h, va, v, st, dr, charge, fl, prog, u, lap, vy] = a, n = k.net = { t, x, y, z, h, va, v, vy, prog, u, age: 0 }; if (k.me) continue; // mon kart conduit par un autre pendant mon absence
-    Object.assign(k, { st, dr: Math.sign(dr), charge, lap, grounded: !!(fl & 16), trick: fl & 32 ? 1 : 0, glide: fl & 64 ? 1 : 0 }); if (fl & 1) k.boost = Math.max(k.boost, .2); else k.boost = 0; k.shield = fl & 2 ? 2 : 0; k.small = fl & 4 ? .3 : 0; k.inv = fl & 8 ? .3 : 0; k.fus = fl & 128 ? .4 : 0; lead(n, clamp((Net.now() - t) / 1000, 0, .3), k); }
+    Object.assign(k, { st, dr: Math.sign(dr), charge, lap, grounded: !!(fl & 16), trick: fl & 32 ? 1 : 0, glide: fl & 64 ? 1 : 0 }); if (fl & 1) k.boost = Math.max(k.boost, .2); else k.boost = 0; k.shield = fl & 2 ? 2 : 0; k.small = fl & 4 ? .3 : 0; k.inv = fl & 8 ? .3 : 0; k.fus = fl & 128 ? .4 : 0; for (let r = clamp((Net.now() - t) / 1000, 0, 1.2); r > 0; r -= .05) lead(n, Math.min(r, .05), k); }
 };
 function lead(n, dt, k) { // prolonge le dernier mouvement connu
-  n.age += dt; if (n.age > .8) { n.v *= Math.exp(-3 * dt); } const w = k.dr ? (.92 + .74 * k.st * k.dr) * k.dr : k.st * 1.3; if (n.age < .5 && k.spin <= 0) { n.h -= w * dt * .85; n.va -= w * dt * .85; }
-  n.x += Math.sin(n.va) * n.v * dt; n.z += Math.cos(n.va) * n.v * dt; n.prog += n.v * dt / STEP; n.u += n.v * dt / STEP; if (!k.grounded) { n.vy -= GRAV * dt; n.y += n.vy * dt; }
+  const { N, at } = world; n.age += dt; if (n.age > 1.2) n.v *= Math.exp(-2.5 * dt);
+  const dh = wrap(at(n.u + n.v * dt / STEP).h - at(n.u).h); // sans nouvelles, on suppose qu'il suit la route au lieu de filer tout droit
+  if (n.age > .12 && k.spin <= 0) { const s = Math.min(1, (n.age - .12) * 5), q = at(n.u), w = k.dr ? (.92 + .74 * k.st * k.dr) * k.dr : k.st * 1.3, t = (1 - s) * -w * dt * .85 + s * (dh + wrap(q.h - n.va) * damp(3, dt)); n.h += t; n.va += t; const l = (n.x - q.x) * q.rx + (n.z - q.z) * q.rz, o = Math.abs(l) - ROAD + 1; if (s === 1 && o > 0) { const c = Math.sign(l) * o * damp(4, dt); n.x -= q.rx * c; n.z -= q.rz * c; } }
+  else if (k.spin <= 0) { const w = k.dr ? (.92 + .74 * k.st * k.dr) * k.dr : k.st * 1.3; n.h -= w * dt * .85; n.va -= w * dt * .85; }
+  n.x += Math.sin(n.va) * n.v * dt; n.z += Math.cos(n.va) * n.v * dt; n.prog += n.v * dt / STEP; n.u = (n.u + n.v * dt / STEP + N) % N; if (!k.grounded) { n.vy -= GRAV * dt; n.y += n.vy * dt; }
 }
 function stepRemote(k, dt) {
   const n = k.net; if (!n) return; lead(n, dt, k);
   if (k.spin > 0) { k.spin -= dt; k.spinA = Math.max(0, k.spin) / 1.15 * Math.PI * 4; } for (const q of ['boost', 'small', 'inv', 'fus']) k[q] = Math.max(0, k[q] - dt * .5);
-  if (Math.hypot(n.x - k.x, n.z - k.z) > 14) { k.x = n.x; k.z = n.z; k.h = n.h; }
+  if (Math.hypot(n.x - k.x, n.z - k.z) > 32) { k.x = n.x; k.z = n.z; k.h = n.h; }
   // le kart avance à sa vitesse connue et rejoint en douceur sa vraie place : vite s'il en est loin, sans trembler s'il en est près
   k.v += (n.v - k.v) * damp(12, dt); k.va += wrap(n.va - k.va) * damp(12, dt); k.x += Math.sin(n.va) * n.v * dt; k.z += Math.cos(n.va) * n.v * dt; const a = damp(2.5 + Math.min(9, Math.hypot(n.x - k.x, n.z - k.z) * 1.1), dt); k.x += (n.x - k.x) * a; k.z += (n.z - k.z) * a; k.h += wrap(n.h - k.h) * damp(10, dt);
   k.i = ((Math.round(n.u) % world.N) + world.N) % world.N; locate(k); k.prog = n.prog; k.gy = world.ground(k.u, k.lat); k.off = Math.abs(k.lat) > ROAD + .3 && k.grounded; k.y = k.grounded && !(k.fus > 0) ? k.gy : Math.max(k.gy, k.y + (n.y - k.y) * damp(16, dt)); trail(k, dt);
@@ -666,7 +669,7 @@ function results() {
   shown = true; const ref = finishers ? raceT : 0, est = k => k.done ? k.time : ref + (LAPS * world.N - k.prog) * STEP / (VMAX * .93 * LEVELS[sel.level].v), again = ['Rejouer', () => startRace(TRACKS.indexOf(world.def), shuffled())], home = ['Menu', menu];
   if (gp) { order.forEach((k, i) => { gp.gain[k.id] = POINTS[i]; gp.pts[k.id] += POINTS[i]; if (!i) gp.wins[k.id]++; }); gp.n++; if (gp.champ) keepChamp(); }
   const head = me.pos === 1 ? 'Première place !' : me.pos <= 3 ? `Sur le podium : ${me.pos}e` : `${me.pos}e sur ${karts.length}`, sub = `Meilleur tour ${fmt(me.best)}${me.record ? ', et nouveau record du circuit !' : ''}`;
-  panel(`<h3>${head}</h3><p>${sub}</p><ol>${order.map((k, i) => row(k, i, online && !k.done ? 'en course' : fmt(est(k)), gp ? '+' + POINTS[i] : '')).join('')}</ol>`, online ? [[Net.room && Net.room.champ ? 'Classement' : 'Retour au salon', toLobby]] : gp ? [['Classement', standings]] : [again, home]);
+  panel(`<h3>${head}</h3><p>${sub}</p><ol>${order.map((k, i) => row(k, i, online && !k.done && Net.room && Net.room.state === 'race' ? 'en course' : fmt(est(k)), gp ? '+' + POINTS[i] : '')).join('')}</ol>`, online ? [[Net.room && Net.room.champ ? 'Classement' : 'Retour au salon', toLobby]] : gp ? [['Classement', standings]] : [again, home]);
 }
 const season = (name, list) => ({ name, list, n: 0, pts: Array(8).fill(0), gain: Array(8).fill(0), wins: Array(8).fill(0) });
 const place = p => p === 1 ? '1er' : p + 'e';
