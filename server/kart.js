@@ -21,14 +21,15 @@ const cleanName = s => String(s || '').replace(/[\p{C}<>&"']/gu, '').trim().slic
 function champView(r) {
   const c = r.champ; if (!c) return null; const used = new Set(r.players.map(p => p.racer)), zero = { pts: 0, gain: 0, wins: 0, last: 9 };
   const list = [...r.players.map(p => ({ pid: p.pid, id: p.racer, ...(c.pts['p' + p.pid] || zero) })), ...(r.bots ? [...Array(KARTS).keys()].filter(i => !used.has(i)).map(i => ({ pid: 0, id: i, ...(c.pts['b' + i] || zero) })) : [])];
-  return { n: c.n, len: c.len, from: c.from, list: list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.last - b.last) };
+  return { n: c.n, len: c.len, tracks: c.tracks, list: list.sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.last - b.last) };
 }
 function score(r) {
   const c = r.champ; if (!c || !Object.keys(r.fin).length) return; // personne à l'arrivée : la course ne compte pas
   for (const k in c.pts) c.pts[k].gain = 0;
   r.grid.slice().sort((a, b) => (r.fin[a.id] || 1e9) - (r.fin[b.id] || 1e9) || (r.prog[b.id] || 0) - (r.prog[a.id] || 0)).forEach((g, i) => { const k = g.pid ? 'p' + g.pid : 'b' + g.id, q = c.pts[k] = c.pts[k] || { pts: 0, gain: 0, wins: 0, last: 9 }; q.gain = POINTS[i]; q.pts += POINTS[i]; q.last = i; if (!i) q.wins++; });
-  c.n++; if (c.n < c.len) r.track = (c.from + c.n) % TRACKS;
+  c.n++; if (c.n < c.len) r.track = c.tracks[c.n];
 }
+const melange = () => { const l = [...Array(TRACKS).keys()]; for (let i = l.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; }; // circuits d'un championnat : au hasard, jamais deux fois le même
 const publish = r => all(r, { t: 'room', code: r.code, host: r.host, track: r.track, level: r.level, bots: r.bots, races: r.races, champ: champView(r), state: r.state, players: r.players.map(p => ({ pid: p.pid, name: p.name, racer: p.racer, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0], on: !!p.ws, race: p.race })) });
 
 function newCode() { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (rooms.has(c)); return c; } // 4 chiffres
@@ -50,7 +51,7 @@ function start(r) {
   const taken = new Set(r.players.map(p => p.racer)), grid = r.players.filter(p => p.ws).map(p => ({ id: p.racer, pid: p.pid, name: p.name, look: p.looks[p.racer] || [0, 0, 0, 0, 0, 0, 0, 0] }));
   if (r.bots) for (const id of shuffle([...Array(KARTS).keys()])) if (!taken.has(id)) grid.push({ id, pid: 0 });
   if (grid.length < 2 || r.champ && r.champ.n >= r.champ.len) return;
-  if (r.races > 1 && !r.champ) r.champ = { n: 0, len: r.races, from: r.track, pts: {} };
+  if (r.races > 1 && !r.champ) { r.champ = { n: 0, len: r.races, tracks: melange().slice(0, r.races), pts: {} }; r.track = r.champ.tracks[0]; }
   r.fin = {}; r.prog = {};
   shuffle(grid); r.grid = grid; r.state = 'race'; r.at = Date.now() + START_MS; r.buf = {}; r.drv = null; r.pilot = null; r.firstDone = 0;
   for (const p of r.players) { p.race = !!p.ws; p.away = p.done = p.gone = false; p.seen = r.at + 4000; }

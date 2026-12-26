@@ -220,12 +220,12 @@ function buildWorld(def) {
   const pads = def.pads.map(([f, l]) => { const i = Math.round(f * N), p = at(i); const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 7).rotateX(-Math.PI / 2).rotateY(Math.PI), padMat); place(m, p, l, .06); m.rotation.order = 'YXZ'; m.rotation.x = -Math.atan2(at(i + 1).y - at(i - 1).y, 2 * STEP); return { i, l }; });
 
   /* Obstacles qui traversent la piste ; leur place ne dépend que du temps de course, donc identique pour tous en ligne */
-  const gens = (def.gens || []).map(([f, amp, w, q = 0], n) => ({ i: Math.round(f * N), amp, w, n, k: GENS[theme][q], at: t => Math.sin(t * w + n * 1.9) * amp })), moules = {};
+  const gens = (def.gens || []).map(([f, amp, w, q = 0], n) => ({ i: Math.round(f * N), amp, w, n, k: GENS[theme][q], at: t => Math.sin(t * w + n * 1.9) * amp }));
+  const rond = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ombre = new THREE.MeshBasicMaterial({ color: '#1a1030', transparent: true, opacity: .4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, alphaMap: canvasTex(64, 64, c => { const g = c.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }) });
   for (const g of gens) {
-    const { k } = g, nom = k.geo || k.faire, p = at(g.i), b = new THREE.Group(); let m;
-    if (k.faire === 'tornade') m = tornade(); else if (nom) { const [geo, mat] = moules[nom] = moules[nom] || [(k.geo ? SCENERY[nom] : SPECIAUX[nom])(), MATTE()]; m = new THREE.Mesh(geo, mat); m.castShadow = true; } else m = dessins.seul(...k.dessin);
-    b.add(m); b.scale.setScalar(k.s); b.rotation.y = p.h + Math.PI; group.add(b);
-    anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); k.move(m, T, g.n, k.s === 1 || k.geo ? x : x / k.s); });
+    const { k } = g, p = at(g.i), b = new THREE.Group(), m = k.objet ? danger(k.objet, k.move) : dessins.seul(...k.dessin); b.add(m); b.rotation.y = p.h + Math.PI; group.add(b);
+    if (k.objet) { const q = new THREE.Mesh(rond, ombre), l = Math.min(4.6, k.objet[1]); q.scale.set(l, 1, l * .6); q.position.y = .1; q.renderOrder = -1; b.add(q); }
+    anim.push((dt, T) => { const x = g.at(W.clock); b.position.set(p.x + p.rx * x, p.y, p.z + p.rz * x); m.position.set(0, 0, 0); k.move(m, T, g.n, x); });
   }
 
   /* Boîtes à objets et pièces */

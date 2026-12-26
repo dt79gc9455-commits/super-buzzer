@@ -214,27 +214,39 @@ function wrapSkin(g) {
   for (let i = 0; i < p.count; i += 3) { const top = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) > 1.6; for (let k = i; k < i + 3; k++) { uv[k * 2] = top ? p.getX(k) / 2.2 + .5 : (p.getY(k) - .5) / 2.2 + .5; uv[k * 2 + 1] = (p.getZ(k) + 2.1) / 4.2; } }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
-/* Pneus, dans l'ordre de ROUES ; largeur = bord extérieur, où se pose la jante. */
-const boudin = (x, r = .115, c = '#26232b') => [G.tor(.365 - r, r, 24), c, [x, 0, 0], [0, Math.PI / 2, 0]], bandeau = (l, c = '#312d38', r = .362) => [G.cyl(r, r, l, 24), c, [0, 0, 0], [0, 0, Math.PI / 2]], paves = (n, l, h, x, c, k = 0) => [...Array(n)].map((_, i) => { const a = (i + k) * 6.2832 / n; return [G.box(l, h, .1), c, [x, Math.cos(a) * .37, Math.sin(a) * .37], [a, 0, 0]]; });
-const PNEUS = [
-  null,
-  [.23, [boudin(-.16, .1, '#1d1b22'), boudin(.16, .1, '#1d1b22'), bandeau(.34, '#1d1b22', .365), ...two(d => [[G.tor(.3, .014, 24), '#ffd23f', [d * .252, 0, 0], [0, Math.PI / 2, 0]]])]],
-  [.19, [boudin(-.12), boudin(.12), bandeau(.26), ...two(d => paves(11, .15, .1, d * .1, '#3f3a45', d > 0 ? .5 : 0))]],
-  [.16, [boudin(-.08, .1), boudin(.08, .1), bandeau(.16), ...two(d => [[G.tor(.29, .03, 24), '#fff6e2', [d * .165, 0, 0], [0, Math.PI / 2, 0]]])]],
-  [.25, [boudin(-.17, .13), boudin(.17, .13), bandeau(.38), ...paves(9, .5, .07, 0, '#3f3a45')]]
-];
-const jante = (rim, hub, x) => [[G.cyl(.215, .215, x * 1.7, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.2, .034, 20), rim, [d * x, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.05, .2, .08), rim, [d * x, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.08, 12, 8), hub, [d * x, 0, 0], [0, 0, 0], [.6, 1, 1]]])];
-const WHEEL = (rim, hub, type = 0) => type ? bake([...PNEUS[type][1], ...jante(rim, hub, PNEUS[type][0])]) : bake([[G.tor(.25, .115, 24), '#26232b', [-.1, 0, 0], [0, Math.PI / 2, 0]], [G.tor(.25, .115, 24), '#26232b', [.1, 0, 0], [0, Math.PI / 2, 0]], [G.cyl(.362, .362, .2, 24), '#312d38', [0, 0, 0], [0, 0, Math.PI / 2]], ...[...Array(12)].map((_, i) => [G.box(.3, .05, .05), '#1b1920', [0, Math.cos(i * .5236) * .352, Math.sin(i * .5236) * .352], [i * .5236, 0, 0]]),
-  [G.cyl(.215, .215, .3, 20), '#4a4654', [0, 0, 0], [0, 0, Math.PI / 2]], ...two(d => [[G.tor(.205, .028, 20), rim, [d * .16, 0, 0], [0, Math.PI / 2, 0]], ...[0, 1, 2, 3, 4].map(i => [G.box(.04, .2, .07), rim, [d * .165, Math.cos(i * 1.2566) * .1, Math.sin(i * 1.2566) * .1], [i * 1.2566, 0, 0]]), [G.sph(.075, 12, 8), hub, [d * .165, 0, 0], [0, 0, 0], [.6, 1, 1]]])]);
-const wheelGeo = {}; let wheelMat;
+/* Roues : flancs dessinés (img/roues.jpg, cinq cases de 256 dans l'ordre de ROUES), bande de roulement en volume.
+   LARGE = demi-largeur ; JANTE = part du rayon occupée par la jante, repeinte si le joueur choisit une couleur. */
+const LARGE = [.15, .21, .19, .13, .24], JANTE = [.66, .62, .63, .67, .47], GOMME = '#2c2a31';
+const paves = (n, l, h, x, k = 0) => [...Array(n)].map((_, i) => { const a = (i + k) * 6.2832 / n; return [G.box(l, h, .1), '#3a3741', [x, Math.cos(a) * .36, Math.sin(a) * .36], [a, 0, 0]]; });
+function flanc(x, d, j) { // disque bombé : creux à la jante, rond au bord
+  const g = new THREE.LatheGeometry([[1, -.05], [.93, .008], [(1 + j) / 2, .024], [j, .012], [j * .92, -.012], [j * .5, .008], [0, .012]].map(([r, h]) => new THREE.Vector2(r * .375 + .0001, h)), 28); g.rotateZ(-d * Math.PI / 2); g.translate(d * x, 0, 0); return g;
+}
+function WHEEL(type) {
+  const x = LARGE[type], cotes = bake(two(d => [[flanc(x, d, JANTE[type]), '#fff']])), n = cotes.attributes.position.count;
+  const g = bake([...two(d => [[flanc(x, d, JANTE[type]), '#fff']]), [G.cyl(.366, .366, x * 2 - .08, 28), GOMME, [0, 0, 0], [0, 0, Math.PI / 2]], ...(type === 2 ? two(d => paves(16, .13, .07, d * .1, d > 0 ? .5 : 0)) : type === 4 ? paves(12, x * 1.9, .06, 0) : type === 0 ? paves(14, x * 1.7, .045, 0) : [])]);
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = i < n ? .5 + p.getZ(i) / .76 : 0; uv[i * 2 + 1] = i < n ? .5 + p.getY(i) / .76 : 0; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.userData.keep = true; return g;
+}
+const wheelGeo = {}, wheelMats = {}, rouesReady = loadImage('roues').catch(() => null);
+/* Une matière par sorte de roue et couleur de jante. Le coin (0, 0) de l'image reste blanc : il sert à la bande de roulement. */
+function wheelMat(type, rim) {
+  const id = type + (rim || ''); if (wheelMats[id]) return wheelMats[id];
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 256;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const peindre = im => {
+    if (im) x.drawImage(im, type * 256, 0, 256, 256, 0, 0, 256, 256); else { x.fillStyle = GOMME; x.fillRect(0, 0, 256, 256); x.fillStyle = rim || '#e9e4d8'; x.beginPath(); x.arc(128, 128, 128 * JANTE[type], 0, 7); x.fill(); }
+    if (im && rim) { const k = new THREE.Color(rim).getRGB({}, THREE.SRGBColorSpace), d = x.getImageData(0, 0, 256, 256), q = d.data, R = (128 * JANTE[type]) ** 2; for (let i = 0; i < q.length; i += 4) { const X = i / 4 % 256 - 128, Y = (i / 1024 | 0) - 128; if (X * X + Y * Y > R) continue; const l = Math.max(q[i], q[i + 1], q[i + 2]) / 205; [k.r, k.g, k.b].forEach((v, n) => { q[i + n] = Math.min(255, v * 255 * Math.min(l, 1) + Math.max(0, l - 1) * 420); }); } x.putImageData(d, 0, 0); }
+    x.fillStyle = '#fff'; x.fillRect(0, 248, 8, 8); t.needsUpdate = true;
+  };
+  const m = wheelMats[id] = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .5, metalness: .05 }); m.userData.keep = true; peindre(null); rouesReady.then(i => i && peindre(i)); return m;
+}
 function chassis(r) { // le kart sans son pilote
   const g = new THREE.Group(), b = BODIES[r.body || 0], add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = true; g.add(x); return x; };
   const coque = bake(b.coque().map(([q, ...z]) => [q, '#fff', ...z])); add(b.art ? drawnUV(coque, b) : wrapSkin(coque), skin(r));
-  const hub = b.art ? r.kart : CHROME, rim = r.rim || (b.art ? r.trim : '#e9e4d8'), type = r.roue || 0, id = rim + hub + type, wg = wheelGeo[id] = wheelGeo[id] || WHEEL(rim, hub, type); wg.userData.keep = true; wheelMat = wheelMat || PAINT();
+  const type = r.roue || 0, wg = wheelGeo[type] = wheelGeo[type] || WHEEL(type), wm = wheelMat(type, r.rim);
   const [f0, a0, zf = 1.02, za = -1] = b.roues, f = f0 * ROUES[type].t, a = a0 * ROUES[type].t, axles = [[zf, f], [za, a]].map(([z, s]) => [G.cyl(.05, .05, 1.6), '#4a4654', [0, .36 * s, z], [0, 0, Math.PI / 2]]);
   add(bake([...b.reste(r.trim, r.kart), ...axles]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: .15, envMap: shine.env, envMapIntensity: .55 }));
   if (b.verre) { const [q, pos, rot] = b.verre(), x = add(q, new THREE.MeshStandardMaterial({ color: '#cfeaf5', transparent: true, opacity: .38, roughness: .08, envMap: shine.env, depthWrite: false })); x.position.set(...pos); x.rotation.set(...rot); x.castShadow = false; }
-  g.wheels = [[-.9, zf], [.9, zf], [-.94, za], [.94, za]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wheelMat), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.set(b.art ? s * 1.22 : s, s, s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
+  g.wheels = [[-.9, zf], [.9, zf], [-.94, za], [.94, za]].map(([x, z], i) => { const h = new THREE.Group(), w = new THREE.Mesh(wg, wm), s = i > 1 ? a : f; h.position.set(x, .36 * s, z); w.scale.set(b.art ? s * 1.22 : s, s, s); w.castShadow = true; h.add(w); g.add(h); return { g: h, w }; });
   return g;
 }
 
