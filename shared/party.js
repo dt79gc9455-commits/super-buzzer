@@ -58,6 +58,11 @@
     { id: 'pasteques', name: 'Gare aux Pastèques', kind: 'solo' },
     { id: 'pont', name: 'Le Pont Caché', kind: 'solo' },
     { id: 'taupes', name: 'Toc la Taupe', kind: 'solo', duel: true },
+    { id: 'radeau', name: 'Tous à l\'Eau !', kind: 'solo' },
+    { id: 'cocodor', name: 'Le Coco d\'Or', kind: 'solo' },
+    { id: 'tresor', name: 'Cherche, Creuse !', kind: 'solo' },
+    { id: 'neige', name: 'Bataille de Neige', kind: 'team' },
+    { id: 'canon', name: 'Feu sur le Pont !', kind: 'giant' },
   ];
 
   /* ---------- Plateau : { id, start, cases: [{ type, next: [n…], vers? }], couronnes: [n…] } ---------- */

@@ -385,8 +385,20 @@ Idées de genre prises dans les jeux de fête entre amis ; règles, noms, décor
 
 Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 % des fois. Rubans Fous dure environ 28 s. Avec un Tranquille, deux Sport et un Zinzin, le Zinzin gagne le plus souvent, surtout aux taupes. Pas encore joués sur de vrais téléphones.
 
+### Cinq mini-jeux repris du dépôt « zinzin » (27 décembre 2026)
+
+| Jeu | Nom | Type | Règle |
+|---|---|---|---|
+| `radeau` | Tous à l'Eau ! | chacun pour soi | pousser les autres d'un radeau qui perd ses planches ; tomates pour les éliminés |
+| `cocodor` | Le Coco d'Or | chacun pour soi | garder la noix d'or ; foncer la vole ; les 10 dernières secondes comptent double |
+| `tresor` | Cherche, Creuse ! | chacun pour soi | le rond chauffe près d'un trésor ; pièce 1 point, coffre 3 |
+| `neige` | Bataille de Neige | 2 contre 2 | 1 point par adversaire touché, visée aidée, murs de neige |
+| `canon` | Feu sur le Pont ! | 1 contre 3 | un canonnier vise le pont ; 2 cœurs chacun, tenir 45 s ; tomates pour les éliminés |
+
+Changé par rapport à l'original : poussée du radeau plus faible et plus de répit (la partie finissait en 20 s environ), caméras reculées pour que les têtes ne passent plus sous les scores. La mort subite départage les ex aequo comme ailleurs. Essayés à 4 navigateurs, dont un à 300 ms et un coupé en route. Pas encore joués sur de vrais téléphones.
+
 ## 16. Sur Cloudflare
-Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 27 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
+Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 32 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
 - `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
 - Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
 
@@ -411,6 +423,7 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
 - [x] 8 ter. Six mini-jeux de bagarre, 28 en tout
 - [x] 8 quater. Quiz Éclair retiré : 27 mini-jeux
+- [x] 8 quinquies. Cinq mini-jeux repris du dépôt « zinzin » : 32 mini-jeux
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
