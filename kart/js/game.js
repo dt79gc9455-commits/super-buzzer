@@ -342,7 +342,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const m = MAP[e.code]; if (m) keys[m] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (!online && (state === 'race' || state === 'grid')) setPause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !online && (state === 'race' || state === 'grid')) setPause(true); });
-function touchMode() { if (touch.on) return; touch.on = true; document.body.classList.add('touch'); $('touch').hidden = false; }
+function touchMode() { if (touch.on) return; touch.on = true; document.body.classList.add('touch'); $('touch').hidden = false; $('vol').hidden = !('DeviceOrientationEvent' in window); }
 if (matchMedia('(pointer: coarse)').matches) touchMode();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchMode(); }, true);
 for (const [id, k] of [['t-drift', 'drift'], ['t-brake', 'brk']]) {
@@ -363,8 +363,29 @@ function aim(x, y) {
   touch.rear = dy > RAY * .5; // tiré vers l'arrière
   knob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
+/* Volant : on tourne le téléphone lui-même. L'angle est celui du bord de l'écran avec l'horizon, donc il marche téléphone droit comme presque à plat. */
+let volant = false, capteur = 0, envers = false; // capteur : heure de la dernière mesure
+const PLEIN = 30, JEU = 2.5, volantPossible = () => touch.on && 'DeviceOrientationEvent' in window, tenu = () => volant && Date.now() - capteur < 1000;
+function incline(e) {
+  if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return; const R = Math.PI / 180, b = e.beta * R, g = e.gamma * R, ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b); // le haut, vu du téléphone
+  const o = window.screen.orientation, a = ((typeof window.orientation === 'number' ? window.orientation : o ? o.angle : 0) + (rotated ? 90 : 0)) * R; let sx = ux * Math.cos(a) - uy * Math.sin(a); const sy = ux * Math.sin(a) + uy * Math.cos(a);
+  if (sy < -.5) envers = true; else if (sy > .5) envers = false; if (envers) sx = -sx; // certains téléphones comptent l'angle de l'écran dans l'autre sens
+  const d = Math.asin(clamp(-sx, -1, 1)) / R, v = clamp((Math.abs(d) - JEU) / (PLEIN - JEU), 0, 1); capteur = Date.now(); if (stick) letGo();
+  touch.steer = Math.sign(d) * Math.pow(v, 1.15); $('roue').style.transform = `rotate(${d.toFixed(1)}deg)`;
+}
+function majVolant() { document.body.classList.toggle('volant', volant); $('vol').hidden = !volantPossible(); $('vol').setAttribute('aria-pressed', String(volant)); $('vol-txt').textContent = volant ? 'Volant activé' : 'Volant désactivé'; }
+function arretVolant() { volant = false; capteur = 0; touch.steer = 0; removeEventListener('deviceorientation', incline); majVolant(); }
+async function mettreVolant(on, rappel) { // rappel : volant déjà choisi lors d'une partie précédente
+  if (!on) { arretVolant(); save.volant = false; persist(); return ''; }
+  const D = window.DeviceOrientationEvent; let ok = !!D; try { if (D && D.requestPermission) ok = await D.requestPermission() === 'granted'; } catch (x) { ok = false; }
+  if (!ok) { arretVolant(); if (!rappel) { save.volant = false; persist(); } return 'Ton téléphone a refusé l\'accès aux mouvements. Ferme complètement le jeu, rouvre-le, puis choisis « Autoriser ».'; }
+  letGo(); volant = true; capteur = 0; removeEventListener('deviceorientation', incline); addEventListener('deviceorientation', incline); majVolant();
+  for (let i = 0; i < 15 && volant && !capteur; i++) await new Promise(r => setTimeout(r, 100));
+  if (volant && !capteur) { arretVolant(); save.volant = false; persist(); return 'Ce téléphone ne donne pas son inclinaison au jeu. Tu peux continuer avec le joystick.'; }
+  save.volant = volant; persist(); return '';
+}
 function letGo() { stick = null; touch.steer = 0; touch.rear = false; knob.style.transform = base.style.left = base.style.top = base.style.bottom = ''; base.classList.remove('held'); }
-$('view').addEventListener('pointerdown', e => { if (!touch.on || stick || state === 'menu' || px(e) > W * .55) return; stick = { id: e.pointerId, x: px(e) / zoom, y: py(e) / zoom }; base.classList.add('held'); seat(); });
+$('view').addEventListener('pointerdown', e => { if (!touch.on || tenu() || stick || state === 'menu' || px(e) > W * .55) return; stick = { id: e.pointerId, x: px(e) / zoom, y: py(e) / zoom }; base.classList.add('held'); seat(); });
 addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) aim(px(e) / zoom, py(e) / zoom); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (stick && e.pointerId === stick.id) letGo(); });
 document.addEventListener('contextmenu', e => { if (state !== 'menu') e.preventDefault(); });
@@ -373,7 +394,8 @@ document.addEventListener('contextmenu', e => { if (state !== 'menu') e.preventD
 let startPress = null; function pressed() { if (state === 'grid') startPress = count; }
 function controls() {
   const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(Boolean), c = { acc: !!keys.acc, brk: !!keys.brk, steer: (keys.r ? 1 : 0) - (keys.l ? 1 : 0), drift: !!keys.drift, back: !!keys.back, use: !!keys.useNow, rear: !!keys.rearNow }; keys.useNow = keys.rearNow = false;
-  if (touch.rear || keys.brk) c.rear = true;
+  if (touch.rear || keys.brk || volant && touch.brk) c.rear = true;
+  if (volant && capteur && !tenu()) { touch.steer = 0; capteur = 0; } // plus de mesure : roues droites, et le joystick reprend la main
   if (touch.on) { if (touch.steer) c.steer = touch.steer; c.drift = c.drift || touch.drift; c.brk = c.brk || touch.brk; if (!c.brk) c.acc = true; }
   if (g) { const b = n => g.buttons[n] && g.buttons[n].pressed, x = g.axes[0] || 0; if (Math.abs(x) > .15) c.steer = x; if ((g.axes[1] || 0) > .5 || b(13)) c.rear = true; if (b(14)) c.steer = -1; if (b(15)) c.steer = 1; const a = b(0) || b(7); if (a && !pad.a) pressed(); pad.a = a; c.acc = c.acc || a; c.brk = c.brk || b(1) || b(6); c.drift = c.drift || b(5); const u = b(2) || b(4); if (u && !pad.u) c.use = true; pad.u = u; c.back = c.back || b(3); const s = b(9); if (s && !pad.s) setPause(!paused); pad.s = s; }
   if (c.brk) c.acc = false; return c;
@@ -698,12 +720,22 @@ function championship() {
     [['Continuer', () => { full(); sel.racer = c.racer; sel.level = c.level; gp = { ...season('Championnat', all), n: c.n, pts: c.pts.slice(), wins: c.wins.slice(), champ: true }; startRace(all[c.n], rang.slice().reverse()); }], ['Recommencer', () => { save.champ = null; persist(); championship(); }], back]);
 }
 $('champ-btn').onclick = () => { Sound.init(); Sound.play('ui'); championship(); };
-const HELP = () => `<dl>${(touch.on ? [['Tourner', 'joystick, sous ton pouce gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet'], ['Balle en arrière', 'tire le joystick vers toi, puis touche l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Balle en arrière', 'flèche bas + Objet, ou X'], ['Regarder derrière', 'C'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const HELP = () => `<dl>${(touch.on ? [['Tourner', volant ? 'tourne ton téléphone comme un volant' : 'joystick, sous ton pouce gauche'], ['Accélérer', 'automatique'], ['Déraper', 'garde « Dérape » appuyé en tournant'], ['Objet', 'touche la case de l\'objet'], ['Balle en arrière', volant ? 'garde « Frein » appuyé, puis touche l\'objet' : 'tire le joystick vers toi, puis touche l\'objet']] : [['Accélérer', 'flèche haut ou Z'], ['Tourner', 'flèches ou Q et D'], ['Freiner', 'flèche bas ou S'], ['Déraper', 'Espace, maintenu en tournant'], ['Objet', 'Maj, E ou Entrée'], ['Balle en arrière', 'flèche bas + Objet, ou X'], ['Regarder derrière', 'C'], ['Pause, son', 'P, M']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 function toggleSound() { Sound.set(!Sound.on); save.mute = !Sound.on; persist(); }
+/* Le volant s'active et se coupe depuis l'accueil et depuis la pause, même en ligne. */
+const choixVolant = vue => volantPossible() ? [[volant ? 'Couper le volant' : 'Activer le volant', async () => { const t = $('card'), m = await mettreVolant(!volant); if ($('panel').hidden || $('card') !== t || state !== 'race' && state !== 'grid') return; vue(); if (m) t.querySelector('h3').insertAdjacentHTML('afterend', `<p>${m}</p>`); }]] : [];
+$('vol').onclick = async () => {
+  Sound.init(); Sound.play('ui'); const on = !volant, m = await mettreVolant(on); if (!on || state !== 'menu') return; const ok = [['Compris', () => { $('panel').hidden = true; }]];
+  panel(m ? `<h3>Pas de volant</h3><p>${m}</p>` : '<h3>Volant activé</h3><p>Tiens ton téléphone à deux mains, couché, et tourne-le comme un volant.</p><p>Si l\'écran pivote tout seul pendant la course, verrouille la rotation de ton téléphone.</p>', ok);
+};
+if (save.volant && volantPossible()) { // l'iPhone redemande l'accord à chaque ouverture, et seulement après un appui
+  if (DeviceOrientationEvent.requestPermission) document.addEventListener('click', e => { if (!e.target.closest('#vol')) mettreVolant(true, true); }, { once: true, capture: true }); else mettreVolant(true, true);
+}
+majVolant();
 function setPause(p) {
-  if (state !== 'race' && state !== 'grid') return; if (p === paused) return; if (online) { if (p) panel(`<h3>La course continue</h3>${HELP()}`, [['Reprendre', () => { $('panel').hidden = true; }], ['Abandonner', toLobby]]); return; } paused = p; Sound.pause(p);
+  if (state !== 'race' && state !== 'grid') return; if (p === paused) return; if (online) { const vue = () => panel(`<h3>La course continue</h3>${HELP()}`, [['Reprendre', () => { $('panel').hidden = true; }], ...choixVolant(vue), ['Abandonner', toLobby]]); if (p) vue(); return; } paused = p; Sound.pause(p);
   if (!p) { $('panel').hidden = true; return; }
-  const show = () => panel(`<h3>Pause</h3>${HELP()}`, [['Reprendre', () => setPause(false)], [Sound.on ? 'Couper le son' : 'Remettre le son', () => { toggleSound(); show(); }], ['Quitter', () => { paused = false; Sound.pause(false); menu(); }]]); show();
+  const show = () => panel(`<h3>Pause</h3>${HELP()}`, [['Reprendre', () => setPause(false)], ...choixVolant(show), [Sound.on ? 'Couper le son' : 'Remettre le son', () => { toggleSound(); show(); }], ['Quitter', () => { paused = false; Sound.pause(false); menu(); }]]); show();
 }
 $('pause-btn').onclick = () => setPause(true);
 const TIPS = { piment: 'Gros coup de turbo', trio: 'Trois turbos', miel: 'Piège posé derrière toi', balle: 'Devant ou derrière, rebondit et arrête les abeilles', abeille: 'Poursuit le kart devant toi', bulle: 'Bloque une attaque', orage: 'Foudroie tous ceux devant toi', reine: 'Fonce sur le premier et explose', fusee: 'Pour le dernier : pilote toute seule et rattrape les autres' };

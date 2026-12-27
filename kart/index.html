@@ -24,7 +24,7 @@
   <div id="who"><b id="who-name"></b><div id="stats"></div><button id="custom-btn">Personnaliser</button></div>
   <div id="sheet">
     <div class="blk" id="garage"></div>
-    <div class="blk" id="blk-racers"><button id="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran</button><h2>Pilote</h2><div id="racers" role="radiogroup" aria-label="Pilote"></div></div>
+    <div class="blk" id="blk-racers"><div id="outils"><button id="vol" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.4 10.5l6.3.8M20.6 10.5l-6.3.8M12 14.4V21"/></svg><span id="vol-txt">Volant désactivé</span></button><button id="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran</button></div><h2>Pilote</h2><div id="racers" role="radiogroup" aria-label="Pilote"></div></div>
     <div class="blk" id="blk-tracks"><h2>Circuit <small id="track-info"></small></h2><div id="tracks" role="radiogroup" aria-label="Circuit"></div></div>
     <div class="blk" id="blk-go">
       <div id="levels" role="radiogroup" aria-label="Difficulté"></div>
@@ -45,7 +45,7 @@
   <div id="alert" hidden></div>
   <div id="msg" aria-live="polite"></div>
   <div id="touch" hidden>
-    <div id="stick"><div id="knob"></div></div>
+    <div id="stick"><div id="knob"></div><svg id="roue" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.4 10.5l6.3.8M20.6 10.5l-6.3.8M12 14.4V21"/></svg></div>
     <button id="t-brake">Frein</button>
     <button id="t-drift">Dérape</button>
   </div>
