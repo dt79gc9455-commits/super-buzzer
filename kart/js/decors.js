@@ -108,6 +108,7 @@ const GENS = {
   candy: [{ objet: [7, 3.5], choc: 'Boule de gomme !', move: boule(1.7, .9) }],
   haunt: [{ dessin: ['fantome', 4.2], s: 1, choc: 'Bouh !', move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 3 + i) * .3; } }],
   desert: [{ objet: [5, 3.9], choc: 'Broussaille !', move: boule(1.65, .5) }, { objet: [4, 9], r: 2.7, vol: 13, choc: 'Tornade !', move: (m, T, i) => { m.userData.t.value = T + i; m.material.rotation = Math.sin(T * 1.7 + i) * .07; } }],
+  sky: [{ objet: [4, 8], r: 2.5, vol: 12, choc: 'Tourbillon !', move: (m, T, i) => { m.userData.t.value = T + i; m.material.rotation = Math.sin(T * 1.7 + i) * .07; } }],
   ocean: [{ dessin: ['meduse', 4.2], s: 1, choc: 'Méduse !', move: (m, T, i) => { m.position.y += .5 + Math.sin(T * 2 + i) * .35; const b = Math.sin(T * 4 + i) * .06, h = m.userData.h; m.scale.set(h * (1 + b), h * (1 - b), h); } }]
 };
 /* Voile du deltaplane, déployée après les grands tremplins bleus. */
