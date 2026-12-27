@@ -142,15 +142,6 @@ for (const b of BOARDS) { // Parties entières sur chaque plateau, avec sauvegar
   for (const l in BOTS) { let n = 0, bad = 0; for (let seed = 1; seed <= 400; seed++) { const b = play(new Sim({ ids: ['x', 'y'], seed, bots: { x: l, y: l } })); for (const m of b.hits) for (const q of [m.x, m.y]) n += q.length; for (let m = 0; m < 4; m++) bad += b.wrong('x', m) + b.wrong('y', m); } assert(Math.abs(bad / n / BOTS[l].miss - 1) < .3, `${l} ${bad / n}`); }
   ok('Suis le Tambour : manches puis vitesse, une erreur ou un oubli élimine, robots à leur niveau, coups impossibles refusés');
 }
-{ // Quiz Éclair
-  const { Sim, legal, BOTS } = require('../party/minis/quiz'), B = require('../party/js/questions'), ids = ['a', 'b', 'c', 'd'];
-  assert(B.list.length >= 300); assert.equal(new Set(B.list.map((q) => q[1])).size, B.list.length); for (const [th, q, a, b, c, d] of B.list) { const l = [a, b, c, d]; assert(!q.toLowerCase().includes(a.toLowerCase())); assert(B.themes[th] && q.length <= 78); assert.equal(l.length, 4); assert.equal(new Set(l).size, 4); assert(l.every((x) => x && x.length <= 22)); }
-  const play = (s, f) => { while (!s.over) { const i = {}; if (s.kind === 'ask') for (const id of s.ids) i[id] = { pick: f(s, id) }; s.step(1 / 60, i); } return s; };
-  let s = play(new Sim({ ids, seed: 9 }), (s, id) => (id === 'a' ? (s.k >= 1 ? s.qs[s.round].c : null) : id === 'b' ? (s.k >= 6 ? s.qs[s.round].c : null) : id === 'c' ? (s.qs[s.round].c + 1) % 4 : null)); const r = s.result().scores; assert(r.a >= 430 && r.a <= 450, r.a); assert(r.b >= 355 && r.b <= 365); assert.equal(r.c, 0); assert.equal(r.d, 0); assert(s.t < 46); assert.equal(new Set(s.qs.map((q) => q.theme)).size, 3);
-  s = new Sim({ ids, seed: 9 }); while (s.kind !== 'ask') s.step(1 / 60); s.step(1 / 60, { a: { pick: 0 } }); s.step(1 / 60, { a: { pick: 1 } }); assert.equal(s.picks[0].a.c, 0); assert.equal(s.score('a'), 0); const p = (id, o) => legal(s, id, { t: 'pick', m: 0, c: 1, at: .02, ...o }); assert(p('b', {})); assert.equal(p('a', {}), null); for (const o of [{ m: 1 }, { c: 7 }, { at: 9 }, { at: -1 }, { t: 'end' }]) assert.equal(p('b', o), null);
-  for (const l in BOTS) { let n = 0; for (let seed = 1; seed <= 400; seed++) { const b = play(new Sim({ ids: ['x', 'y'], seed, bots: { x: l, y: l } }), () => null); for (let m = 0; m < 3; m++) n += b.good('x', m) + b.good('y', m); } assert(Math.abs(n / 2400 - BOTS[l]) < .04, `${l} ${n / 2400}`); }
-  ok(`Quiz Éclair : ${B.list.length} questions correctes, points de vitesse, une seule réponse, robots à leur niveau`);
-}
 { // Course de Baignoires
   const { Sim, legal, LEN } = require('../party/minis/baignoires'), ids = ['a', 'b', 'c', 'd'];
   for (let seed = 1; seed <= 200; seed++) { const s = new Sim({ ids, seed }); for (const r of s.rows) if (r.kind !== 'corde') { let free = 0; for (let x = -4.1; x <= 4.1; x += .1) if (r.items.every((o) => o.k === 'vague' || Math.abs(o.x - x) > (o.k === 'canard' ? 1.35 : .95))) free += .1; assert(free > 1 || r.kind === 'bouees', `graine ${seed} : rangée ${r.kind} bouchée`); } } // on peut toujours passer

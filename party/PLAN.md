@@ -2,7 +2,7 @@
 
 Jeu de plateau en 3D avec des mini-jeux, avec les 8 pilotes de Zinzin Kart. Ce fichier est la mémoire du projet : le lire avant chaque étape, le mettre à jour après. Les prompts de chaque étape sont dans `docs/zinzin-party-plan.pdf`.
 
-**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Cinquième mini-jeu, en solo et en ligne : Peinture Fraîche (C15). Les sept autres mini-jeux, en solo et en ligne : Suis le Tambour, Quiz Éclair, Course de Baignoires, Ballon Géant, Tir à la Corde, Le Géant et les Trois, La Lampe et les Ombres (C16 à C22) ; pas encore mis en ligne sur le site ni essayés par des joueurs. Avis des amis (C11) pas encore reçus.**
+**État : partie en solo jouable sur l'Île Mangue, avec Pluie de Mangues, Pile Dix, Dalles Fondantes et La Barre Folle (C9). Partie complète, sauvegardée, avec pause et aide (C10). Jeu en ligne : salons, plateau (C12) et les 4 mini-jeux (C13), réactions (C14). Cinquième mini-jeu, en solo et en ligne : Peinture Fraîche (C15). Les sept autres mini-jeux, en solo et en ligne : Suis le Tambour, Course de Baignoires, Ballon Géant, Tir à la Corde, Le Géant et les Trois, La Lampe et les Ombres (C16 à C22) ; pas encore mis en ligne sur le site ni essayés par des joueurs. Avis des amis (C11) pas encore reçus.**
 
 Tout est original : aucun nom, personnage, plateau, objet, musique ou mini-jeu copié d'un jeu existant.
 
@@ -69,14 +69,14 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 
 | Type | Mini-jeux | Pièces |
 |---|---|---|
-| Chacun pour soi | Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle, Peinture Fraîche, Suis le Tambour, Quiz Éclair, Course de Baignoires | 10, 6, 3, 1 |
+| Chacun pour soi | Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle, Peinture Fraîche, Suis le Tambour, Course de Baignoires | 10, 6, 3, 1 |
 | 2 contre 2 | Ballon Géant, Tir à la Corde | 8 par gagnant, 2 par perdant |
 | 1 contre 3 | Le Géant et les Trois, La Lampe et les Ombres | 10 au joueur seul s'il gagne, sinon 6 à chacun des trois ; 0 pour le camp perdant |
 
 - Ex aequo : chacun reçoit les pièces de la meilleure place partagée (deux premiers : 10 et 10, puis 3 et 1).
 - Match nul en équipe : 5 pièces chacun.
 - Les équipes sont tirées au hasard. À 1 contre 3, le joueur seul est celui qui l'a été le moins souvent, au hasard en cas d'égalité.
-- Duels : Pile Dix, Suis le Tambour ou Quiz Éclair.
+- Duels : les mini-jeux marqués `duel` dans `shared/party.js`.
 - Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris. Si le seul jeu de duel disponible vient de sortir, le duel se joue sur un autre mini-jeu « chacun pour soi », à deux.
 - Mesuré sur 3 parties réelles de 6 tours : environ 8 minutes (jugé trop court, d'où 8 tours au minimum), dont 55 % de mini-jeux ; les 3 robots prennent 12 s par tour, et l'attente la plus longue est de 15 à 22 s.
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
@@ -139,13 +139,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Robots : se trompent sur une note 8 / 4 / 1,5 % du temps.
 - Duel : oui.
 
-**7. Quiz Éclair** (45 s, 3 questions)
-- But : bien répondre, vite.
-- Commandes : joystick vers une des 4 réponses puis bouton, ou toucher la réponse.
-- Détail : 10 s par question, faciles à moyennes, tirées de la banque de Super Buzzer. Une seule réponse, choix secrets. Crédit OpenQuizzDB dans les règles.
-- Gagner : bonne réponse 100 points, plus jusqu'à 50 selon la vitesse. Mauvaise réponse : 0. Total égal : ex aequo.
-- Robots : bonne réponse 40 / 60 / 80 % du temps, en 4 à 8 s.
-- Duel : oui.
+**7. Quiz Éclair** : retiré à la demande de l'utilisateur (27 décembre 2026).
 
 **8. Course de Baignoires** (50 s au maximum)
 - But : arriver le premier au bout d'une rivière.
@@ -191,8 +185,6 @@ Dans les deux jeux à 1 contre 3, chaque camp doit gagner entre 45 et 55 % des p
 
 Le Ballon Géant en ligne (C19) : le serveur calcule le seul ballon qui compte, chaque téléphone le calcule aussi puis se recale (`world`, `setWorld`). Avec 300 ms de retard, l'écart moyen est de 0,7 m pour un ballon de 2,9 m de large ; il peut sauter au moment d'un gros choc. À juger avec de vrais téléphones.
 
-Les questions du Quiz Éclair sont dans `party/js/questions.js`, fabriqué par `scripts/questions-party.js` depuis la banque de Super Buzzer.
-
 ### Risques et ordre de construction
 
 | Risque | Mini-jeu | Pourquoi | Parade |
@@ -204,7 +196,7 @@ Les questions du Quiz Éclair sont dans `party/js/questions.js`, fabriqué par `
 | Moyen | Peinture Fraîche | deux joueurs peignent le même carreau au même instant | un seul endroit décide de chaque carreau |
 | Faible | les 7 autres | chacun joue surtout sa propre partie | base commune de l'étape 5 |
 
-Ordre conseillé à l'étape 8 : Suis le Tambour, Quiz Éclair, Course de Baignoires, Peinture Fraîche, Tir à la Corde, Le Géant et les Trois, Ballon Géant, La Lampe et les Ombres. Si les deux derniers ne sont pas amusants dès le premier essai, on les remplace.
+Ordre conseillé à l'étape 8 : Suis le Tambour, Course de Baignoires, Peinture Fraîche, Tir à la Corde, Le Géant et les Trois, Ballon Géant, La Lampe et les Ombres. Si les deux derniers ne sont pas amusants dès le premier essai, on les remplace.
 
 ## 6. Objets (étape 9)
 
@@ -394,7 +386,7 @@ Idées de genre prises dans les jeux de fête entre amis ; règles, noms, décor
 Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 % des fois. Rubans Fous dure environ 28 s. Avec un Tranquille, deux Sport et un Zinzin, le Zinzin gagne le plus souvent, surtout aux taupes. Pas encore joués sur de vrais téléphones.
 
 ## 16. Sur Cloudflare
-Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 28 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
+Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 27 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
 - `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
 - Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
 
@@ -418,6 +410,7 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [x] 8. Huit autres mini-jeux (C15 à C22)
 - [x] 8 bis. Dix mini-jeux de plus, 22 en tout
 - [x] 8 ter. Six mini-jeux de bagarre, 28 en tout
+- [x] 8 quater. Quiz Éclair retiré : 27 mini-jeux
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

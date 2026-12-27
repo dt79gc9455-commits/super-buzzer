@@ -24,7 +24,8 @@ const GAME = 'zinzin-party-jeu', store = (v) => { try { if (v) localStorage.setI
 let kept = false, seen = [], playing = null; // kept : la partie affichée est bien enregistrée ; seen : mini-jeux dont les règles ont été lues ; playing : mini-jeu en cours
 function stored() {
   try {
-    const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (!s || s.v !== 1 || !ZPBoards.get(s.board) || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
+    const d = JSON.parse(localStorage.getItem(GAME)), s = d && d.s; if (s && Array.isArray(s.minis) && Array.isArray(s.bag)) { for (const k of ['minis', 'bag']) s[k] = s[k].filter((id) => id !== 'quiz'); if (s.wait && s.wait.game === 'quiz') s.wait.game = 'pile-dix'; } // Quiz Éclair, retiré le 27 décembre : la partie en cours continue sans lui
+    if (!s || s.v !== 1 || !ZPBoards.get(s.board) || !s.wait || s.result || !Array.isArray(s.bag) || s.players.length !== CFG.players || !s.players.some((p) => p.id === d.me && !p.bot)) return null;
     return s.players.every((p) => RACERS[p.racer] && ZPBoards.get(s.board).cases[p.pos] && Number.isFinite(p.coins)) && s.minis.every((id) => ZPMinis[id]) ? d : null;
   } catch (e) { return null; }
 }

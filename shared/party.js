@@ -37,7 +37,6 @@
     { id: 'barre', name: 'La Barre Folle', kind: 'solo' },
     { id: 'peinture', name: 'Peinture Fraîche', kind: 'solo' },
     { id: 'tambour', name: 'Suis le Tambour', kind: 'solo', duel: true },
-    { id: 'quiz', name: 'Quiz Éclair', kind: 'solo', duel: true },
     { id: 'baignoires', name: 'Course de Baignoires', kind: 'solo' },
     { id: 'ballon', name: 'Ballon Géant', kind: 'team' },
     { id: 'corde', name: 'Tir à la Corde', kind: 'team' },
