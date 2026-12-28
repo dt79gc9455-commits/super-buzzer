@@ -1,5 +1,6 @@
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 :root{--ink:#2a1a2e;--or:#ffd23f;--rouge:#d01f28;--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-inset-right))}
+*{touch-action:none}#card-in *,.paper *{touch-action:pan-y}/* l'iPhone ignore user-scalable=no : sans cela, deux tapes rapides sur un bouton agrandissent la page */
 html,body{height:100%;overflow:hidden;background:#19b4ca;color:var(--ink);font:600 16px/1.3 Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;left:0;top:0;width:100vw;height:100cqh;width:100dvw;height:100dvh;overflow:hidden}
 #app{container:jeu/size}/* les tailles suivent le jeu, pas la page : il est tourné quand le téléphone est droit */

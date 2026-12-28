@@ -23,6 +23,12 @@ const Scene = (() => {
     const t = Math.tan(cam.fov * Math.PI / 360); fit = Math.max(24.5 / (t * cam.aspect) + 6, 17 / t); if (!now.d) now.d = goal.d = fit;
   }
   addEventListener('resize', resize);
+  /* Loupe de l'iPhone : on refuse le geste à deux doigts ; si la page est quand même agrandie, on la remet à sa taille. */
+  for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  const vv = window.visualViewport, meta = document.querySelector('meta[name=viewport]'), normal = meta && meta.content; let loupe = 0, tries = 0;
+  const unzoom = () => { clearTimeout(loupe); loupe = setTimeout(() => { if (vv.scale < 1.02) { tries = 0; return; } if (tries++ > 2) return; meta.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1'; setTimeout(() => { meta.content = normal; scrollTo(0, 0); resize(); }, 60); }, 250); };
+  if (vv && meta) { vv.addEventListener('resize', unzoom); document.addEventListener('visibilitychange', unzoom); addEventListener('pageshow', unzoom); }
   const fingers = new Map(), at = (e) => (turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]), spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   const zoom = (k) => { if (wide) { goal.d = goal.d || fit; Object.assign(goal, { x: now.x, z: now.z, d: Math.max(12, Math.min(fit, now.d * k)) }); free = true; } }; let free = false; // en vue d'ensemble : glisser et zoomer librement
   view.addEventListener('pointerdown', (e) => { view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); });
