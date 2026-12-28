@@ -263,6 +263,10 @@ const equilibre = (Sim, quoi) => { const ids = ['a', 'b', 'c', 'd'], n = 300, l 
   Object.assign(s.p.b, { x: 0, z: 0 }); Object.assign(s.p.c, { x: 5, z: 0 }); for (let i = 0; i < 60; i++) s.step(1 / 60); assert.deepEqual([s.hearts('b'), s.hearts('c')], [1, 2]); for (const id of ['b', 'c', 'd']) for (const n of [5, 6]) s.apply({ t: 'hit', id, n }); assert.equal(s.result().winner, 0); assert(s.out('b') && s.score('a') === 6);
   ok(`Cherche, Creuse ! : détecteur, trésor au premier ; Bataille de Neige : l'équipe de gauche gagne ${l.join(' / ')} % ; Feu sur le Pont ! : le Canonnier gagne ${equilibre(C.Sim, 'canon')} % des parties de robots`);
 }
+{ // Chaque élément de page créé par un mini-jeu a son style : sans lui, il s'affiche en vrac et ne se touche plus
+  const fs = require('fs'), dir = __dirname + '/../party/', css = fs.readFileSync(dir + 'style.css', 'utf8'); let n = 0; for (const f of [...fs.readdirSync(dir + 'minis').map((x) => 'minis/' + x), 'js/mort.js']) for (const m of fs.readFileSync(dir + f, 'utf8').matchAll(/(?:class="|className = ')([a-z][a-z -]*)["']/g)) for (const c of m[1].split(' ')) { n++; assert(css.includes('.' + c), `${f} : .${c} n'a pas de style`); }
+  assert(n >= 4); assert.match(css, /\.choix \[data-pick\]\{pointer-events:auto/); ok('mini-jeux : chaque élément de page a son style');
+}
 { // Boutique et objets
   const de = (g, l) => { g.roll = () => l.shift(); }, pret = (o = {}) => { const g = partie(), p = g.p(g.s.wait.id), q = g.s.players.find((x) => x !== p); g.s.crown = 34; Object.assign(p, { pos: 0, coins: 10, items: [] }, o); return { g, p, q }; }, use = (g, p, item, target) => g.act(p.id, { item, target });
   const stand = board.cases.findIndex((c, i) => c.type === 'boutique' && board.cases.some((x) => x.next.length === 1 && x.next[0] === i)), avant = board.cases.findIndex((x) => x.next.length === 1 && x.next[0] === stand);
