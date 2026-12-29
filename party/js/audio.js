@@ -44,7 +44,7 @@ const Son = (() => {
     for (const n of [...raw.keys(), ...ready.keys()]) if (IS_AIR(n) && ZPBoardsIds().includes(n) && name !== n && ZPBoardsIds().includes(name)) { raw.delete(n); ready.delete(n); at[n] = 0; } // un seul plateau en mémoire
     if (ac) start();
   }
-  const ZPBoardsIds = () => (window.ZPBoards ? ZPBoards.BOARDS.map((b) => b.id) : []);
+  const ZPBoardsIds = () => (window.ZPBoards ? ZPBoards.BOARDS.flatMap((b) => [b.id, b.id + '-nuit']) : []);
 
   /* ---------- Bruitages ---------- */
   function play(name, v = 1, rate = 1, wait = 0) {

@@ -125,3 +125,9 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .mini .skip{position:absolute;left:var(--sl);bottom:18px;min-height:50px;padding:0 20px;font-size:19px}.mini .skip[hidden]{display:none}
 .splat{position:absolute;inset:0;pointer-events:none;opacity:0;--t:rgba(222,30,30,.93);background:radial-gradient(circle at 34% 42%,var(--t) 0 13%,transparent 13.4%),radial-gradient(circle at 60% 34%,var(--t) 0 10%,transparent 10.4%),radial-gradient(circle at 52% 64%,var(--t) 0 12%,transparent 12.4%),radial-gradient(circle at 74% 58%,var(--t) 0 6%,transparent 6.4%),radial-gradient(circle at 22% 68%,var(--t) 0 5%,transparent 5.4%),radial-gradient(circle at 45% 20%,var(--t) 0 5%,transparent 5.4%)}.splat.on{animation:splat 1.7s ease-in forwards}@keyframes splat{0%{opacity:1;transform:rotate(var(--r)) scale(.4)}8%{transform:rotate(var(--r)) scale(1.05)}55%{opacity:.95;transform:rotate(var(--r)) scale(1)}100%{opacity:0;transform:rotate(var(--r)) scale(1.05)}}
 .mini[data-jeu=cocos]:not([data-phase=demo]) .hint{top:auto;bottom:14px!important}.mini[data-phase=demo] .choix .q{margin-right:58px}
+.minuit{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#23406a,#0a1024);opacity:0;pointer-events:none}
+/* Six plateaux sur une seule ligne : noms sur deux lignes serrées, sans titre quand la place manque */
+#boards button,#s-boards button,#salon .opts #s-boards button{line-height:1.05;white-space:normal}
+@container jeu (max-height:480px){#h-boards,#h-sboards{display:none}#boards,#s-boards{gap:6px;max-width:100%}#boards button,#s-boards button,#salon .opts #s-boards button{padding:2px 9px;font-size:15px}}
+@container jeu (max-height:480px) and (max-width:640px){#boards button,#s-boards button,#salon .opts #s-boards button{padding:2px 6px;font-size:14px}}
+@container jeu (max-height:480px) and (min-width:760px){#boards button,#s-boards button{min-width:104px}}

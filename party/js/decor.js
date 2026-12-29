@@ -54,6 +54,10 @@ window.FAUNE = {
 window.AIRS = {
   ile: { fond: '#bfeef0', loin: [70, 210], ciel: ['#e6f8ff', '#e8cf9c', 1.55], soleil: ['#fff2cf', 2.5], teinte: ['#fff', '#fff'], mer: ['#19b4ca', '#9af3ee', '#0f93b0', '#7ff0df'] },
   foire: { fond: '#2c1b5c', loin: [50, 130], ciel: ['#cfc4ff', '#8a78d6', 1.95], soleil: ['#c9c4ff', 1.5], teinte: ['#ffd9e4', '#4a62b0'] },
+  glace: { fond: '#cfeaf7', loin: [70, 210], ciel: ['#f2fbff', '#a9cfe6', 1.5], soleil: ['#fff6e6', 2.1], teinte: ['#bfeef6', '#fff'], mer: ['#2f7fc0', '#a9e4ff', '#1f5f9c', '#a8ecff'] },
+  gateau: { fond: '#f7b8dc', loin: [70, 210], ciel: ['#fff2fa', '#e6a6c4', 1.55], soleil: ['#fff0d8', 2.3], teinte: ['#fff0d8', '#fff'], force: [1.22, 1.04], mer: ['#fff1e0', '#f3c9a6', '#f0cfae', '#fffaf0'] }, // la mer est du lait
+  manoir: { fond: '#bfe6df', loin: [60, 190], ciel: ['#f2fbff', '#c9d79c', 1.55], soleil: ['#fff2cf', 2.4], teinte: ['#fff0dc', '#fff'] },
+  nuit: { fond: '#173247', loin: [45, 125], ciel: ['#b9dcff', '#5b7fa8', 1.7], soleil: ['#bfe0ff', 1.5], teinte: ['#c9d6ff', '#7f8fd8'] }, // le manoir après minuit
   volcan: { fond: '#f0946a', loin: [60, 190], ciel: ['#fff0e6', '#d8957c', 1.6], soleil: ['#ffdca8', 2.5], teinte: ['#ffd9c4', '#ff9552'], force: [1.45, 1.3], mer: ['#a3194f', '#ff8fb0', '#6d0f3a', '#ff6f8f', '#ffc4d2'] }, // la mer est du sirop
 };
 

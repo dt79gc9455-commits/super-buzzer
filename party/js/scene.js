@@ -142,6 +142,11 @@ const Scene = (() => {
     t.mark(e.to); const jump = (list) => Promise.all(list.map(([p, b, ms]) => { const a = p.root.position.clone(); p.busy = true; return tween(ms, (k) => { p.root.position.lerpVectors(a, b, k); p.root.position.y += Math.sin(k * Math.PI) * 1.2; }); }));
     await jump(up.map((p, i) => [p, t.seat(i), 420])); for (const p of up) { p.aboard = true; p.hands(...UP); } Son.play('tchou'); await go(e.to, 1900); const spot = board().train[e.to]; for (const p of up) { p.aboard = false; p.at = spot; } await jump(up.map((p, i) => [p, world.spot(spot, i, up.length), 420])); for (const p of up) { p.hands(...REST); p.busy = false; turn(p, 0); } t.set(e.to); ring(world.spot(spot), '#4fd8ff');
   }
+  // Banquise : le pingouin glisse de case en case, ou s'envole loin quand on l'attrape
+  async function slide(path) { const a = world.ami; Son.play('glisse'); for (const n of path) { const from = a.obj.position.clone(), to = a.place(n), y = Math.atan2(to.x - from.x, to.z - from.z); await tween(360, (k) => { a.obj.position.lerpVectors(from, to, k); a.obj.rotation.set(1.25, y, 0, 'YXZ'); a.obj.position.y += .35; }); } a.set(path.at(-1)); }
+  async function caught(id, to) { const a = world.ami, p = pilots.get(id), from = a.obj.position.clone(), end = a.place(to); Son.play('envol'); burst(p.root.position, 12, { up: 1.2 }); await tween(1000, (k) => { a.obj.position.lerpVectors(from, end, ease(k)); a.obj.position.y += Math.sin(k * Math.PI) * 6; a.obj.rotation.set(calm ? 0 : k * 12.566, 0, 0); }); a.set(to); ring(end, '#8fe3ff'); }
+  // Manoir : l'écran s'assombrit, le plateau de nuit prend la place de celui du jour, puis la lumière revient
+  async function midnight(change) { const veil = document.createElement('div'); veil.className = 'minuit'; view.after(veil); await tween(700, (k) => { veil.style.opacity = k; }); change(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); await tween(900, (k) => { veil.style.opacity = 1 - k; }); veil.remove(); }
   const board = () => world.board;
   async function volcano(e) { // le sirop recouvre la coulée annoncée et emporte ceux qui y sont
     const v = world.volcan, red = ['#ff2436', '#ff6a4a', '#ff9ab0']; v.pour(e.flow); Son.play('volcan'); for (let i = 0; i < 3; i++) { burst(v.top, 16, { coins: false, colors: red, up: 1.5, ms: 1300 }); await tween(170); } await tween(900, (k) => v.level(ease(k)));
@@ -178,7 +183,7 @@ const Scene = (() => {
   }
 
   const S = {
-    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, dieHide, crownTo, crownMove, gift, show, fly, honey, wear, icons, train, volcano, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => ({ ...renderer.info.render, ...renderer.info.memory, sharp }),
+    upright(v) { upright = v; resize(); }, speed: 1, onframe: null, stage: null, point: at, glow, pulse, FLUO, tween, wait: (ms) => tween(ms), project, portraits, heads, pilot, pilots, settle, hop, leap, mood, ring, burst, dieSpin, dieStop, dieHide, crownTo, crownMove, gift, show, fly, honey, wear, icons, train, volcano, slide, caught, midnight, redrawDie: die.redraw, get size() { return [W, H]; }, get wide() { return wide; }, get world() { return world; }, info: () => ({ ...renderer.info.render, ...renderer.info.memory, sharp }),
     load(board) { // montre un plateau, à la place du précédent
       if (board && !(world && world.board === board)) { if (world) world.dispose(); world = buildBoard(board); scene.add(world.group); const a = world.air; scene.background.set(a.fond); scene.fog.color.set(a.fond);  sky.color.set(a.ciel[0]); sky.groundColor.set(a.ciel[1]); sky.intensity = a.ciel[2]; sun.color.set(a.soleil[0]); sun.intensity = a.soleil[1]; }
       resize(); if (!going) { going = true; requestAnimationFrame(frame); }

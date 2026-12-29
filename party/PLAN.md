@@ -335,7 +335,7 @@ Les 10 surprises et le cadeau du dernier (C24) sont dans le moteur.
 
 Mesuré entre robots de même niveau (Tranquille / Sport / Zinzin) : la Boule gagne 49 / 48 / 49 % des parties, l'équipe de gauche des Paniers 53 / 53 / 51 %. Pas encore joués sur de vrais téléphones.
 
-## 13. Les trois plateaux (étape 11)
+## 13. Les plateaux (étape 11)
 
 Chacun a 37 cases, le même nombre de cases de chaque sorte, 2 carrefours et 5 places de Couronne. Le joueur choisit en solo, l'hôte en ligne.
 
@@ -351,6 +351,24 @@ Chacun a 37 cases, le même nombre de cases de chaque sorte, 2 carrefours et 5 p
 | Volcan Grenadine | 18 / 15 / 16 % | 79 / 91 / 93 % | 38 / 41 / 42 % |
 
 Les robots tiennent compte du train et du sirop. Les mêmes règles servent en solo et en ligne. Si l'image descend sous 34 par seconde, l'affichage devient un peu moins fin. Pas encore mesuré sur un vrai téléphone.
+
+### Trois plateaux de plus (29 décembre 2026)
+
+Mêmes nombres de cases, de sortes et de carrefours que les autres. La règle du plateau s'affiche au début de la partie.
+
+- **Banquise Givrée** : quatre glaçons en trèfle et un petit au milieu. Un pingouin avance de 3 cases par tour. Passer sur sa case, ou y tomber avec un tremplin, rapporte 8 pièces ; il repart alors au moins 8 cases plus loin.
+- **Gâteau Géant** : un tour en bas, un tour en haut dans l'autre sens. Deux raccourcis payants, 5 et 3 pièces. Sans assez de pièces, le chemin reste fermé.
+- **Manoir Minuit** : le plateau change à la moitié de la partie (tour 5, 7 ou 8). On marche dans l'autre sens, des cases changent de sorte et un passage secret traverse le manoir. Mêmes cases aux mêmes places : personne n'est déplacé. Le décompte est sous le numéro du tour, et le jeu prévient un tour avant.
+
+400 parties simulées par durée (8 / 12 / 15 tours) :
+
+| Plateau | Le dernier à mi-partie gagne | Zinzin contre 3 Tranquille | dont plateau seul |
+|---|---|---|---|
+| Banquise Givrée | 16 / 14 / 13 % | 85 / 92 / 93 % | 42 / 46 / 45 % |
+| Gâteau Géant | 18 / 11 / 14 % | 83 / 92 / 95 % | 35 / 43 / 43 % |
+| Manoir Minuit | 18 / 12 / 13 % | 83 / 94 / 95 % | 38 / 43 / 47 % |
+
+Dans le code : `nuit` dans boards.js décrit ce qui change ; le moteur passe de l'un à l'autre avec `s.nuit`. Le dessin du manoir sera refait d'après une image.
 
 ## 14. Musiques et bruitages (étape 12)
 

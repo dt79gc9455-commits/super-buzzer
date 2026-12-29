@@ -2,7 +2,7 @@
    Le serveur envoie des paquets d'événements numérotés. On les montre un par un avec les fonctions de main.js, on répond « ok », puis on joue si c'est notre tour. */
 'use strict';
 {
-const $ = (id) => document.getElementById(id), P = window.ZP, S = P.S, N = Net, { CFG, LEVELS, MINIS } = ZPEngine, KEY = 'zinzin-party-salon', q = new URLSearchParams(location.search), TEST = Number(q.get('vitesse')) || 1;
+const $ = (id) => document.getElementById(id), P = window.ZP, S = P.S, N = Net, { Party, CFG, LEVELS, MINIS } = ZPEngine, KEY = 'zinzin-party-salon', q = new URLSearchParams(location.search), TEST = Number(q.get('vitesse')) || 1;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, write = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* stockage indisponible */ } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (t) => { $('load').textContent = t; $('load').classList.toggle('off', !t); };
 
@@ -72,7 +72,7 @@ async function loop() {
   while (live || queue.length) {
     const m = queue.shift(); if (!m) { await new Promise((r) => { wake = r; }); continue; }
     if (m.t === 'go') {
-      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit, look: !m.me }; $('look').hidden = !!m.me; P.g = { s: m.s, p: (id) => P.g.s.players.find((p) => p.id === id) }; P.online.away = away(); P.stage(m.back); if (!m.back) { seen.clear(); shownAt = -1; } const hi = m.me ? 'Te revoilà dans la partie !' : 'Tu regardes la partie en direct'; if (m.back && m.s.wait && m.s.wait.t === 'mini') { N.send({ t: 'ok', n: cur }); if (!queue.length) P.say(hi, 1200, true); } else if (m.back && m.s.wait) { await P.say(hi, 1200, true); await next(m); } continue;
+      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit, look: !m.me }; $('look').hidden = !!m.me; P.g = new Party({ board: ZPBoards.get(m.s.board), state: m.s }); /* le même moteur, pour lire l'état : il ne joue jamais ici */ P.online.away = away(); P.stage(m.back); if (!m.back) { seen.clear(); shownAt = -1; } const hi = m.me ? 'Te revoilà dans la partie !' : 'Tu regardes la partie en direct'; if (m.back && m.s.wait && m.s.wait.t === 'mini') { N.send({ t: 'ok', n: cur }); if (!queue.length) P.say(hi, 1200, true); } else if (m.back && m.s.wait) { await P.say(hi, 1200, true); await next(m); } continue;
     }
     if (m.t === 'mini') { if (m.n === cur) await playMini(m); continue; }
     if (m.n <= cur) continue; await dismiss(); cur = m.n; limit = null; P.hush(); P.pace(); if (queue.length) S.speed = TEST * 8; if (m.mini) await miniTable(m);

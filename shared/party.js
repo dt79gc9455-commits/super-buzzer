@@ -21,6 +21,7 @@
     gift: 10, // Zinzin finale : pièces du cadeau au dernier
     bag: 3, chili: 3, trio: 3, sting: 6, storm: 3, // objets : place dans le sac, bonus du Piment, dés du Trio, vol de l'Abeille, cases sous l'Orage
     lava: 4, syrup: 3, // volcan : il déborde tous les 4 tours, pièces perdues dans le sirop
+    fish: 8, slide: 3, // banquise : pièces données par le pingouin, cases qu'il fait à chaque tour
     items: { miel: 3, bulle: 3, piment: 5, balle: 5, orage: 7, abeille: 7, trio: 12 }, // prix, mesurés avec test/party-objets.js
   };
 
@@ -94,9 +95,11 @@
     });
     if (!ok(board.start) || board.cases[board.start].type !== 'depart') bad.push('case Départ incorrecte');
     if (new Set(board.couronnes).size !== board.couronnes.length || board.couronnes.length < 2 || !board.couronnes.every(ok) || board.couronnes.includes(board.start)) bad.push('places de la Couronne incorrectes');
-    const { train, volcan } = board; // surprise propre au plateau, facultative
+    const { train, volcan, peage, nuit } = board; // surprise propre au plateau, facultative
     if (train && (train.length < 3 || new Set(train).size !== train.length || !train.every(ok) || train.includes(board.start))) bad.push('gares du train incorrectes');
     if (volcan && (volcan.length < 2 || !volcan.every((c) => c.cases.length && c.cases.every(ok) && ok(c.vers) && !volcan.some((d) => d.cases.includes(c.vers)) && !c.cases.includes(board.start)))) bad.push('coulées du volcan incorrectes');
+    if (peage) for (const k in peage) { const from = board.cases.filter((c) => c.next.includes(+k)); if (!ok(+k) || !(peage[k] > 0) || !from.length || !from.every((c) => c.next.some((n) => !peage[n]))) bad.push(`péage ${k} incorrect`); } // il reste toujours un chemin gratuit
+    if (nuit && (nuit.cases.length !== N || nuit.start !== board.start || nuit.nuit || String(nuit.couronnes) !== String(board.couronnes))) bad.push('plateau de nuit différent'); else if (nuit) bad.push(...checkBoard(nuit).map((x) => 'nuit, ' + x));
     if (bad.length) return bad;
     for (let i = 0; i < N; i++) { const n = distances(board, i).filter((x) => x === Infinity).length; if (n) bad.push(`case ${i} : ${n} case(s) impossibles à atteindre`); }
     return bad;
@@ -126,7 +129,7 @@
     /* opts : board, players [{ id, name, racer, bot: niveau | null }], rounds, seed, minis (ids disponibles)
        ou opts.state : un état sauvegardé, pour reprendre la partie. */
     constructor(opts) {
-      this.board = opts.board;
+      this.base = opts.board;
       const bad = checkBoard(this.board); if (bad.length) throw new Error('Plateau incorrect : ' + bad[0]);
       if (opts.state) { this.s = JSON.parse(JSON.stringify(opts.state)); this.s.honey = this.s.honey || []; if (this.s.shop === undefined) this.s.shop = true; for (const p of this.s.players) { p.items = p.items || []; p.shield = !!p.shield; p.slow = !!p.slow; } /* parties d'avant les objets */ return; }
       const P = opts.players || [];
@@ -148,6 +151,7 @@
       };
       this.s.order = sort(P.map((p) => p.id));
       this.s.crown = this.pick(this.board.couronnes);
+      if (this.board.nuit) this.s.nuit = 0; if (this.board.pingouin) this.s.ami = this.hide(this.board.start);
       if (this.board.train) this.s.train = 0; if (this.board.volcan) this.s.flow = this.int(this.board.volcan.length);
       this.opening = [{ t: 'order', order: this.s.order.slice(), rolls }, { t: 'crown', to: this.s.crown }, { t: 'round', n: 1 }];
       this.ask('roll', this.s.order[0]);
@@ -166,6 +170,7 @@
     shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = this.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
     /* ---------- Lecture ---------- */
+    get board() { return this.s && this.s.nuit ? this.base.nuit : this.base; } // un plateau peut changer en cours de partie
     p(id) { return this.s.players.find((x) => x.id === id); }
     get over() { return !!this.s.result; }
     get final() { return this.s.round > this.s.rounds - CFG.finalRounds; }
@@ -194,7 +199,7 @@
         const dice = Array.from({ length: w.used === 'trio' ? CFG.trio : 1 }, () => this.roll()), plus = w.used === 'piment' ? CFG.chili : 0, sum = dice.reduce((x, y) => x + y, plus), slow = p.slow && sum > CFG.storm, n = slow ? CFG.storm : sum;
         p.slow = false; this.s.move = { left: n, jumped: false }; ev.push({ t: 'dice', id, n, dice, plus, slow }); this.walk(p, ev);
       } else if (w.t === 'path') {
-        if (!w.options.includes(a.to)) return null;
+        if (!w.options.includes(a.to)) return null; const toll = this.toll(a.to); if (toll) this.coins(p, -toll, 'peage', ev);
         this.step(p, a.to, ev);
       } else if (w.t === 'buy') {
         if (typeof a.yes !== 'boolean') return null;
@@ -237,12 +242,15 @@
     coins(p, n, why, ev) { const before = p.coins; p.coins = Math.max(0, p.coins + n); if (p.coins !== before) ev.push({ t: 'coins', id: p.id, n: p.coins - before, total: p.coins, why }); }
     walk(p, ev) { // avance jusqu'au prochain choix, ou jusqu'à l'arrêt
       if (!this.s.move.left) return this.land(p, ev);
-      const next = this.board.cases[p.pos].next;
-      if (next.length > 1) return this.ask('path', p.id, { options: next.slice(), left: this.s.move.left });
+      const next = this.board.cases[p.pos].next.filter((n) => this.toll(n) <= p.coins); // un chemin trop cher reste fermé
+      if (next.length > 1) return this.ask('path', p.id, { options: next, left: this.s.move.left });
       this.step(p, next[0], ev);
     }
+    toll(n) { return (this.board.peage && this.board.peage[n]) || 0; }
+    hide(from) { const d = distances(this.board, from), l = d.map((_, i) => i).filter((i) => d[i] >= 8 && i !== this.board.start); return this.pick(l); } // le pingouin repart loin de celui qui l'a attrapé
+    meet(p, ev) { if (this.s.ami !== p.pos) return; const at = p.pos; this.s.ami = this.hide(at); ev.push({ t: 'ami', id: p.id, at, to: this.s.ami }); this.coins(p, CFG.fish, 'ami', ev); }
     step(p, to, ev) {
-      const from = p.pos; p.pos = to; p.steps++; this.s.move.left--; ev.push({ t: 'step', id: p.id, from, to, left: this.s.move.left });
+      const from = p.pos; p.pos = to; p.steps++; this.s.move.left--; ev.push({ t: 'step', id: p.id, from, to, left: this.s.move.left }); this.meet(p, ev);
       const h = this.s.honey.find((x) => x.at === to && x.by !== p.id); // le miel d'un autre arrête, après les achats éventuels
       if (h) { this.s.honey.splice(this.s.honey.indexOf(h), 1); const blocked = p.shield; p.shield = false; if (!blocked) this.s.move.left = 0; ev.push({ t: 'stuck', id: p.id, at: to, blocked }); }
       if (to === this.s.crown && p.coins >= CFG.crownPrice) return this.ask('buy', p.id, { price: CFG.crownPrice, left: this.s.move.left });
@@ -272,7 +280,7 @@
     }
     land(p, ev) {
       const c = this.board.cases[p.pos], k = this.final ? CFG.finalFactor : 1; ev.push({ t: 'land', id: p.id, at: p.pos, type: c.type });
-      if (c.type === 'tremplin' && !this.s.move.jumped) { this.s.move.jumped = true; ev.push({ t: 'jump', id: p.id, from: p.pos, to: c.vers }); p.pos = c.vers; return this.land(p, ev); }
+      if (c.type === 'tremplin' && !this.s.move.jumped) { this.s.move.jumped = true; ev.push({ t: 'jump', id: p.id, from: p.pos, to: c.vers }); p.pos = c.vers; this.meet(p, ev); return this.land(p, ev); }
       if (c.type === 'bleue') this.coins(p, CFG.blue * k, 'bleue', ev);
       else if (c.type === 'rouge') { p.reds++; this.coins(p, -CFG.red * k, 'rouge', ev); }
       else if (c.type === 'surprise') {
@@ -308,9 +316,13 @@
     }
     /* ---------- Surprise du plateau, au début de chaque tour ----------
        Train  : il avance d'une gare ; ceux qui l'attendent montent et descendent à la gare suivante, où il reste.
-       Volcan : tous les CFG.lava tours, il déborde sur la coulée annoncée ; ceux qui y sont glissent plus bas et perdent des pièces. */
+       Volcan : tous les CFG.lava tours, il déborde sur la coulée annoncée ; ceux qui y sont glissent plus bas et perdent des pièces.
+       Pingouin : il avance de CFG.slide cases ; qui passe sur sa case, ou s'y arrête, gagne CFG.fish pièces.
+       Minuit : passé la moitié de la partie, le plateau devient son plateau de nuit, avec les mêmes cases aux mêmes places. */
     get nextStop() { const l = this.board.train; return l ? l[(this.s.train + 1) % l.length] : -1; }
     get lavaIn() { return this.board.volcan ? CFG.lava - this.s.round % CFG.lava : 0; } // tours avant que ça déborde
+    get midnight() { return Math.floor(this.s.rounds / 2) + 1; } // premier tour de nuit
+    get nightIn() { return this.base.nuit && !this.s.nuit ? this.midnight - this.s.round : 0; } // tours avant que le plateau change ; 0 : jamais, ou déjà fait
     fate(n) { // où sera au prochain tour un pilote arrêté sur la case n, et ce qu'il perdra
       if (this.s.round >= this.s.rounds) return [n, 0]; const { train, volcan } = this.board;
       if (train && n === this.nextStop) return [train[(this.s.train + 2) % train.length], 0];
@@ -324,6 +336,8 @@
         ev.push({ t: 'volcan', flow: f, hits: hits.map((p) => p.id), to: volcan[f].vers }); for (const p of hits) this.coins(p, -CFG.syrup, 'sirop', ev); s.flow = this.pick(volcan.map((_, i) => i).filter((i) => i !== f));
       }
       if (volcan) ev.push({ t: 'coulee', flow: s.flow, left: this.lavaIn });
+      if (this.board.pingouin) { const path = []; for (let i = 0; i < CFG.slide; i++) path.push(s.ami = this.pick(this.board.cases[s.ami].next)); ev.push({ t: 'glisse', path }); }
+      if (this.base.nuit && !s.nuit) { if (s.round >= this.midnight) { s.nuit = 1; ev.push({ t: 'minuit' }); } else ev.push({ t: 'horloge', left: this.nightIn }); }
     }
     finish(ev) {
       const bonus = [];
@@ -382,11 +396,12 @@
     toCrown(options) { const d = options.map((n) => distances(this.board, n)[this.s.crown]); return options[d.indexOf(Math.min(...d))]; }
     bestPath(p, options, left) { // compare où mène chaque chemin avec les pas restants
       const k = this.final ? CFG.finalFactor : 1, worth = { bleue: CFG.blue * k, rouge: -CFG.red * k, duel: 1.5 };
+      const later = this.nightIn === 1 ? this.base.nuit : this.board; // au prochain tour, on repartira peut-être dans l'autre sens
       const value = (n, r, coins) => {
-        let v = 0; if (n === this.s.crown && coins >= CFG.crownPrice) { v += 40; coins -= CFG.crownPrice; }
+        let v = n === this.s.ami ? CFG.fish : 0, toll = this.toll(n); if (toll > coins) return -99; v -= toll; coins -= toll; if (n === this.s.crown && coins >= CFG.crownPrice) { v += 40; coins -= CFG.crownPrice; }
         if (r > 0) return v + Math.max(...this.board.cases[n].next.map((m) => value(m, r - 1, coins)));
         const c = this.board.cases[n], at = c.type === 'tremplin' ? c.vers : n, need = Math.min(1, (coins + 6) / CFG.crownPrice), [then, lost] = this.fate(at);
-        return v + (worth[this.board.cases[at].type] || 0) - lost - distances(this.board, then)[this.s.crown] * .6 * need;
+        return v + (worth[this.board.cases[at].type] || 0) - lost - distances(later, then)[this.s.crown] * .6 * need;
       };
       const v = options.map((n) => value(n, left - 1, p.coins)); return options[v.indexOf(Math.max(...v))];
     }

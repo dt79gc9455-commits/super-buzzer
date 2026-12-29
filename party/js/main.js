@@ -13,7 +13,7 @@ let board = BOARDS[0], icons = {}, faces = [], g = null, me = null, shown = {}, 
 const save = (() => { try { return JSON.parse(localStorage.getItem('zinzin-party')) || {}; } catch (e) { return {}; } })(), pickN = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
 const sel = { boards: pickN(save.boards, BOARDS.length, 0), racers: pickN(save.racers, RACERS.length, 0), rounds: pickN(save.rounds, 3, 0), level: pickN(save.level, 3, 1) };
 // Change de plateau ; tout le reste (flèches, distances, décor) suit « board ».
-function useBoard(id) { const b = ZPBoards.get(id) || BOARDS[0]; if (b === S.world?.board) return; board = b; S.load(b); S.world.setCrown(b.couronnes[0]); }
+function useBoard(id, night) { const day = ZPBoards.get(id) || BOARDS[0], b = (night && day.nuit) || day; if (b === S.world?.board) return; board = b; S.load(b); S.world.setCrown(b.couronnes[0]); }
 function radio(id, list) {
   const host = $(id); host.innerHTML = list.map((h, i) => `<button role="radio" aria-checked="${sel[id] === i}" tabindex="${sel[id] === i ? 0 : -1}">${h}</button>`).join('');
   const choose = (i) => { sel[id] = i; if (id === 'boards') { useBoard(BOARDS[i].id); Son.prepare(board.id); } [...host.children].forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); host.children[i].focus(); try { localStorage.setItem('zinzin-party', JSON.stringify(sel)); } catch (e) { /* stockage indisponible */ } };
@@ -31,7 +31,7 @@ function stored() {
 }
 const pic = (type) => { const c = document.createElement('canvas'); c.width = c.height = 80; drawCase(c.getContext('2d'), 80, type); return c.toDataURL(); };
 let pics = null;
-const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur le plateau.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li>${board && board.volcan ? '<li>Tous les 4 tours, le <b>sirop</b> déborde : il emporte ceux qui sont sur les cases cerclées de rouge.</li>' : ''}</ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
+const help = () => { pics = pics || ['bleue', 'rouge', 'surprise', 'boutique', 'duel', 'tremplin'].map((t) => [pic(t), CASES[t].name, { bleue: '3 pièces de plus', rouge: '3 pièces de moins', surprise: 'bonne ou mauvaise', boutique: 'achète un objet', duel: 'défie un joueur', tremplin: 'saute plus loin' }[t]]); return card(`<h3>Comment jouer</h3><ol class="how"><li>Arrête le dé et avance sur le plateau.</li><li>Après chaque tour, gagne des pièces dans un mini-jeu.</li><li>Va à la Couronne ${CROWN_ICON} et achète-la : ${CFG.crownPrice} pièces ${COIN}.</li><li>À la fin, le plus de Couronnes gagne !</li>${board && board.volcan ? '<li>Tous les 4 tours, le <b>sirop</b> déborde : il emporte ceux qui sont sur les cases cerclées de rouge.</li>' : ''}${board && board.pingouin ? `<li>Passe sur la case du <b>pingouin</b> : ${CFG.fish} pièces !</li>` : ''}${board && board.peage ? '<li>Les <b>raccourcis</b> à travers la crème se paient.</li>' : ''}${board && board.def.theme === 'manoir' ? '<li>À la moitié de la partie, <b>minuit</b> sonne : les cases changent et on marche dans l\'autre sens.</li>' : ''}</ol><div class="cases">${pics.map(([src, n, t]) => `<div><img src="${src}" alt=""><b>${n}</b><span>${t}</span></div>`).join('')}</div><div class="row"><button class="big">Compris</button></div>`); };
 $('help').onclick = () => help();
 // Son : deux réglages séparés, qu'on entend tout de suite
 const sound = () => { const seg = (k, t) => `<div class="son"><b id="son-${k}">${t}</b><div class="seg" role="radiogroup" aria-labelledby="son-${k}">${['Coupé', 'Doux', 'Fort'].map((n, i) => `<button role="radio" data-k="${k}" data-n="${i}" aria-checked="${Son.reglages[k] === i}">${n}</button>`).join('')}</div></div>`; return card(`<h3>Son</h3>${seg('musique', 'Musique')}${seg('bruits', 'Bruitages')}<p>Tu n'entends rien ? Regarde si ton téléphone est en silencieux.</p><div class="row"><button class="big">Compris</button></div>`, (b) => { if (!b.dataset.k) return true; Son.regle(b.dataset.k, Number(b.dataset.n)); for (const x of b.parentNode.children) x.setAttribute('aria-checked', String(x === b)); return false; }); };
@@ -59,8 +59,10 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 const order = () => Object.values(shown).sort((a, b) => b.crowns - a.crowns || b.coins - a.coins), place = (p) => 1 + order().filter((q) => q.crowns > p.crowns || (q.crowns === p.crowns && q.coins > p.coins)).length;
 // Rappel de la surprise du plateau, sous le numéro du tour
 function wonder() {
-  const w = $('wonder'), p = S.pilots.get(me); w.hidden = !board.train && !board.volcan; if (w.hidden) return; let t = '', hot = false;
+  const w = $('wonder'), p = S.pilots.get(me); w.hidden = !board.train && !board.volcan && !board.nuit && !board.pingouin; if (w.hidden) return; let t = '', hot = false;
   if (board.train) { const d = p ? distances(board, p.at)[board.train[(S.world.train.at + 1) % board.train.length]] : 0; t = d ? `Train : arrêt à ${d} case${d > 1 ? 's' : ''}` : 'Le train arrive ici !'; hot = !d; }
+  else if (board.nuit) { hot = nightLeft === 1; t = hot ? 'Minuit au prochain tour !' : `Minuit dans ${nightLeft} tours`; }
+  else if (board.pingouin) { const d = p ? distances(board, p.at)[S.world.ami.at] : 0; t = `Pingouin à ${d} case${d > 1 ? 's' : ''}`; hot = d > 0 && d <= CFG.dice; }
   else { hot = lavaLeft === 1; t = hot ? 'Sirop au prochain tour !' : `Sirop dans ${lavaLeft} tours`; }
   w.textContent = t; w.classList.toggle('hot', hot);
 }
@@ -108,7 +110,7 @@ function layArrows() {
 }
 function choosePath(w) {
   return new Promise((ok) => {
-    arrows = w.options.map((to) => { const el = document.createElement('button'), d = distances(board, to)[shownCrown] + 1; el.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14h15V5l17 15-17 15v-9H4z" fill="#e8262c" stroke="#2a1a2e" stroke-width="3" stroke-linejoin="round"/></svg>${board.def.routes[to] || 'Par ici'}<small>Couronne à ${d} case${d > 1 ? 's' : ''}</small>`; el.onclick = () => { $('arrows').innerHTML = ''; arrows = []; hush(); ok({ to }); }; $('arrows').append(el); return { el, to, svg: el.firstChild }; });
+    arrows = w.options.map((to) => { const el = document.createElement('button'), d = distances(board, to)[shownCrown] + 1; el.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14h15V5l17 15-17 15v-9H4z" fill="#e8262c" stroke="#2a1a2e" stroke-width="3" stroke-linejoin="round"/></svg>${board.def.routes[to] || 'Par ici'}${board.peage && board.peage[to] ? `<small>Coûte ${board.peage[to]} pièces</small>` : ''}<small>Couronne à ${d} case${d > 1 ? 's' : ''}</small>`; el.onclick = () => { $('arrows').innerHTML = ''; arrows = []; hush(); ok({ to }); }; $('arrows').append(el); return { el, to, svg: el.firstChild }; });
     say(`Choisis : encore ${w.left} case${w.left > 1 ? 's' : ''}`, 0); arrows[0].el.focus({ preventScroll: true });
   });
 }
@@ -154,12 +156,21 @@ async function mini(w) {
 
 /* ---------- Montrer les événements du moteur, un par un ---------- */
 let shownCrown = 0;
+let nightLeft = 0; const tune = () => board.id + (board.def.noir ? '-nuit' : ''); // la nuit, le manoir a sa musique
 let lavaLeft = 0; const lava = (flow, left) => { lavaLeft = left; S.world.volcan.mark(flow); S.world.volcan.left = left; }, WHO = (l) => l.map((id) => (id === me ? 'toi' : who(id).name)).join(' et ');
 const SHOW = {
   async train(e) { $('wonder').hidden = true; S.setWide(true); if (e.riders.length) { const l = e.riders.filter((id) => id !== me); say(l.length < e.riders.length ? `Le train t'emmène${l.length ? ', avec ' + WHO(l) : ''} !` : `Le train emmène ${WHO(l)} !`, 2600, true); } await S.wait(350); await S.train(e); await S.wait(250); hud(); S.setWide(false); },
   async volcan(e) { $('wonder').hidden = true; S.setWide(true); say('Le volcan déborde !', 1500, true); await S.wait(450); await S.volcano(e); if (e.hits.length) await say(`${WHO(e.hits).replace(/^t/, 'T')} : emporté${e.hits.length > 1 ? 's' : ''} par le sirop !`, 1300); else await say('Personne dans le sirop !', 900); },
   async coulee(e) { lava(e.flow, e.left); hud(); if (e.left === CFG.lava) { S.setWide(true); await say('Prochaine coulée : les cases aux gouttes rouges', 2200); S.setWide(false); } else if (e.left === 1) { S.setWide(true); await say('Attention : ça déborde au prochain tour !', 1800, true); S.setWide(false); } },
-  async order(e) { hud(); await say(`${name(e.order[0])} commence${e.order[0] === me ? 's' : ''} ! Ensuite : ${e.order.slice(1).map((id) => (id === me ? 'toi' : who(id).name)).join(', ')}`, 2600, true); },
+  async ami(e) { say(`${e.id === me ? 'Tu attrapes' : who(e.id).name + ' attrape'} le pingouin !`, 1500, true); await S.caught(e.id, e.to); },
+  async glisse(e) { S.setWide(true); say('Le pingouin file !', 1400); await S.wait(250); await S.slide(e.path); hud(); await S.wait(250); S.setWide(false); },
+  async horloge(e) { nightLeft = e.left; hud(); if (e.left === 1) { Son.prepare(board.id + '-nuit'); await say('Au prochain tour, minuit sonne : demi-tour pour tout le monde !', 2400, true); } },
+  async minuit() {
+    $('wonder').hidden = true; S.setWide(true); Son.play('minuit'); say('Minuit sonne…', 0, true); await S.wait(1100);
+    await S.midnight(() => { useBoard(board.id, true); S.world.setCrown(shownCrown); S.world.showCrown(true); }); Son.air(g.final ? 'finale' : tune()); hud();
+    await say('Demi-tour ! On marche dans l\'autre sens', 2200, true); await say('Des cases ont changé, et un passage secret traverse le manoir', 2600); S.setWide(false);
+  },
+  async order(e) { hud(); await say(`${board.name} : ${board.def.note.replace(/^[A-ZÀÉ](?![A-Z])/, (l) => l.toLowerCase())}`, 2600, true); await say(`${name(e.order[0])} commence${e.order[0] === me ? 's' : ''} ! Ensuite : ${e.order.slice(1).map((id) => (id === me ? 'toi' : who(id).name)).join(', ')}`, 2600, true); },
   async crown(e) { const first = !shownCrown; shownCrown = e.to; if (first) { S.follow(S.world.spot(e.to)); setMap(false); await S.wait(500); } const back = S.pilots.get(current); S.follow(S.world.spot(e.to)); if (!first) await S.wait(650); say(first ? 'La Couronne est ici !' : 'La Couronne déménage !', 1500, true); await S.crownMove(e.to); await S.wait(300); if (back) S.follow(back); },
   async round(e) { Son.play('bien', .7); $('round').textContent = `Tour ${e.n}/${g.s.rounds}`; await say(`Tour ${e.n} sur ${g.s.rounds}`, 1000); },
   async final(e) { Son.air('finale'); Son.prepare('fanfare'); setMap(true); await say('Zinzin finale ! Les cases bleues et rouges comptent double', 2600, true); setMap(false); if (e.last) { S.follow(S.pilots.get(e.last)); await say(`${e.last === me ? 'Tu es' : who(e.last).name + ' est'} dernier : un cadeau !`, 1500, true); } },
@@ -205,8 +216,8 @@ async function play(ev) { for (const e of ev) if (SHOW[e.t]) await SHOW[e.t](e);
 /* ---------- Une partie ---------- */
 // Installe une partie, neuve ou reprise, d'après un état du moteur.
 function stage(old) {
-  useBoard(g.s.board); if (S.world.train) S.world.train.set(g.s.train); if (S.world.volcan) lava(g.s.flow, g.lavaIn);
-  Son.air(old && g.final ? 'finale' : board.id); shown = {}; shownCrown = old ? g.s.crown : 0; current = turnOf = null; count(null, 0); S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.bot ? RACERS[p.racer].name : p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, items: (p.items || []).slice(), on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); S.wear(p.id, 'bulle', p.shield); S.wear(p.id, 'orage', p.slow); } for (const h of g.s.honey || []) S.honey(h.at, true);
+  useBoard(g.s.board, g.s.nuit); nightLeft = g.nightIn; if (S.world.ami) S.world.ami.set(g.s.ami); if (S.world.train) S.world.train.set(g.s.train); if (S.world.volcan) lava(g.s.flow, g.lavaIn);
+  Son.air(old && g.final ? 'finale' : tune()); shown = {}; shownCrown = old ? g.s.crown : 0; current = turnOf = null; count(null, 0); S.clear(); for (const p of g.s.players) { shown[p.id] = { id: p.id, name: p.bot ? RACERS[p.racer].name : p.name, racer: p.racer, coins: p.coins, crowns: p.crowns, items: (p.items || []).slice(), on: false }; const k = S.pilot(p.id, p.racer, p.pos, p.id === me); k.root.position.copy(S.world.spot(p.pos)); S.wear(p.id, 'bulle', p.shield); S.wear(p.id, 'orage', p.slow); } for (const h of g.s.honey || []) S.honey(h.at, true);
   S.world.showCrown(!!old); S.world.setCrown(g.s.crown); S.settle(1); $('menu').hidden = $('salon').hidden = true; $('game').hidden = false; $('fast').hidden = !!online; $('round').textContent = old ? `Tour ${g.s.round}/${g.s.rounds}` : ''; setMap(true); hud(null); S.speed = TEST; if (old && g.s.wait && g.s.wait.left) count(g.s.wait.id, g.s.wait.left);
 }
 // Avant une réponse : la caméra va sur le joueur, et son dé tourne si ce n'est pas moi.
@@ -217,7 +228,7 @@ async function intro(w) {
 }
 async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
-  useBoard(old ? old.s.board : BOARDS[sel.boards].id); g = old ? new Party({ board, state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  useBoard(old ? old.s.board : BOARDS[sel.boards].id, old && old.s.nuit); g = old ? new Party({ board: ZPBoards.get(old.s.board), state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
   me = old ? old.me : RACERS[sel.racers].id; seen = old && Array.isArray(old.seen) ? old.seen : []; online = null; stage(old);
   if (old) await say('On reprend la partie !', 1400, true); else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
   while (!g.over) {

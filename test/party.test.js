@@ -25,7 +25,7 @@ for (const b of BOARDS) { // Vrais plateaux
   const fs = require('fs'), path = require('path'), main = fs.readFileSync(path.join(__dirname, '../party/js/main.js'), 'utf8'), shown = main.slice(main.indexOf('const SHOW'), main.indexOf('async function play')), seen = new Set(), add = (l) => l.forEach((e) => seen.add(e.t));
   for (let seed = 1; seed <= 60; seed++) { const g = new E.Party({ board: BOARDS[seed % BOARDS.length], rounds: 12, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
   const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
-  const { SHOWN } = require('../server/party'); for (const t of ['train', 'volcan', 'coulee']) { assert(seen.has(t)); assert(SHOWN[t] > 0, `durée de « ${t} » inconnue du serveur`); }
+  const { SHOWN } = require('../server/party'); for (const t of ['train', 'volcan', 'coulee', 'ami', 'glisse', 'horloge', 'minuit']) { assert(seen.has(t)); assert(SHOWN[t] > 0, `durée de « ${t} » inconnue du serveur`); }
   assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
 }
 { // Le train de Nuit Foraine
@@ -41,6 +41,24 @@ for (const b of BOARDS) { // Vrais plateaux
     assert.equal(ev.at(-1).t, 'coulee'); assert.equal(ev.at(-1).flow, g.s.flow); said = g.s.flow; }
   assert.equal(seen, 3); assert.deepEqual(left, [2, 1, 4, 3, 2, 1, 4, 3, 2, 1, 4]);
   for (const f of b.volcan) for (const c of f.cases) assert(b.cases[f.vers].y < b.cases[c].y, `le sirop doit descendre de ${c} à ${f.vers}`); ok('volcan : débordement tous les 4 tours, cases annoncées à l\'avance, on glisse plus bas et on perd 3 pièces au plus');
+}
+{ // Le pingouin de Banquise Givrée
+  const b = BOARDS.find((x) => x.pingouin), g = partie({ board: b }), p = g.s.players[0], C = E.CFG; assert(g.s.ami > 0 && E.distances(b, 0)[g.s.ami] >= 8);
+  g.s.ami = 2; g.s.move = { left: 5, jumped: false }; Object.assign(p, { pos: 1, coins: 0 }); let ev = []; g.step(p, 2, ev); const e = ev.find((x) => x.t === 'ami'); assert(e && e.at === 2 && e.to === g.s.ami && E.distances(b, 2)[e.to] >= 8); assert(ev.some((x) => x.t === 'coins' && x.why === 'ami' && x.n === C.fish)); // attrapé en passant, une seule fois
+  g.s.ami = 26; Object.assign(p, { pos: 22 }); g.s.move = { left: 0, jumped: false }; ev = []; g.land(p, ev); assert(ev.some((x) => x.t === 'ami' && x.at === 26)); // ou en tombant dessus avec un tremplin
+  const from = g.s.ami; ev = []; g.s.round = 2; g.wonder(ev); const m = ev.find((x) => x.t === 'glisse'); assert.equal(m.path.length, C.slide); assert.equal(m.path.at(-1), g.s.ami); let at = from; for (const n of m.path) { assert(b.cases[at].next.includes(n)); at = n; } ok('pingouin : 8 pièces à qui passe ou tombe sur lui, il repart loin, et avance de 3 cases par tour');
+}
+{ // Les raccourcis payants de Gâteau Géant
+  const b = BOARDS.find((x) => x.peage), g = partie({ board: b }), id = g.s.wait.id, p = g.p(id); for (const k in b.peage) { const from = b.cases.findIndex((c) => c.next.includes(+k)), price = b.peage[k]; g.s.crown = -1; g.s.honey = [];
+    Object.assign(p, { pos: from, coins: price }); g.s.move = { left: 2, jumped: false }; g.walk(p, []); assert.equal(g.s.wait.t, 'path'); assert(g.s.wait.options.includes(+k)); const ev = g.act(id, { to: +k }); assert.deepEqual(ev[0], { t: 'coins', id, n: -price, total: 0, why: 'peage' }); assert.equal(ev[1].to, +k);
+    Object.assign(p, { pos: from, coins: price - 1 }); g.s.move = { left: 1, jumped: false }; const l = []; g.walk(p, l); assert.equal(l[0].t, 'step'); assert.notEqual(l[0].to, +k); } // trop pauvre : on prend le chemin gratuit, sans question
+  assert(E.checkBoard({ ...b, peage: { ...b.peage, 8: 2 } }).length); ok('péage : on paie en entrant, chemin fermé si on n\'a pas assez, toujours un chemin gratuit');
+}
+{ // Le manoir change à la moitié de la partie
+  const b = BOARDS.find((x) => x.nuit), N = b.nuit; b.cases.forEach((c, i) => { for (const k of ['x', 'y', 'z']) assert.equal(c[k], N.cases[i][k]); for (const n of c.next) assert(N.cases[n].next.includes(i), `${n} doit ramener à ${i}`); }); assert(b.cases.filter((c, i) => c.type !== N.cases[i].type).length >= 8); assert(N.cases[11].next.includes(21) && !b.cases[21].next.includes(11));
+  for (const c of N.cases) { if (c.next.length > 1) for (const n of c.next) assert(N.def.routes[n], `la nuit, chemin ${n} sans nom`); if (c.type === 'tremplin') assert(!['tremplin', 'depart'].includes(N.cases[c.vers].type)); }
+  for (const rounds of E.CFG.rounds) { const g = partie({ board: b, rounds }), when = Math.floor(rounds / 2) + 1, seen = []; assert.equal(g.nightIn, when - 1); for (let n = 2; n <= rounds; n++) { g.s.round = n; const ev = []; g.wonder(ev); assert.equal(ev.length, n > when ? 0 : 1); if (n < when) assert.deepEqual(ev[0], { t: 'horloge', left: when - n }); if (n === when) assert.equal(ev[0].t, 'minuit'); assert.equal(g.board, n < when ? b : N); seen.push(g.nightIn); } assert.equal(new E.Party({ board: b, state: copie(g.s) }).board, N); assert(when <= rounds - E.CFG.finalRounds); }
+  ok('manoir : minuit sonne à la moitié, avant la finale ; mêmes places, sens inverse, passage secret, et la reprise garde la nuit');
 }
 for (const b of BOARDS) { // Parties entières sur chaque plateau, avec sauvegarde
   const finir = (sauve) => { let g = partie({ board: b, rounds: 12 }), i = 0; while (!g.over) { const w = g.s.wait; if (w.t === 'mini') g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, k) => [id, (i * 7 + k * 3) % 5])) } : { winner: i % 2 }); else g.act(w.id, g.auto()); if (++i % 5 === 0 && sauve) g = new E.Party({ board: b, state: copie(g.s) }); } return JSON.stringify(g.s); };

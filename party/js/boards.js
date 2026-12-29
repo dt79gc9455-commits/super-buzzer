@@ -4,6 +4,10 @@
    - pts   : points par où passe le chemin [x, z, hauteur], x vers la droite, z vers la caméra ; les cases s'y répartissent seules
    - routes : nom de chaque chemin proposé aux carrefours
    - sauts : arrivée de chaque tremplin ; couronnes : les places possibles de la Couronne
+   - palier : [demi-largeur, demi-profondeur, hauteur en bas, en haut] d'un étage ovale ; attente : couleurs du chemin, de l'herbe et des falaises avant l'arrivée des images
+   - peage : prix d'un chemin, par sa première case ; pingouin : il se promène, qui l'attrape gagne des pièces
+   - nuit : ce qui change quand le plateau se transforme. Mêmes cases aux mêmes places, mais autres sortes, autres liens, autre décor.
+     sens -1 : on marche à l'envers. Un chemin sans case (cases '') relie directement « de » à « vers ».
    - comptoirs : le magasin de chaque case boutique
    - decor : [modèle, x, z, taille, rotation], modèles dans SCENERY (kart/js/models.js) ; tout est posé au sol
    Fichier lu par le navigateur et par les tests. */
@@ -87,6 +91,76 @@
     ],
     faune: { crabe: [[-19, 14, .3], [21.8, 11.4, 1.6], [2, 16.6, 0]] },
     images: { ciel: 'ciel4', sable: 'route4', herbe: 'herbe' },
+  }, {
+    id: 'banquise-givree', name: 'Banquise Givrée', note: 'Attrape le pingouin, il vaut 8 pièces', theme: 'glace', pingouin: true,
+    chemins: [
+      { // un trèfle : quatre morceaux de banquise reliés par des ponts de glace
+        cases: 'Dbsbrbobdbtsbrbdsobbbrtbsbdorb',
+        pts: [[-5.4, 12.6, 1.1], [.6, 14, 1.1], [6, 12.4, 1.1], [7.4, 8.4, 1.1], [11, 6.8, 1.1], [15, 9.6, 1.1], [20.2, 7.4, 1.1], [22.2, 1, 1.1], [20.4, -6, 1.1], [14.6, -8.6, 1.1], [10.4, -6, 1.1], [7.2, -8.4, 1.1], [5.8, -12.4, 1.1], [0, -13.8, 1.1], [-5.8, -12.4, 1.1], [-7.2, -8.4, 1.1], [-10.4, -6, 1.1], [-14.6, -8.6, 1.1], [-20.4, -6, 1.1], [-22.2, 1, 1.1], [-20.2, 7.4, 1.1], [-15, 9.6, 1.1], [-11, 6.8, 1.1], [-7.4, 8.4, 1.1]],
+      },
+      { de: 4, vers: 18, cases: 'rsrb', pts: [[2.6, 3.6, 1.1], [-2.6, -2.6, 1.1]] },
+      { de: 6, vers: 11, cases: 'tsb', pts: [[14.4, 4, 1.1], [14.4, -3, 1.1]] },
+    ],
+    routes: { 5: 'Le grand tour', 30: 'Le petit glaçon', 7: 'Le bord du large', 34: 'La glissade' },
+    sauts: { 10: 14, 22: 26, 34: 11 }, couronnes: [8, 14, 20, 26, 32],
+    ile: [28, 20], iles: [[.4, 12, 9.4, 5.2], [17.4, .9, 8.6, 13], [0, -11.8, 9.2, 5.4], [-17.4, .9, 8.6, 13], [0, .4, 5, 3.8]], // centre et demi-tailles de chaque glaçon
+    comptoirs: [[16.4, 12.7, -.1], [-2.4, -10.2, 0], [-15, 12.7, .1]],
+    decor: [
+      ['igloo', 17.6, 3.6, .72, -.5], ['igloo', -17, -2.4, .95, .5], ['cabane', -17.4, 4.6, .4, .5],
+      ['pine', 24, -3.4, .5, 0], ['pine', 18.4, -9.8, .56, 1], ['pine', 24.2, 4.4, .46, 2], ['pine', -24.2, -3.2, .5, 1], ['pine', -18.6, -9.8, .56, 0], ['pine', -24.4, 4.6, .48, 2], ['pine', -12.4, 1.4, .46, 0], ['pine', 3.2, -15.6, .5, 0], ['pine', -2.6, 9.6, .46, 1], ['pine', -20.6, 11, .44, 0], ['pine', 21.4, 10.8, .44, 0], ['pine', 17.6, -4.6, .5, 1],
+      ['ice', 18.6, -1.2, .62, 0], ['ice', -13.2, -4.6, .5, 1], ['ice', 3, -10.4, .5, 2], ['ice', 2.8, 10.4, .5, 0], ['ice', -7.6, 14, .42, 1], ['ice', 3.2, -.8, .5, 2], ['ice', 23.4, -8.6, .4, 1], ['ice', -23.6, 9.4, .4, 0],
+      ['snowman', -3, 2.2, .5, .3], ['snowman', 11.4, 1.4, .5, -.4], ['snowman', 1.6, -16.4, .4, 0],
+    ],
+    images: { ciel: 'ciel2', sable: 'route2', herbe: 'sol2' }, attente: ['#8fdcea', '#eef6fc'],
+  }, {
+    id: 'gateau-geant', name: 'Gâteau Géant', note: 'Des raccourcis payants, à travers la crème', theme: 'gateau',
+    chemins: [
+      { // en bas, presque tout le tour du gâteau ; en haut, le tour dans l'autre sens ; puis on redescend
+        cases: 'Dbsbrbobdbtsbrbbosbdbtsbrbdbrtbsobr',
+        pts: [[4, 13, 1], [10.6, 12.6, 1], [17.4, 9.4, 1], [21.4, 3, 1], [20.4, -4.6, 1], [14.6, -10.6, 1], [6, -13.4, 1], [-3, -13.6, 1], [-12, -11.8, 1], [-19, -7, 1], [-21.6, 0, 1], [-19, 7, 1], [-12.6, 11.8, 1], [-6.4, 13, 1.2], [-3.4, 9.8, 2.4], [-7.4, 6.8, 3.3], [-12, 3.4, 3.4], [-13.2, -1.4, 3.4], [-9, -6, 3.4], [0, -7.6, 3.4], [9, -6, 3.4], [13.2, -1.4, 3.4], [12, 3.4, 3.4], [7, 6.8, 3.3], [2.6, 9.2, 2.2]],
+      },
+      { de: 7, vers: 30, cases: 's', pts: [[13.8, -6.9, 2.2]] },
+      { de: 14, vers: 25, cases: 'r', pts: [[-14.6, -6.2, 2.2]] },
+    ],
+    routes: { 8: 'Le tour du gâteau', 35: 'L\'échelle en sucre', 15: 'Le long bord', 36: 'La cuillère' }, peage: { 35: 5, 36: 3 },
+    sauts: { 10: 16, 21: 25, 29: 33 }, couronnes: [5, 11, 17, 23, 28],
+    ile: [27.5, 19], palier: [16.9, 10.1, 1, 3.4], cone: [0, -1], comptoirs: [[23.4, -6, -1], [-24.6, -1.2, 1], [8.4, 1, .5]],
+    decor: [
+      ['cupcake', 24.6, 6.6, .62, 0], ['cupcake', -23.4, 7.6, .62, 1], ['cupcake', 17.4, -12.2, .6, 2], ['cupcake', -8.4, 1.8, .5, 0],
+      ['lolly', -22, -8.8, .55, .3], ['lolly', 21.6, -9.6, .55, -.3], ['lolly', 16.6, 13.2, .5, -.2], ['lolly', -17.4, 12.8, .5, .2], ['lolly', 1.4, -16.9, .5, 0], ['lolly', 8.8, -2.2, .36, 0], ['lolly', -8.8, -2.6, .36, 0],
+      ['cane', -16.8, 2, .5, 0], ['cane', 17, 2, .5, 3.1], ['cane', 9, -10, .5, 3.1], ['cane', -8.6, -10.2, .5, 0], ['cane', 9.4, 9.4, .45, 0], ['cane', -10.6, 9.4, .45, 3.1],
+      ['gum', -18, -1.6, .62, 0], ['gum', 18, -2.6, .55, 0], ['gum', -4.8, -10.6, .6, 0], ['gum', 4.6, -10.6, .5, 0], ['gum', 13.8, 9.2, .55, 0], ['gum', -14.6, 9, .55, 0],
+      ['marsh', -14.4, -14, .6, .4], ['marsh', 23.8, 1, .5, 2], ['marsh', 0, 5.4, .5, 0], ['bear', -4.6, 4.6, .55, .2], ['bear', 5, 5.2, .55, -.3], ['bear', 11.4, -14.8, .5, 0],
+    ],
+    images: { ciel: 'ciel6', sable: 'sol8', herbe: 'sol6', roc: 'route6' }, attente: ['#eeb768', '#ffc4d6', '#7a4a30'],
+  }, {
+    id: 'manoir-minuit', name: 'Manoir Minuit', note: 'À la moitié de la partie, la nuit tombe et tout s\'inverse', theme: 'manoir', fleches: true,
+    chemins: [
+      { // les allées du jardin, à angles droits, autour du manoir
+        cases: 'Dbsbrbobdbtsbrbdobsbbtbdsbrbobr',
+        pts: [[0, 13, 1], [10, 13, 1], [18, 13, 1], [21, 11, 1], [21.4, 2, 1], [21.2, -8, 1], [18.6, -11.4, 1], [13, -11.2, 1], [10.4, -9, 1], [9.6, -4.4, 1], [6.4, -2.4, 1], [0, -2.2, 1], [-6.4, -2.4, 1], [-9.6, -4.4, 1], [-10.4, -9, 1], [-13, -11.2, 1], [-18.6, -11.4, 1], [-21.2, -8, 1], [-21.4, 2, 1], [-21, 11, 1], [-18, 13, 1], [-10, 13, 1]],
+      },
+      { de: 2, vers: 15, cases: 'sbr', pts: [[8.6, 8, 1], [6.8, 2, 1]] },
+      { de: 17, vers: 29, cases: 'rst', pts: [[-6.8, 2, 1], [-8.6, 8, 1]] },
+    ],
+    routes: { 3: 'La grille', 31: 'La roseraie', 18: 'Les écuries', 34: 'Le potager' },
+    sauts: { 10: 14, 21: 25, 36: 1 }, couronnes: [6, 11, 16, 20, 25],
+    nuit: {
+      sens: -1, cases: ['Dbrsrbobsbtdbrbsobdsbtbrdbsbobr', 'bsr', 'srt'], sauts: { 10: 6, 21: 17, 36: 17 },
+      faune: {}, semis: [['haie', 5, .6]],
+      passages: [{ de: 21, vers: 11, cases: '', pts: [[0, -10.6, 1]] }],
+      routes: { 28: 'Les écuries', 36: 'Le potager', 14: 'La grille', 33: 'La roseraie', 10: 'Le grand tour', 21: 'Passage secret' }, images: { ciel: 'ciel7', sable: 'route7', herbe: 'sol7' }, attente: ['#8c97b4', '#6c5a8e'],
+    },
+    ile: [26, 18.5], cone: [0, -8], comptoirs: [[24.6, 6, -1.2], [-2.3, -5, 0], [-13.5, 9.8, 0]],
+    decor: [
+      ['cypres', -17.6, 9.6, .8, 0], ['cypres', 17.6, 9.6, .8, 0], ['cypres', -17.6, -7.6, .8, 0], ['cypres', 17.6, -7.6, .8, 0], ['cypres', -13.8, -7.4, .7, 0], ['cypres', 13.8, -7.4, .7, 0], ['cypres', -24.8, -11, .9, 0], ['cypres', 24.8, -11, .9, 0], ['cypres', -24.8, 13.6, .8, 0], ['cypres', 24.8, 13.6, .8, 0],
+      ['muret', -13.4, -1.4, 1, 0], ['muret', -17.2, 1.2, 1, 1.5708], ['muret', -13.4, 5, 1, 0], ['muret', 13.4, -1.4, 1, 0], ['muret', 17.2, 1.2, 1, 1.5708], ['muret', 13.4, 5, 1, 0], ['muret', 0, 9.8, 1, 0],
+      ['arbre', -28.6, 3, 1, 0], ['arbre', 28.6, 0, 1, 1], ['arbre', -27.6, -16, 1.1, 2], ['arbre', 27.6, -17, 1.1, 3], ['arbre', -14, -18, 1, 4], ['arbre', 14.4, -18.4, 1, 5], ['arbre', 0, -20, 1.1, 0],
+      ['lampadaire', -4, 10.6, .85, 0], ['lampadaire', 4, 10.6, .85, 0], ['lampadaire', -24, 7.6, .85, 0], ['lampadaire', 24, 2.4, .85, 0], ['lampadaire', -18.4, -4, .85, 0], ['lampadaire', 18.4, -4, .85, 0], ['lampadaire', -9.6, 1.4, .85, 0], ['lampadaire', 10, 1.4, .85, 0], ['lampadaire', -15.6, 15.8, .85, 0], ['lampadaire', 14.6, 15.8, .85, 0], ['lampadaire', -7.8, -13.8, .85, 0], ['lampadaire', 7.8, -13.8, .85, 0],
+    ],
+    fontaine: [0, 4.6], manoir: [0, -10], vide: [[0, 4.6, 4], [0, -10, 9]], semis: [['haie', 5, .6], ['fleurs', 22, -.1]],
+    faune: { papillon: [[-13.6, 2.2], [13.6, 2], [3.4, 6], [-3.6, 6.6], [6.4, -5.4]] },
+    images: { ciel: 'ciel5', sable: 'route7', herbe: 'herbe' }, attente: ['#8c97b4', '#8bbd42'],
   }];
 
   // Courbe douce passant par tous les points, puis n positions à égale distance.
@@ -110,10 +184,12 @@
       const n = c.cases.length, line = k ? courbe([pos(c.de), ...c.pts, pos(c.vers)]) : courbe(c.pts, true), at = repartir(line, k ? n + 1 : n);
       function pos(i) { return [cases[i].x, cases[i].z, cases[i].y]; }
       for (let i = 0; i < n; i++) { const [x, z, y] = at[k ? i + 1 : i]; cases.push({ type: LETTRES[c.cases[i]], next: [i < n - 1 ? first + i + 1 : k ? c.vers : 0], x, y, z }); }
-      if (k) cases[c.de].next.push(first); traces.push(line); first += n;
+      if (k) cases[c.de].next.push(n ? first : c.vers); traces.push(line); first += n;
     });
+    if (def.sens < 0) { const back = cases.map(() => []); cases.forEach((c, i) => c.next.forEach((n) => back[n].push(i))); back.forEach((l, i) => { cases[i].next = l; }); } // on marche à l'envers : chaque lien est retourné
     for (const i in def.sauts) cases[i].vers = def.sauts[i];
-    return { id: def.id, name: def.name, start: 0, cases, couronnes: def.couronnes.slice(), train: def.train, volcan: def.volcan, traces, def };
+    const { nuit, ...jour } = def, b = { id: def.id, name: def.name, start: 0, cases, couronnes: def.couronnes.slice(), train: def.train, volcan: def.volcan, peage: def.peage, pingouin: def.pingouin, traces, def };
+    if (nuit) b.nuit = construire({ ...jour, ...nuit, noir: true, chemins: [...def.chemins.map((c, i) => ({ ...c, cases: nuit.cases[i] })), ...(nuit.passages || [])] }); return b;
   }
   const BOARDS = PLATEAUX.map(construire);
   return { BOARDS, construire, get: (id) => BOARDS.find((b) => b.id === id) };
