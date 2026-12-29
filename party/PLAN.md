@@ -368,7 +368,7 @@ Mêmes nombres de cases, de sortes et de carrefours que les autres. La règle du
 | Gâteau Géant | 18 / 11 / 14 % | 83 / 92 / 95 % | 35 / 43 / 43 % |
 | Manoir Minuit | 18 / 12 / 13 % | 83 / 94 / 95 % | 38 / 43 / 47 % |
 
-Dans le code : `nuit` dans boards.js décrit ce qui change ; le moteur passe de l'un à l'autre avec `s.nuit`. Le dessin du manoir sera refait d'après une image.
+Dans le code : `nuit` dans boards.js décrit ce qui change ; le moteur passe de l'un à l'autre avec `s.nuit`. Le manoir est habillé par `party/img/manoir.webp` (façade de jour et de nuit).
 
 ## 14. Musiques et bruitages (étape 12)
 

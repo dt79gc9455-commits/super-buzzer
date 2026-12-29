@@ -148,7 +148,7 @@
     nuit: {
       sens: -1, cases: ['Dbrsrbobsbtdbrbsobdsbtbrdbsbobr', 'bsr', 'srt'], sauts: { 10: 6, 21: 17, 36: 17 },
       faune: {}, semis: [['haie', 5, .6]],
-      passages: [{ de: 21, vers: 11, cases: '', pts: [[0, -10.6, 1]] }],
+      passages: [{ de: 21, vers: 11, cases: '', pts: [[0, -11.4, 1]] }],
       routes: { 28: 'Les écuries', 36: 'Le potager', 14: 'La grille', 33: 'La roseraie', 10: 'Le grand tour', 21: 'Passage secret' }, images: { ciel: 'ciel7', sable: 'route7', herbe: 'sol7' }, attente: ['#8c97b4', '#6c5a8e'],
     },
     ile: [26, 18.5], cone: [0, -8], comptoirs: [[24.6, 6, -1.2], [-2.3, -5, 0], [-13.5, 9.8, 0]],
