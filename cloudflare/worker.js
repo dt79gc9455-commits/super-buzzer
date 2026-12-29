@@ -6,14 +6,16 @@ import salons from '../server/party-salons.js';
 const { connect, refill, conns, rooms } = salons, MUET = 25000, VEILLE = 20000; // le téléphone envoie un signe toutes les 2 s : après 25 s de silence, il est coupé
 
 export class Salons extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); rooms.clear(); conns.clear(); this.timer = null; }
+  constructor(ctx, env) { super(ctx, env); rooms.clear(); conns.clear(); this.timer = null; this.veille = false; }
   start() { // chaque seconde, tant que quelqu'un est là
-    if (!this.timer) this.timer = setInterval(() => { refill(); const now = Date.now(); for (const ws of [...conns]) if (now - ws.heard > MUET) ws.close(); if (!conns.size && !rooms.size) { clearInterval(this.timer); this.timer = null; } }, 1000);
+    if (!this.timer) this.timer = setInterval(() => { refill(); const now = Date.now(); for (const ws of [...conns]) if (now - ws.heard > MUET) ws.close(); this.garde(); if (!conns.size && !rooms.size) { clearInterval(this.timer); this.timer = null; } }, 1000);
   }
-  async alarm() { if (rooms.size) await this.ctx.storage.setAlarm(Date.now() + VEILLE); } // garde la partie en mémoire même si tout le monde a verrouillé son téléphone
+  // Garde la partie en mémoire quand tout le monde a verrouillé son téléphone. Jamais pendant qu'on joue : Cloudflare retient tous les messages tant que l'écriture n'est pas finie.
+  garde() { if (conns.size || !rooms.size || this.veille) return; this.veille = true; this.ctx.storage.setAlarm(Date.now() + VEILLE).catch(() => { this.veille = false; }); }
+  async alarm() { this.veille = false; if (rooms.size) this.start(); }
   async fetch(request) {
     if (request.headers.get('Upgrade') !== 'websocket') return Response.json({ ok: true, salons: rooms.size, connectes: conns.size });
-    const [client, socket] = Object.values(new WebSocketPair()); socket.accept(); this.start(); if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + VEILLE);
+    const [client, socket] = Object.values(new WebSocketPair()); socket.accept(); this.start();
     const ws = { bufferedAmount: 0, heard: Date.now(), get readyState() { return socket.readyState; }, send(t) { try { socket.send(t); } catch { end(); } }, close() { try { socket.close(1000); } catch { /* déjà fermé */ } end(); } }, c = connect(ws), end = () => setTimeout(c.close, 0);
     socket.addEventListener('message', (e) => { ws.heard = Date.now(); if (typeof e.data === 'string' && e.data.length <= 4096) c.message(e.data); });
     socket.addEventListener('close', () => { try { socket.close(1000); } catch { /* déjà fermé */ } end(); }); socket.addEventListener('error', end);

@@ -47,7 +47,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.
   // Téléphone qui ne montre plus rien : il ne bloque pas les autres
   for (const c of [b, C[2], C[3]]) c.vide(); C[3].voit = C[3].joue = false; for (const c of [b, C[2], C[3]]) c.send({ t: 'start' }); await until(() => b.view && b.n >= 25, 9000, 'téléphone endormi'); ok('un téléphone endormi ne bloque personne');
   // Tout le monde coupe : la partie attend, puis le salon disparaît
-  for (const c of [b, C[2], C[3]]) c.ws.close(); await wait(60); const stop = R.n; await wait(120); assert.equal(R.n, stop); await until(() => !party.rooms.size, 2000, 'salon effacé'); ok('plus personne : la partie s\'arrête, puis le salon est effacé');
+  for (const c of [b, C[2], C[3]]) c.ws.close(); await wait(60); await until(() => !R.mini, 250, 'fin du mini-jeu commencé'); /* un mini-jeu commencé va à son bout, puis la partie attend */ const stop = R.n; await wait(120); assert.equal(R.n, stop); await until(() => !party.rooms.size, 2000, 'salon effacé'); ok('plus personne : la partie s\'arrête, puis le salon est effacé');
 
   // Seul avec 3 robots ; coupure dans le salon
   const a = await client(), d = await client(); a.send({ t: 'create', name: 'A', racer: 5 }); await until(() => a.last('you')); d.send({ t: 'join', code: a.last('you').code, name: 'D', racer: 5 }); await until(() => d.last('room')); const td = d.last('you'); d.ws.close(); await until(() => a.last('room').players.length === 1, 1000, 'absent retiré du salon');
