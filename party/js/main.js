@@ -45,8 +45,10 @@ function menu() {
 $('resume').onclick = () => { const d = stored(); if (d) start(d); else menu(); };
 $('go').onclick = async () => { if (!stored() || await card('<h3>Nouvelle partie ?</h3><p>Ta partie en cours sera effacée.</p><div class="row"><button class="big" data-v="1">Commencer</button><button data-v="">Retour</button></div>')) { home(false); $('play').focus({ preventScroll: true }); } };
 $('play').onclick = () => start(); $('back').onclick = () => home(true);
+let genre = 'solo'; // l'onglet ouvert dans la liste des mini-jeux
 $('minis').onclick = async () => { // jouer à un seul mini-jeu, sans le plateau
-  const id = await card(`<h3>Choisis un mini-jeu</h3><div class="pick">${Minis.list.map((m) => `<button data-v="${m.id}">${m.name.replace(/ ([!?])/g, '\u00a0$1')}</button>`).join('')}</div><div class="row"><button data-v="">Retour</button></div>`); if (!id) return;
+  const show = (k) => { genre = k; for (const b of $('card-in').querySelectorAll('[data-genre]')) b.setAttribute('aria-checked', String(b.dataset.genre === k)); $('card-in').querySelector('.pick').innerHTML = Minis.list.filter((m) => ZPEngine.MINIS.find((q) => q.id === m.id).kind === k).map((m) => `<button data-v="${m.id}">${m.name.replace(/ ([!?])/g, '\u00a0$1')}</button>`).join(''); };
+  const wait = card(`<h3>Choisis un mini-jeu</h3><div class="genres" role="radiogroup" aria-label="Sorte de mini-jeu">${[['solo', 'Chacun pour soi'], ['team', '2 contre 2'], ['giant', '1 contre 3']].map(([k, t]) => `<button role="radio" data-genre="${k}">${t}</button>`).join('')}<button data-v="">Retour</button></div><div class="pick"></div>`, (b) => (b.dataset.genre ? (show(b.dataset.genre), false) : true)); show(genre); const id = await wait; if (!id) return;
   const list = [sel.racers, ...RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3)]; $('menu').hidden = true; free = true; playing = ZPMinis[id]; S.speed = TEST; let skipRules = false, again;
   do { again = (await Minis.run({ game: ZPMinis[id], me: RACERS[sel.racers].id, faces, seed: Math.floor(Math.random() * 1e9), players: list.map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? LEVELS[sel.level] : null })), onPause: pause, skipRules, free })).again; skipRules = true; } while (again);
   free = false; playing = null; menu();

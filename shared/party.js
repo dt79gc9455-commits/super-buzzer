@@ -63,6 +63,16 @@
     { id: 'tresor', name: 'Cherche, Creuse !', kind: 'solo' },
     { id: 'neige', name: 'Bataille de Neige', kind: 'team' },
     { id: 'canon', name: 'Feu sur le Pont !', kind: 'giant' },
+    { id: 'pirogue', name: 'La Pirogue', kind: 'team' },
+    { id: 'plateau', name: 'Le Grand Plateau', kind: 'team' },
+    { id: 'crepes', name: 'Tour de Crêpes', kind: 'team' },
+    { id: 'totem', name: 'Le Faux Totem', kind: 'giant' },
+    { id: 'pieuvre', name: 'La Pieuvre', kind: 'giant' },
+    { id: 'chef', name: 'Le Chef d\'Orchestre', kind: 'giant' },
+    { id: 'patate', name: 'La Patate Fantôme', kind: 'solo' },
+    { id: 'photo', name: 'Photo de Groupe', kind: 'solo' },
+    { id: 'pingouin', name: 'Glisse Pingouin', kind: 'solo', duel: true },
+    { id: 'voleur', name: 'Le Voleur de Dodo', kind: 'solo' },
   ];
 
   /* ---------- Plateau : { id, start, cases: [{ type, next: [n…], vers? }], couronnes: [n…] } ---------- */

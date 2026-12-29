@@ -395,10 +395,27 @@ Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 
 | `neige` | Bataille de Neige | 2 contre 2 | 1 point par adversaire touché, visée aidée, murs de neige |
 | `canon` | Feu sur le Pont ! | 1 contre 3 | un canonnier vise le pont ; 2 cœurs chacun, tenir 45 s ; tomates pour les éliminés |
 
+### Dix mini-jeux de plus (42 en tout)
+
+| Fichier | Nom | Joueurs | Règle |
+|---|---|---|---|
+| `pirogue` | La Pirogue | 2 contre 2 | chacun rame d'un côté ; ensemble on va droit, seul on tourne ; ramasser les fruits du lagon |
+| `plateau` | Le Grand Plateau | 2 contre 2 | porter à deux un plateau de fruits jusqu'au panier ; trop loin l'un de l'autre, tout tombe |
+| `crepes` | Tour de Crêpes | 2 contre 2 | l'un lâche les crêpes, l'autre les empile ; brûlée : 2 de moins ; on échange à la moitié |
+| `totem` | Le Faux Totem | 1 contre 3 | trois joueurs cachés parmi 12 totems qui glissent au tambour ; 7 coups pour les trouver |
+| `pieuvre` | La Pieuvre | 1 contre 3 | la pieuvre tape avec ses tentacules ; les trois autres doivent rapporter 19 perles |
+| `chef` | Le Chef d'Orchestre | 1 contre 3 | refaire vite le geste choisi par le Chef ; 4 cœurs chacun, tenir 45 s |
+| `patate` | La Patate Fantôme | chacun pour soi | un fantôme caché passe de joueur en joueur ; ne pas l'avoir au chant du coq ; 5 nuits |
+| `photo` | Photo de Groupe | chacun pour soi | poser dans le cadre au moment du flash ; la pose pousse les voisins ; 7 photos |
+| `pingouin` | Glisse Pingouin | chacun pour soi, duel | lancer son pingouin près du centre et cogner les autres ; 2 manches de 3 lancers |
+| `voleur` | Le Voleur de Dodo | chacun pour soi | ramasser des gâteaux dans le noir ; un joueur éteint vole un joueur allumé |
+
+La liste des mini-jeux du menu est rangée en trois onglets : chacun pour soi, 2 contre 2, 1 contre 3.
+
 Changé par rapport à l'original : poussée du radeau plus faible et plus de répit (la partie finissait en 20 s environ), caméras reculées pour que les têtes ne passent plus sous les scores. La mort subite départage les ex aequo comme ailleurs. Essayés à 4 navigateurs, dont un à 300 ms et un coupé en route. Pas encore joués sur de vrais téléphones.
 
 ## 16. Sur Cloudflare
-Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 32 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
+Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 42 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
 - `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
 - Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
 
@@ -424,6 +441,7 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [x] 8 ter. Six mini-jeux de bagarre, 28 en tout
 - [x] 8 quater. Quiz Éclair retiré : 27 mini-jeux
 - [x] 8 quinquies. Cinq mini-jeux repris du dépôt « zinzin » : 32 mini-jeux
+- [x] 8 sexies. Dix mini-jeux de plus : 42 mini-jeux
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)
