@@ -76,6 +76,8 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 .racers button:disabled{opacity:1;cursor:default}.racers .taken{background:#cfe6ff}.racers .free img{opacity:.6}.racers .off{opacity:.5}.racers button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #s-info{padding:3px 14px;border-radius:12px;background:var(--ink);color:#fff;text-align:center}#salon .seg button:disabled{color:inherit;opacity:.75;cursor:default}
 #timer{position:absolute;right:calc(var(--sr) + 2px);top:72px;min-width:54px;height:46px;padding:0 10px;border-radius:14px;background:var(--ink);color:#fff;font:400 24px/46px "Titan One",Fredoka,sans-serif;text-align:center}#timer.hot{background:#e8262c}
+/* Observateur */
+#app:has(#look:not([hidden])) #timer{top:104px}#look{position:absolute;right:var(--sr);top:64px;padding:3px 12px 4px;border-radius:12px;background:var(--ink);color:#fff;font-size:16px;opacity:.85;pointer-events:none}#card .duo button{padding-left:14px;padding-right:14px}#salon.look .opts .seg{opacity:.8}
 #card input{width:100%;height:50px;padding:0 14px;border:3px solid var(--ink);border-radius:14px;font:600 19px Fredoka,sans-serif;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}#card label{display:block;margin:10px 0 3px;text-align:left}#card .duo{display:flex;gap:8px}#card .duo input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.15em}#card .err{margin-top:6px;padding:7px 12px;border-radius:12px;background:#ffe0e0;color:#a3121a}
 .paper .wait{margin-top:12px;font-weight:600;font-size:18px}
 

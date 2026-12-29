@@ -466,3 +466,10 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
   - Pastèques : bandes rouge vif avec flèches ; Crabes : les bleus ont une coquille ; Piment : compte à rebours des 3 dernières secondes ; Gonfle : « DANGER ! ».
   - Plateau : la caméra monte avec les étages et passe au-dessus du volcan, dé entier, titres sur fond sombre, sirop expliqué dans l'aide.
 - Pas encore testé : un vrai iPhone.
+
+## 19. Mode observateur
+
+- Bouton **Regarder** à côté de « Rejoindre » : on entre avec le code, même si le salon est plein ou la partie commencée (8 observateurs au plus). Au salon, « Jouer » et « Regarder » changent de rôle.
+- Le serveur garde les observateurs à part (`viewers` dans `server/party-salons.js`) : ils reçoivent tout, ne peuvent rien changer, et la partie ne les attend jamais.
+- L'observateur voit aussi les pilotes cachés (Lampe, Voleur).
+- Glisse Pingouin : un lancer fait un peu en avance n'est plus refusé, et la fin de manche ne fige plus l'écran. Un effet raté ne peut plus figer aucun mini-jeu (`tell` dans `minis.js`).

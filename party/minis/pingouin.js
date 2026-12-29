@@ -4,11 +4,11 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../js/commun')); else (root.ZPMinis = root.ZPMinis || {}).pingouin = factory(root.ZPCommun);
 })(typeof self !== 'undefined' ? self : this, function (U) {
   'use strict';
-  const SETS = 2, THROWS = 3, AIM = 4.4, SLIDE = 3.4, SHOW = 2.2, FROM = 6.4, DEC = 4.2, VMAX = 9.6, VMIN = 3.6, PR = .5, RING = [.95, 2, 3.2], WORTH = [5, 3, 1], TICK = 1 / 60, SPAN = .5, START = .8, power = (k, n) => .5 - .5 * Math.cos(k * (2.6 + n * .35)); // la jauge va et vient, un peu plus vite à chaque lancer
+  const SETS = 2, THROWS = 3, AIM = 4.4, SLIDE = 3.4, SHOW = 2.2, FROM = 6.4, DEC = 4.2, VMAX = 9.6, VMIN = 4.6, PR = .5, RING = [.95, 2, 3.2], WORTH = [5, 3, 1], TICK = 1 / 60, SPAN = .5, EARLY = .4, START = .8, power = (k, n) => .5 - .5 * Math.cos(k * (2.6 + n * .35)); // la jauge va et vient, un peu plus vite à chaque lancer
   const BOTS = { tranquille: { a: .13, v: .13 }, sport: { a: .075, v: .075 }, zinzin: { a: .035, v: .035 } };
   class Sim {
     constructor({ ids, seed = 1, bots = {}, mine = ids }) {
-      this.ids = ids; this.bots = bots; this.mine = mine; this.net = ''; this.t = 0; this.n = 0; this.from = START; this.kind = 'vise'; this.birds = []; this.run = null; this.tirs = {}; this.sets = []; this.time = START + SETS * (THROWS * (AIM + SLIDE) + SHOW) + 4; this.p = {}; this.finished = false;
+      this.ids = ids; this.bots = bots; this.mine = mine; this.net = ''; this.t = 0; this.n = 0; this.from = START; this.kind = 'vise'; this.birds = []; this.run = null; this.tirs = {}; this.later = []; this.sets = []; this.time = START + SETS * (THROWS * (AIM + SLIDE) + SHOW) + 4; this.p = {}; this.finished = false;
       ids.forEach((id, i) => { const a = (ids.length === 2 ? i : (i + .5) / 2) * Math.PI; this.p[id] = { id, k: i, x: Math.cos(a) * FROM, z: Math.sin(a) * FROM * .78, turn: 0, r: U.random(seed * 31 + i * 7919 + 5) }; });
     }
     get over() { return this.finished; }
@@ -21,13 +21,15 @@
       if (this.kind === 'vise') {
         for (const id of this.mine) { const p = this.p[id]; if (this.tirs[id]) continue; if (this.k < 0) continue; const inp = this.bots[id] ? this.brain(p) : inputs[id] || {}; const x = U.clamp(inp.x || 0, -1, 1), z = U.clamp(inp.z || 0, -1, 1), a = Math.atan2(-p.x, -p.z), side = x * Math.cos(a) - z * Math.sin(a); if (Math.abs(side) > .1) p.turn = U.clamp(p.turn + side * 1.1 * dt, -SPAN, SPAN); if (inp.press || this.k >= AIM) { const e = { t: 'tir', id, n: this.n, a: U.r3(p.turn), v: U.r3(this.force) }; this.apply(e); ev.push(e); } }
         const all = this.ids.every((id) => this.tirs[id]); if (this.net !== 'ami' && !this.go && ((all && this.k > .5) || this.k > AIM + .7)) { const e = { t: 'go', n: this.n, at: this.t + (this.net ? .3 : 0), l: this.ids.map((id) => (this.tirs[id] ? [this.tirs[id].a, this.tirs[id].v] : [0, .5])).flat(), b: this.birds.flatMap((b) => [b.k, U.r3(b.x), U.r3(b.z)]) }; this.apply(e); ev.push(e); }
-        if (this.go && this.t >= this.go.at) { this.kind = 'glisse'; this.launch(this.go); this.from = this.go.at; this.go = null; ev.push({ t: 'part', n: this.n }); }
+        if (this.go && this.t >= this.go.at) { this.kind = 'glisse'; this.launch(this.go); this.from = this.go.at; this.go = null; ev.push({ t: 'show', w: 'part' }); /* « show » : pour l'image seulement, jamais envoyé ; reçu trop tôt, il figeait l'écran */ }
       }
-      if (this.kind === 'glisse') { const f = this.run, i = Math.min(f.length - 1, Math.floor(this.k / TICK)); this.birds.forEach((b, j) => { [b.x, b.z] = f[i][j]; }); if (this.k >= SLIDE) { this.birds.forEach((b, j) => { [b.x, b.z] = f[f.length - 1][j]; }); this.birds = this.birds.filter((b) => Math.hypot(b.x, b.z) < 6.2); const last = this.n % THROWS === THROWS - 1; if (last) { this.sets[this.set] = Object.fromEntries(this.ids.map((id, k) => [id, this.worth(k)])); ev.push({ t: 'compte', s: this.set }); } this.kind = last ? 'compte' : 'vise'; this.from += SLIDE; if (!last) this.next(); } }
+      if (this.kind === 'glisse') { const f = this.run, i = Math.min(f.length - 1, Math.floor(this.k / TICK)); this.birds.forEach((b, j) => { [b.x, b.z] = f[i][j]; }); if (this.k >= SLIDE) { this.birds.forEach((b, j) => { [b.x, b.z] = f[f.length - 1][j]; }); this.birds = this.birds.filter((b) => Math.hypot(b.x, b.z) < 6.2); const last = this.n % THROWS === THROWS - 1; if (last) { this.sets[this.set] = Object.fromEntries(this.ids.map((id, k) => [id, this.worth(k)])); ev.push({ t: 'show', w: 'compte', s: this.set }); } this.kind = last ? 'compte' : 'vise'; this.from += SLIDE; if (!last) this.next(); } }
       else if (this.kind === 'compte' && this.k >= SHOW) { this.from += SHOW; if (this.set + 1 >= SETS) this.finished = true; else { this.birds = []; this.kind = 'vise'; this.next(); } }
       return ev;
     }
-    next() { this.n++; this.tirs = {}; for (const id of this.ids) { this.p[id].turn = 0; this.p[id].plan = null; } }
+    next() { this.n++; this.tirs = {}; for (const id of this.ids) { this.p[id].turn = 0; this.p[id].plan = null; } const l = this.later; this.later = []; for (const e of l) this.apply(e); }
+    // Un téléphone un peu en avance sur le serveur peut déjà lancer pour le tour qui arrive : on garde son lancer.
+    get soon() { return this.kind === 'glisse' ? this.n % THROWS < THROWS - 1 && SLIDE - this.k < EARLY : this.kind === 'compte' && this.set + 1 < SETS && SHOW - this.k < EARLY; }
     worth(k) { return this.birds.reduce((s, b) => { const i = b.k === k ? RING.findIndex((r) => Math.hypot(b.x, b.z) < r) : -1; return s + (i < 0 ? 0 : WORTH[i]); }, 0); }
     // Toute la glissade d'un coup, à pas fixes : le même résultat sur chaque téléphone.
     launch(e) {
@@ -37,7 +39,7 @@
         for (let a = 0; a < l.length; a++) for (let c = a + 1; c < l.length; c++) { const p = l[a], q = l[c], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || .01; if (d >= PR * 2) continue; const nx = dx / d, nz = dz / d, m = (PR * 2 - d) / 2, v = (p.vx - q.vx) * nx + (p.vz - q.vz) * nz; p.x -= nx * m; p.z -= nz * m; q.x += nx * m; q.z += nz * m; if (v > 0) { const j = v * .95; p.vx -= nx * j; p.vz -= nz * j; q.vx += nx * j; q.vz += nz * j; if (v > .6) this.hits.push({ at: i * TICK, x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }); } }
       }
     }
-    apply(e) { if (e.t === 'tir') { if (e.n === this.n && !this.tirs[e.id] && this.kind === 'vise') this.tirs[e.id] = { a: e.a, v: e.v }; } else if (e.t === 'go') { if (e.n === this.n && this.kind === 'vise') { this.go = e; if (e.at < this.t) this.go.at = Math.max(e.at, this.t - .4); } } }
+    apply(e) { if ((e.t === 'tir' || e.t === 'go') && e.n === this.n + 1) { this.later.push(e); return; } if (e.t === 'tir') { if (e.n === this.n && !this.tirs[e.id] && this.kind === 'vise') this.tirs[e.id] = { a: e.a, v: e.v }; } else if (e.t === 'go') { if (e.n === this.n && this.kind === 'vise') { this.go = e; if (e.at < this.t) this.go.at = Math.max(e.at, this.t - .4); } } }
     score(id) { const s = this.sets.reduce((n, o) => n + o[id], 0); return this.kind === 'compte' || this.sets.length > this.set ? s : s + this.worth(this.ids.indexOf(id)); }
     result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.sets.reduce((n, o) => n + o[id], 0)])) }; }
     pose(id) { return { turn: this.p[id].turn }; }
@@ -57,7 +59,7 @@
     return {
       camera: { look: [0, .3, -.4], tilt: 1.02, halfW: 8.6, halfH: 6.8 },
       event(e) {
-        if (e.t === 'tir') { if (e.id === st.me) st.beat(2); st.float(e.id, 'Prêt !', false); } if (e.t === 'part') { hit = 0; st.beat(3); } if (e.t === 'compte') for (const id of sim.ids) { const n = sim.sets[e.s][id]; st.float(id, n ? `+${n}` : '0', !n); if (id === st.me) { if (n) { st.beat(2); setTimeout(() => st.beat(3), 130); } else st.beat(0, true); } }
+        if (e.t === 'tir') { if (e.id === st.me) st.beat(2); st.float(e.id, 'Prêt !', false); } if (e.w === 'part') { hit = 0; st.beat(3); } if (e.w === 'compte') for (const id of sim.ids) { const n = sim.sets[e.s][id]; st.float(id, n ? `+${n}` : '0', !n); if (id === st.me) { if (n) { st.beat(2); setTimeout(() => st.beat(3), 130); } else st.beat(0, true); } }
       },
       update(dt, T) {
         const aim = sim.kind === 'vise', used = sim.ids.map(() => 0); for (const l of pool) for (const m of l) m.visible = false; for (const b of sim.birds) { const m = pool[b.k][used[b.k]++]; if (!m) continue; m.visible = true; const dx = b.x - m.position.x, dz = b.z - m.position.z, v = Math.hypot(dx, dz) / Math.max(dt, .001); if (v > .5 && v < 40) m.rotation.y = Math.atan2(dx, dz); m.rotation.x = v > 2 && v < 40 ? .5 : 0; m.position.set(b.x, .04 + (sim.kind === 'compte' && Math.hypot(b.x, b.z) < RING[2] ? Math.abs(Math.sin(T * 8 + b.k)) * .3 : 0), b.z); }
@@ -66,10 +68,10 @@
           const p = sim.p[id], a = sim.dirOf(p), done = sim.tirs[id], out = Math.hypot(p.x, p.z), q = arrows[id], f = id === st.me ? (done ? done.v : sim.force) : .4, len = .9 + f * 4.2; wait[k].visible = aim; wait[k].position.set(p.x, .04, p.z); wait[k].rotation.y = a; q.g.visible = aim && sim.k > 0; q.g.position.set(p.x, .12, p.z); q.g.rotation.y = a; q.a.scale.y = len; q.a.position.z = .7 + len / 2; q.h.position.z = .7 + len; if (id === st.me) q.a.material.color.set(done ? '#ffffff' : '#ff12c4');
           const win = sim.kind === 'compte' && sim.sets[sim.set] && sim.sets[sim.set][id] > 0; st.place(id, p.x * (1 + 1.05 / out), win ? Math.abs(Math.sin(T * 9)) * .4 : 0, p.z * (1 + 1.05 / out), a, 0, false); st.pilots[id].hands(...(win ? U.HANDS.up : aim ? U.HANDS.hold : U.HANDS.run(Math.sin(T * 4 + k))));
         });
-        const n = sim.n % THROWS; st.hint(aim ? (sim.tirs[st.me] ? (sim.n ? '' : 'On attend les autres...') : sim.n === 0 ? sim.k < 2.2 ? 'Vise le rond rouge !' : 'Lance quand la flèche a la bonne taille !' : n === 0 ? 'Nouvelle manche !' : n === THROWS - 1 ? 'Dernier lancer : cogne-les !' : '') : '');
+        const n = sim.n % THROWS; st.hint(aim ? (sim.tirs[st.me] ? 'Lancé ! On attend les autres...' : sim.k > 2.6 ? 'Touche « Lancer » !' : sim.n === 0 ? sim.k < 1.4 ? 'Vise le rond rouge !' : 'Lance quand la flèche a la bonne taille !' : n === 0 ? 'Nouvelle manche !' : n === THROWS - 1 ? 'Dernier lancer : cogne-les !' : '') : '');
       },
     };
   }
-  function legal(sim, id, e) { return e.t === 'tir' && e.n === sim.n && sim.kind === 'vise' && !sim.go && !sim.tirs[id] && Number.isFinite(e.a) && Math.abs(e.a) <= SPAN + .01 && e.v >= 0 && e.v <= 1 ? { t: 'tir', id, n: e.n, a: e.a, v: e.v } : null; }
+  function legal(sim, id, e) { return e.t === 'tir' && ((e.n === sim.n && sim.kind === 'vise' && !sim.go && !sim.tirs[id]) || (e.n === sim.n + 1 && sim.soon && !sim.later.some((o) => o.id === id))) && Number.isFinite(e.a) && Math.abs(e.a) <= SPAN + .01 && e.v >= 0 && e.v <= 1 ? { t: 'tir', id, n: e.n, a: e.a, v: e.v } : null; }
   return { id: 'pingouin', legal, name: 'Glisse Pingouin', button: 'Lancer', stick: true, move: 'viser', clock: false, cool: (sim, id) => (sim.kind === 'vise' && !sim.tirs[id] ? 0 : 1), left: (sim) => (sim.kind === 'vise' && sim.k >= 0 ? Math.max(0, Math.ceil(AIM - sim.k)) : null), unit: (n) => `${n} point${n > 1 ? 's' : ''}`, rules: ['Vise avec le joystick.', 'La flèche grandit et rétrécit : lance au bon moment.', 'Près du centre, ça rapporte. Cogne les autres !'], Sim, view, BOTS };
 });

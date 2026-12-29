@@ -8,14 +8,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), busy = (t) => { $('l
 
 /* ---------- Entrée : créer, rejoindre, ou reprendre sa place ---------- */
 let answer = null; const reply = () => Promise.race([new Promise((r) => { answer = r; }), wait(8000).then(() => ({ t: 'err', m: 'Le serveur ne répond pas. Réessaie.' }))]);
-async function entry(err = '', code = (q.get('salon') || '').replace(/\D/g, '').slice(0, 4)) {
+async function entry(err = '', code = (q.get('salon') || '').replace(/\D/g, '').slice(0, 4), look = false) { // look : on ne peut que regarder
   const keep = read(KEY); if (keep.token && !err && (!code || code === keep.code)) { // déjà dans un salon : on y retourne
     busy('Retour au salon…'); try { const a = reply(); await N.back(keep.code, keep.token); const m = await a; busy(''); if (m.t === 'room') return; } catch (e) { busy(''); return entry('Pas de serveur de jeu ici. Ouvre le jeu depuis son site.', code); }
   }
-  S.upright(true); const v = await P.card(`<h3>Jouer en ligne</h3><p>Jusqu'à 4 amis, chacun sur son téléphone.</p>${err ? `<p class="err" role="alert">${P.esc(err)}</p>` : ''}<label for="on-name">Ton prénom</label><input id="on-name" maxlength="12" autocomplete="nickname" value="${P.esc(keep.name || '')}"><label for="on-code">Code du salon d'un ami</label><div class="duo"><input id="on-code" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1234" value="${P.esc(code)}"><button data-v="join" class="${code ? 'big' : ''}">Rejoindre</button></div><div class="row"><button data-v="create" class="${code ? '' : 'big'}">Créer un salon</button><button data-v="">Retour</button></div>`);
+  S.upright(true); const v = await P.card(`<h3>Jouer en ligne</h3><p>Jusqu'à 4 amis, chacun sur son téléphone.</p>${err ? `<p class="err" role="alert">${P.esc(err)}</p>` : ''}<label for="on-name">Ton prénom</label><input id="on-name" maxlength="12" autocomplete="nickname" value="${P.esc(keep.name || '')}"><label for="on-code">Code du salon d'un ami</label><div class="duo"><input id="on-code" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1234" value="${P.esc(code)}"><button data-v="join" class="${code && !look ? 'big' : ''}">Rejoindre</button><button data-v="watch" class="${look ? 'big' : ''}">Regarder</button></div><div class="row"><button data-v="create" class="${code ? '' : 'big'}">Créer un salon</button><button data-v="">Retour</button></div>`);
   const name = $('on-name').value.trim().slice(0, 12), c = $('on-code').value.replace(/\D/g, ''); document.activeElement && document.activeElement.blur(); S.upright(false); if (!v) return; write(KEY, { name });
-  if (v === 'join' && c.length !== 4) return entry('Le code du salon fait 4 chiffres.', c);
-  busy('Connexion…'); try { const a = reply(); await N.connect(); N.send({ t: v, code: c, name: name || 'Joueur', racer: P.sel.racers, board: ZPBoards.BOARDS[P.sel.boards].id, rounds: CFG.rounds[P.sel.rounds], level: LEVELS[P.sel.level] }); const m = await a; busy(''); if (m.t !== 'room') return entry(m.m || 'Ce salon n\'existe plus.', c); } catch (e) { busy(''); return entry('Pas de serveur de jeu ici. Ouvre le jeu depuis son site.', c); }
+  if (v !== 'create' && c.length !== 4) return entry('Le code du salon fait 4 chiffres.', c);
+  busy('Connexion…'); try { const a = reply(); await N.connect(); N.send({ t: v, code: c, name: name || 'Joueur', racer: P.sel.racers, board: ZPBoards.BOARDS[P.sel.boards].id, rounds: CFG.rounds[P.sel.rounds], level: LEVELS[P.sel.level] }); const m = await a; busy(''); if (m.t !== 'room') return entry(m.m || 'Ce salon n\'existe plus.', c, m.look); } catch (e) { busy(''); return entry('Pas de serveur de jeu ici. Ouvre le jeu depuis son site.', c); }
 }
 $('card').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'on-code') { e.preventDefault(); $('card-in').querySelector('[data-v=join]').click(); } });
 $('online').onclick = () => entry();
@@ -29,9 +29,11 @@ function room() {
   $('s-racers').innerHTML = RACERS.map((c, i) => { const p = r.players.find((x) => x.racer === i), mine = p && p.pid === N.pid; return `<button role="radio" aria-checked="${!!mine}" class="${p ? (p.on ? 'taken' : 'taken off') : 'free'}" ${p && !mine ? 'disabled' : ''} aria-label="${c.name}${p ? ', pris par ' + P.esc(p.name) : ''}"><img src="${P.faces[i]}" alt=""><span>${p ? P.esc(p.name) : c.name}</span></button>`; }).join('');
   [...$('s-racers').children].forEach((b, i) => { b.onclick = () => N.send({ t: 'set', racer: i }); });
   const B = ZPBoards.BOARDS; P.useBoard(r.board); radio('s-boards', B.map((b) => b.name), B.findIndex((b) => b.id === r.board), (i) => N.send({ t: 'set', board: B[i].id })); radio('s-rounds', CFG.rounds.map((n) => n + ' tours'), CFG.rounds.indexOf(r.rounds), (i) => N.send({ t: 'set', rounds: CFG.rounds[i] })); radio('s-level', P.LEVEL_NAMES, LEVELS.indexOf(r.level), (i) => N.send({ t: 'set', level: LEVELS[i] }));
-  const n = r.players.length, h = r.players.find((p) => p.pid === r.host); $('s-go').hidden = !N.host; $('s-info').textContent = `${n} joueur${n > 1 ? 's' : ''} sur 4${n < 4 ? `, ${4 - n} robot${n < 3 ? 's' : ''}` : ''}. ${N.host ? 'Choisis ton pilote, puis lance la partie.' : `Choisis ton pilote. ${h ? h.name : 'L\'hôte'} va lancer la partie.`}`;
+  const look = !r.players.some((p) => p.pid === N.pid), eyes = r.viewers || [], full = r.players.length >= 4; $('salon').classList.toggle('look', look); if (look) for (const b of $('s-racers').children) b.disabled = true;
+  $('s-role').textContent = look ? 'Jouer' : 'Regarder'; $('s-role').hidden = look ? full : r.players.length < 2;
+  const n = r.players.length, h = r.players.find((p) => p.pid === r.host); $('s-go').hidden = !N.host; $('s-info').textContent = `${n} joueur${n > 1 ? 's' : ''} sur 4${n < 4 ? `, ${4 - n} robot${n < 3 ? 's' : ''}` : ''}. ${look ? `Tu regardes. ${h ? h.name : 'L\'hôte'} va lancer la partie.` : N.host ? 'Choisis ton pilote, puis lance la partie.' : `Choisis ton pilote. ${h ? h.name : 'L\'hôte'} va lancer la partie.`}${eyes.length ? ` Observateur${eyes.length > 1 ? 's' : ''} : ${eyes.map((p) => p.name).join(', ')}.` : ''}`;
 }
-$('s-go').onclick = () => N.send({ t: 'start' }); $('s-quit').onclick = quit;
+$('s-go').onclick = () => N.send({ t: 'start' }); $('s-quit').onclick = quit; $('s-role').onclick = () => N.send({ t: 'role' });
 $('s-share').onclick = async (e) => {
   const b = e.currentTarget, url = location.origin + location.pathname + '?salon=' + N.room.code; try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Zinzin Party', text: `Rejoins ma partie ! Code : ${N.room.code}`, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié'; setTimeout(() => { b.textContent = 'Inviter'; }, 2000); } } catch (x) { if (x.name !== 'AbortError') b.textContent = 'Donne le code'; }
 };
@@ -70,12 +72,12 @@ async function loop() {
   while (live || queue.length) {
     const m = queue.shift(); if (!m) { await new Promise((r) => { wake = r; }); continue; }
     if (m.t === 'go') {
-      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit }; P.g = { s: m.s, p: (id) => P.g.s.players.find((p) => p.id === id) }; P.online.away = away(); P.stage(m.back); if (!m.back) { seen.clear(); shownAt = -1; } if (m.back && m.s.wait && m.s.wait.t === 'mini') { N.send({ t: 'ok', n: cur }); if (!queue.length) P.say('Te revoilà dans la partie !', 1200, true); } else if (m.back && m.s.wait) { await P.say('Te revoilà dans la partie !', 1200, true); await next(m); } continue;
+      await dismiss(); live = true; cur = m.n; P.me = m.me; P.online = { away: new Set(), quit, look: !m.me }; $('look').hidden = !!m.me; P.g = { s: m.s, p: (id) => P.g.s.players.find((p) => p.id === id) }; P.online.away = away(); P.stage(m.back); if (!m.back) { seen.clear(); shownAt = -1; } const hi = m.me ? 'Te revoilà dans la partie !' : 'Tu regardes la partie en direct'; if (m.back && m.s.wait && m.s.wait.t === 'mini') { N.send({ t: 'ok', n: cur }); if (!queue.length) P.say(hi, 1200, true); } else if (m.back && m.s.wait) { await P.say(hi, 1200, true); await next(m); } continue;
     }
     if (m.t === 'mini') { if (m.n === cur) await playMini(m); continue; }
     if (m.n <= cur) continue; await dismiss(); cur = m.n; limit = null; P.hush(); P.pace(); if (queue.length) S.speed = TEST * 8; if (m.mini) await miniTable(m);
     await P.play(m.ev); P.g.s = m.s;
-    if (m.s.result) { live = false; $('timer').hidden = true; over = P.ending('Retour au salon', 'Quitter'); const v = await over; over = null; if (!v && !queue.length) return quit(); P.online = null; if (!queue.length) room(); continue; }
+    if (m.s.result) { live = false; $('timer').hidden = true; over = P.ending('Retour au salon', 'Quitter'); const v = await over; over = null; $('look').hidden = true; if (!v && !queue.length) return quit(); P.online = null; if (!queue.length) room(); continue; }
     await S.settle(180); await next(m);
   }
   running = false;

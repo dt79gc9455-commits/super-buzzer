@@ -1,5 +1,5 @@
 'use strict';
-/* Zinzin Party : salons en ligne (4 joueurs max). Ce fichier ne connaît ni Node ni Cloudflare : server/party.js l'utilise sur Render,
+/* Zinzin Party : salons en ligne (4 joueurs max, plus des observateurs). Ce fichier ne connaît ni Node ni Cloudflare : server/party.js l'utilise sur Render,
    cloudflare/worker.js chez Cloudflare. Chacun lui donne ses connexions avec connect().
    Le serveur fait tourner les règles de shared/party.js : lui seul lance les dés, déplace les pions et compte. Les téléphones envoient
    seulement leurs choix, puis « ok » quand ils ont fini de montrer un paquet d'événements : ainsi, tout le monde avance ensemble.
@@ -9,15 +9,15 @@ const { Party, CFG, LEVELS, gains, duelGains, MINIS: LISTE } = require('../share
 const MINIS = Object.fromEntries(LISTE.map(({ id }) => [id, require('../party/minis/' + id + '.js')]));
 const MORT = require('../party/js/mort.js'); // départage les égalités
 const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, react: 1900, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
-const MAX = 4, RACERS = 8, rooms = new Map();
+const MAX = 4, LOOK = 8 /* observateurs par salon : ils voient tout, ne jouent pas, et la partie ne les attend jamais */, RACERS = 8, rooms = new Map();
 
 const out = (p, o) => { if (p.ws && p.ws.readyState === 1 && p.ws.bufferedAmount < 262144) p.ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
-const all = (r, o) => { const s = JSON.stringify(o); for (const p of r.players) out(p, s); };
+const all = (r, o) => { const s = JSON.stringify(o); for (const p of r.players) out(p, s); for (const p of r.viewers) out(p, s); };
 const int = (v, n, d = 0) => (Number.isInteger(v) && v >= 0 && v < n ? v : d);
 const cleanName = (s) => String(s || '').replace(/[\p{C}<>&"'`]/gu, '').trim().slice(0, 12) || 'Joueur';
 const newCode = () => { let c; do { c = String(crypto.randomInt(1000, 10000)); } while (rooms.has(c)); return c; };
 const freeRacer = (r, want, self) => { const used = new Set(r.players.filter((p) => p !== self).map((p) => p.racer)); for (let i = 0; i < RACERS; i++) if (!used.has((want + i) % RACERS)) return (want + i) % RACERS; return 0; };
-const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.state, board: r.board, rounds: r.rounds, level: r.level, players: r.players.map((p) => ({ pid: p.pid, name: p.name, racer: p.racer, on: !!p.ws, seat: p.seat })) });
+const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.state, board: r.board, rounds: r.rounds, level: r.level, players: r.players.map((p) => ({ pid: p.pid, name: p.name, racer: p.racer, on: !!p.ws, seat: p.seat })), viewers: r.viewers.map((p) => ({ pid: p.pid, name: p.name, on: !!p.ws })) });
 
 /* ---------- Partie ---------- */
 // Temps qu'un téléphone met au plus à montrer un événement : au-delà, on n'attend plus les retardataires.
@@ -78,7 +78,7 @@ function miniTick(r, M) {
   for (const id of sim.mine) M.pos[id] = [r3(sim.t), trim(sim.pose(id))];
   // Un pilote caché n'est envoyé qu'à ceux qui ont le droit de le voir (null : caché).
   const w = sim.world ? [r3(sim.t), trim(sim.world())] : undefined, hide = M.game.hide, base = { t: 'ms', n: r.n, e: M.fresh, w };
-  if (!hide) all(r, { ...base, p: M.pos }); else for (const p of r.players) out(p, { ...base, p: Object.fromEntries(Object.entries(M.pos).map(([id, q]) => [id, id !== p.seat && hide(sim, p.seat, id) ? null : q])) }); M.fresh = [];
+  if (!hide) all(r, { ...base, p: M.pos }); else { for (const p of r.viewers) out(p, { ...base, p: M.pos }); for (const p of r.players) out(p, { ...base, p: Object.fromEntries(Object.entries(M.pos).map(([id, q]) => [id, id !== p.seat && hide(sim, p.seat, id) ? null : q])) }); } M.fresh = [];
   if (sim.over) { M.over = M.over || now; if ((now - M.over > 150 && players(r).every((p) => M.fin.has(p.pid))) || now - M.over > T.late) { clearInterval(M.loop); r.mini = null; if (M.base) miniEnd(r, M.w, M.base, true, sim); else settle(r, M.w, sim, true); } }
 }
 // Éliminé, on lance des tomates (l'image est dans party/js/minis.js). Un robot touché ne voit plus rien un instant ; chez un joueur, c'est son écran qui est sali.
@@ -91,8 +91,7 @@ function tomatoes(r, M, human) {
 }
 // Retour en plein mini-jeu : tout ce qui s'est passé, et le joueur reprend son pilote là où le robot l'a mené.
 function rejoin(r, p) {
-  const M = r.mini; p.play = true; p.k++; // p.k : ce qui a été envoyé avant ce retour ne compte plus
-  M.heard[p.pid] = Date.now() + 2000; M.fin.delete(p.pid);
+  const M = r.mini; if (!p.look) { p.play = true; p.k++; /* p.k : ce qui a été envoyé avant ce retour ne compte plus */ M.heard[p.pid] = Date.now() + 2000; M.fin.delete(p.pid); }
   out(p, { t: 'mini', n: r.n, k: p.k, ...what(M), seed: M.seed, by: M.by, at: M.at, x: T.rate, log: M.at ? M.log : undefined, pos: Object.fromEntries(M.ids.map((id) => [id, trim(M.sim.pose(id))])), w: M.sim.world ? [r3(M.sim.t), trim(M.sim.world())] : undefined, back: true });
 }
 const MINI = {
@@ -114,16 +113,21 @@ function start(r) {
   const seats = here.map((p, i) => { p.seat = p.last = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
   while (seats.length < MAX) seats.push({ id: 'j' + seats.length, name: '', racer: rest.splice(crypto.randomInt(rest.length), 1)[0], bot: r.level });
   r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
-  publish(r); for (const p of here) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
+  publish(r); for (const p of [...here, ...r.viewers]) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
 }
 
 /* ---------- Salons ---------- */
-const drop = (r) => { clearTimeout(r.timer); if (r.mini) clearInterval(r.mini.loop); r.mini = null; for (const p of r.players) { clearTimeout(p.timer); p.room = null; if (p.ws) out(p, { t: 'lost' }); } rooms.delete(r.code); };
+const drop = (r) => { clearTimeout(r.timer); if (r.mini) clearInterval(r.mini.loop); r.mini = null; for (const p of [...r.players, ...r.viewers]) { clearTimeout(p.timer); p.room = null; if (p.ws) out(p, { t: 'lost' }); } rooms.delete(r.code); };
 const newHost = (r) => { if (!r.players.some((p) => p.pid === r.host && p.ws)) { const h = r.players.find((p) => p.ws); if (h) r.host = h.pid; } };
 function remove(p) {
-  const r = p.room; if (!r) return; p.room = p.seat = null; clearTimeout(p.timer); r.players = r.players.filter((q) => q !== p);
+  const r = p.room; if (!r) return; p.room = p.seat = null; clearTimeout(p.timer); if (p.look) { p.look = false; r.viewers = r.viewers.filter((q) => q !== p); return publish(r); } r.players = r.players.filter((q) => q !== p);
   if (!r.players.length) return drop(r); if (r.host === p.pid) r.host = r.players[0].pid; newHost(r); publish(r); plan(r);
 }
+// Arrivée d'un observateur : si la partie a commencé, il la prend en route.
+function watch(p, r, m) {
+  if (p.room) remove(p); p.name = cleanName(m.name); p.room = r; p.look = true; p.seat = p.last = null; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; r.viewers.push(p); out(p, { t: 'you', pid: p.pid, token: p.token, code: r.code }); publish(r); follow(r, p);
+}
+function follow(r, p) { if (!r.g) return; out(p, { t: 'go', me: null, n: r.n, s: r.g.view(), back: true }); if (r.answerBy) out(p, { t: 'tic', n: r.n, at: r.answerBy }); if (r.mini) rejoin(r, p); }
 function enter(p, r, m) {
   if (p.room) remove(p);
   p.name = cleanName(m.name); p.room = r; p.seat = p.last = null; p.missed = 0; p.token = crypto.randomBytes(12).toString('hex'); p.pid = ++r.seq; p.racer = freeRacer(r, int(m.racer, RACERS), p); r.players.push(p);
@@ -134,24 +138,34 @@ function onMessage(p, m) {
   if (m.t === 'ping') return out(p, { t: 'pong', c: m.c, s: Date.now() });
   if (m.t === 'create') {
     if (rooms.size >= 500) return out(p, { t: 'err', m: 'Trop de salons ouverts, réessaie dans un moment.' });
-    const n = { code: newCode(), players: [], seq: 0, host: 0, board: boards.get(m.board) ? m.board : boards.BOARDS[0].id, rounds: CFG.rounds.includes(m.rounds) ? m.rounds : CFG.rounds[0], level: LEVELS.includes(m.level) ? m.level : 'sport', state: 'lobby', g: null, timer: null };
+    const n = { code: newCode(), players: [], viewers: [], seq: 0, host: 0, board: boards.get(m.board) ? m.board : boards.BOARDS[0].id, rounds: CFG.rounds.includes(m.rounds) ? m.rounds : CFG.rounds[0], level: LEVELS.includes(m.level) ? m.level : 'sport', state: 'lobby', g: null, timer: null };
     rooms.set(n.code, n); return enter(p, n, m);
+  }
+  if (m.t === 'watch') { // regarder sans jouer
+    const n = rooms.get(String(m.code || '').trim()); if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 chiffres.' }); if (n === r) return publish(n);
+    if (n.viewers.length >= LOOK) return out(p, { t: 'err', m: `Déjà ${LOOK} observateurs dans ce salon.` }); return watch(p, n, m);
   }
   if (m.t === 'join') {
     const n = rooms.get(String(m.code || '').trim()); if (!n) return out(p, { t: 'err', m: 'Aucun salon avec ce code. Vérifie les 4 chiffres.' }); if (n === r) return publish(n);
-    if (n.players.length >= MAX) return out(p, { t: 'err', m: `Ce salon est complet (${MAX} joueurs).` });
-    if (n.state !== 'lobby') return out(p, { t: 'err', m: 'La partie a déjà commencé. Attends la prochaine !' });
+    if (n.players.length >= MAX) return out(p, { t: 'err', look: true, m: `Ce salon est complet (${MAX} joueurs), mais tu peux regarder.` });
+    if (n.state !== 'lobby') return out(p, { t: 'err', look: true, m: 'La partie a déjà commencé, mais tu peux la regarder.' });
     return enter(p, n, m);
   }
   if (m.t === 'back') { // retour après une coupure, ou page rouverte
-    const n = rooms.get(String(m.code || '')), old = n && n.players.find((q) => q.token === m.token); if (!old) return out(p, { t: 'lost' });
+    const n = rooms.get(String(m.code || '')), old = n && [...n.players, ...n.viewers].find((q) => q.token === m.token); if (!old) return out(p, { t: 'lost' });
     if (old !== p) { clearTimeout(old.timer); const w = old.ws; if (w) { old.ws = null; w.player = null; w.close(); } if (p.room) remove(p); old.ws = p.ws; p.ws.player = old; old.budget = T.budget; old.missed = old.slow = 0; }
-    out(old, { t: 'you', pid: old.pid, token: old.token, code: n.code }); newHost(n); publish(n);
+    out(old, { t: 'you', pid: old.pid, token: old.token, code: n.code }); newHost(n); publish(n); if (old.look) return follow(n, old);
     if (n.g && old.seat) { out(old, { t: 'go', me: old.seat, n: n.n, s: n.g.view(), back: true }); if (n.answerBy) out(old, { t: 'tic', n: n.n, at: n.answerBy }); n.ok.delete(old.pid); if (!n.answerBy) n.showBy = Math.max(n.showBy, Date.now() + T.margin); if (n.mini) rejoin(n, old); plan(n); }
     return;
   }
   if (!r) return;
   if (m.t === 'leave') return remove(p);
+  if (m.t === 'role' && r.state === 'lobby') { // au salon, on passe de joueur à observateur, et l'inverse
+    if (p.look && r.players.length < MAX) { r.viewers = r.viewers.filter((q) => q !== p); p.look = false; p.racer = freeRacer(r, 0, p); p.missed = 0; r.players.push(p); newHost(r); }
+    else if (!p.look && r.viewers.length < LOOK && r.players.some((q) => q !== p && q.ws)) { r.players = r.players.filter((q) => q !== p); p.look = true; p.last = null; r.viewers.push(p); if (r.host === p.pid) r.host = 0; newHost(r); }
+    return publish(r);
+  }
+  if (p.look) return;
   if (m.t === 'react') { // visage montré aux autres : une toutes les 2 secondes (marge pour le réseau) ; p.last sert encore après la fin de la partie
     const id = p.seat || p.last, now = Date.now(); if (!id || !Number.isInteger(m.k) || m.k < 0 || m.k > 5 || now - (p.reacted || 0) < T.react) return; p.reacted = now; for (const q of r.players) if (q !== p) out(q, { t: 'react', id, k: m.k }); return;
   }
@@ -175,7 +189,7 @@ function connect(ws) {
   ws.player = { ws, room: null, budget: T.budget }; conns.add(ws);
   return {
     message(raw) { const p = ws.player; if (!p || --p.budget < 0) return; let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return; try { onMessage(p, m); } catch (e) { console.error('party', e); } },
-    close() { if (!conns.delete(ws)) return; const p = ws.player; if (!p || p.ws !== ws) return; p.ws = null; const r = p.room; if (!r) return; if (!p.seat) p.timer = setTimeout(() => { if (!p.seat) remove(p); }, T.lobby); newHost(r); publish(r); plan(r); },
+    close() { if (!conns.delete(ws)) return; const p = ws.player; if (!p || p.ws !== ws) return; p.ws = null; const r = p.room; if (!r) return; if (p.look) { p.timer = setTimeout(() => remove(p), T.lobby); return publish(r); } if (!p.seat) p.timer = setTimeout(() => { if (!p.seat) remove(p); }, T.lobby); newHost(r); publish(r); plan(r); },
   };
 }
 const refill = () => { for (const ws of conns) if (ws.player) ws.player.budget = T.budget; }; // à appeler chaque seconde : limite de messages par joueur
