@@ -21,7 +21,7 @@
       const ev = [], C = this.C; if (this.over) return ev; this.t += dt; this.k += dt; const m = this.round;
       if (this.kind === 'look' && this.k >= C.look(m)) { this.kind = 'ask'; this.k -= C.look(m); }
       else if (this.kind === 'ask') {
-        if (this.k < C.ask) for (const id of this.mine) if (!this.answered(id)) { let c = (inputs[id] || {}).pick; if (this.bots[id] && this.plan[id]) { const b = this.plan[id][m][this.bots[id]]; c = this.k >= b.at ? b.c : null; } if (Number.isInteger(c) && c >= 0 && c < 4) { const e = { t: 'pick', id, m, c, at: r3(this.k) }; this.apply(e); ev.push(e); } }
+        if (this.k < C.ask) for (const id of this.mine) if (!this.answered(id)) { let c = (inputs[id] || {}).pick; if (this.bots[id] && this.plan[id]) { const b = this.plan[id][m][this.bots[id]]; c = this.k >= b.at ? b.c : null; } if (Number.isInteger(c) && c >= 0 && c < (C.choices || 4)) { const e = { t: 'pick', id, m, c, at: r3(this.k) }; this.apply(e); ev.push(e); } }
         if (this.last === undefined && this.ids.every((id) => this.answered(id))) this.last = this.k;
         if (this.net !== 'ami' && this.stop[m] === undefined && (this.k >= C.ask + .4 || this.k >= this.last + .4)) { const e = { t: 'end', m, at: this.t + (this.net ? .3 : 0) }; this.apply(e); ev.push(e); }
         if (this.t >= this.stop[m]) { this.kind = 'end'; this.k = this.t - this.stop[m]; this.last = undefined; ev.push({ t: 'show', m }); }
@@ -34,7 +34,7 @@
     result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.qs.reduce((s, _, m) => s + this.points(id, m), 0)])) }; }
     pose() { return {}; }
     setPose() { /* personne ne bouge */ }
-    static legal(sim, id, e, x = 1) { const C = sim.C; return e.t === 'pick' && e.m === sim.round && sim.kind !== 'end' && !sim.answered(id) && Number.isInteger(e.c) && e.c >= 0 && e.c < 4 && Number.isFinite(e.at) && e.at >= 0 && e.at <= C.ask + .05 && e.at <= (sim.kind === 'ask' ? sim.k : sim.k - C.look(e.m)) + .6 * x ? { t: 'pick', id, m: e.m, c: e.c, at: e.at } : null; }
+    static legal(sim, id, e, x = 1) { const C = sim.C; return e.t === 'pick' && e.m === sim.round && sim.kind !== 'end' && !sim.answered(id) && Number.isInteger(e.c) && e.c >= 0 && e.c < (C.choices || 4) && Number.isFinite(e.at) && e.at >= 0 && e.at <= C.ask + .05 && e.at <= (sim.kind === 'ask' ? sim.k : sim.k - C.look(e.m)) + .6 * x ? { t: 'pick', id, m: e.m, c: e.c, at: e.at } : null; }
   }
   const quick = (good) => (sim, id, m) => (good(sim.qs[m], sim.picks[m][id].c) ? 100 + Math.round(50 * (1 - sim.picks[m][id].at / sim.C.ask)) : 0); // juste : 100, et jusqu'à 50 selon la vitesse
 
@@ -60,6 +60,25 @@
     setPose(id, pose) { Object.assign(this.p[id], pose); }
     static legal(sim, id, e, x = 1) { if (e.t === 'dash') return { t: 'dash', id }; if (e.t !== 'bump' || e.to === id || !sim.ids.includes(e.to)) return null; const l = Math.hypot(e.x, e.z); return near(sim.p[id], sim.p[e.to], 3.5 * x) && l > .5 && l < 1.5 ? { t: 'bump', id, to: e.to, x: e.x / l, z: e.z / l } : null; }
   }
+  /* Chacun sur sa piste, sans se toucher. C : time, start(i, n) → l'état d'un pilote, pose : ce qui voyage en ligne. */
+  class Lanes {
+    constructor({ ids, seed = 1, bots = {}, mine = ids }, C) { this.C = C; this.ids = ids; this.bots = bots; this.mine = mine; this.time = C.time; this.t = 0; this.net = ''; this.seed = seed; this.p = {}; ids.forEach((id, i) => { this.p[id] = { id, k: i, r: random(seed * 31 + i * 7919 + 5), think: 0, ...C.start(i, ids.length) }; }); }
+    get over() { return this.t >= this.time; }
+    pose(id) { return Object.fromEntries(this.C.pose.map((k) => [k, this.p[id][k]])); }
+    setPose(id, q) { Object.assign(this.p[id], q); }
+  }
+  // Une course : arrivé, on affiche son temps ; sinon, ses mètres. Elle s'arrête quand tous sont arrivés, ou 10 s après le premier.
+  class Race extends Lanes {
+    constructor(o, C) { super(o, C); this.fin = {}; }
+    get over() { const l = Object.values(this.fin); return this.t >= this.time || (l.length > 0 && this.t >= Math.min(l.length === this.ids.length ? Math.max(...l) + 1 : 99, Math.min(...l) + 10)); }
+    cross(p, ev) { if (p.d >= this.C.len && this.fin[p.id] === undefined) { p.d = this.C.len; const e = { t: 'fin', id: p.id, at: r3(this.t) }; this.apply(e); ev.push(e); } }
+    apply(e) { if (e.t === 'fin' && this.fin[e.id] === undefined) { this.fin[e.id] = e.at; this.p[e.id].d = this.C.len; } }
+    rank(id) { return 1 + this.ids.filter((q) => this.score(q) > this.score(id) + 1e-6).length; }
+    score(id) { return this.fin[id] !== undefined ? 1000 - this.fin[id] : Math.min(this.C.len, this.p[id].d); }
+    result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.score(id)])) }; }
+    static legal(sim, id, e, x, first) { return e.t === 'fin' && sim.fin[id] === undefined && when(sim, e, x) && e.at >= first && sim.p[id].d > sim.C.len - 6 - 4 * x ? { t: 'fin', id, at: e.at } : null; }
+  }
+  const metres = (n) => (n > 500 ? `${(1000 - n).toFixed(1).replace('.', ',')} s` : `${Math.floor(n)} m`), rankOf = (sim, id) => `${sim.rank(id)}${sim.rank(id) === 1 ? 'er' : 'e'}`;
   const round = (R) => (p) => { const e = Math.hypot(p.x, p.z), m = R - .45; if (e > m) { p.x *= m / e; p.z *= m / e; } }, rect = (X, Z) => (p) => { p.x = clamp(p.x, -X + .45, X - .45); p.z = clamp(p.z, -Z + .45, Z - .45); }, ring = (R) => (i, n) => { const a = (i + .5) / n * 6.2832; return [Math.cos(a) * R, Math.sin(a) * R]; };
 
   /* ---------- Décor ---------- */
@@ -72,5 +91,5 @@
   const HANDS = { up: [[-.6, 1.95, .2], [.6, 1.95, .2]], run: (s) => [[-.45, .95 + s * .12, .45], [.45, .95 - s * .12, .45]], hold: [[-.36, 1.25, .7], [.36, 1.25, .7]], sad: [[-.42, .62, .3], [.42, .62, .3]] };
   // Choisir en touchant l'objet le plus proche du doigt
   const touch = (list, up = .6) => ([x, y]) => { let best = null, d = 110; list.forEach((g, i) => { const [a, b] = Scene.project(g.position, up), l = Math.hypot(a - x, (b - y) * .8); if (l < d) { d = l; best = i; } }); return best; };
-  return { random, mix, clamp, r3, when, near, Rounds, quick, Walk, round, rect, ring, decor, HANDS, touch };
+  return { random, mix, clamp, r3, when, near, Rounds, quick, Walk, Lanes, Race, metres, rankOf, round, rect, ring, decor, HANDS, touch };
 });

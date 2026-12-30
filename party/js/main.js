@@ -228,7 +228,7 @@ async function intro(w) {
 }
 async function start(old) {
   const others = RACERS.map((_, i) => i).filter((i) => i !== sel.racers).sort(() => Math.random() - .5).slice(0, 3), level = LEVELS[sel.level], seed = params.has('graine') ? Number(params.get('graine')) : crypto.getRandomValues(new Uint32Array(1))[0];
-  useBoard(old ? old.s.board : BOARDS[sel.boards].id, old && old.s.nuit); g = old ? new Party({ board: ZPBoards.get(old.s.board), state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
+  useBoard(old ? old.s.board : BOARDS[sel.boards].id, old && old.s.nuit); g = old ? new Party({ board: ZPBoards.get(old.s.board), state: old.s }) : new Party({ board, minis: Object.keys(ZPMinis), vus: Minis.vus, rounds: CFG.rounds[sel.rounds], seed, players: [sel.racers, ...others].map((r, i) => ({ id: RACERS[r].id, name: RACERS[r].name, racer: r, bot: i ? level : null })) });
   me = old ? old.me : RACERS[sel.racers].id; seen = old && Array.isArray(old.seen) ? old.seen : []; online = null; stage(old);
   if (old) await say('On reprend la partie !', 1400, true); else { kept = store({ me, seen, s: g.s }); await play(g.opening); }
   while (!g.over) {

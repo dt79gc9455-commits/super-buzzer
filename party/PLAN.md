@@ -77,7 +77,7 @@ Un après chaque tour, 60 secondes au maximum, un joystick et un seul bouton. Ti
 - Match nul en équipe : 5 pièces chacun.
 - Les équipes sont tirées au hasard. À 1 contre 3, le joueur seul est celui qui l'a été le moins souvent, au hasard en cas d'égalité.
 - Duels : les mini-jeux marqués `duel` dans `shared/party.js`.
-- Tirage : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris. Si le seul jeu de duel disponible vient de sortir, le duel se joue sur un autre mini-jeu « chacun pour soi », à deux.
+- Tirage : les mini-jeux jamais vus et les plus anciens d'abord, dans le désordre ; les derniers joués attendent. La liste des jeux déjà vus est gardée sur le téléphone d'une partie à l'autre (`zinzin-party-vus`) et sert aussi aux duels ; en ligne, le serveur réunit les listes de tous les joueurs du salon (`together` dans `shared/party.js`). Mesuré : au moins 23 mini-jeux avant de revoir le même. Jamais deux fois de suite, duels compris. Si le seul jeu de duel disponible vient de sortir, le duel se joue sur un autre mini-jeu « chacun pour soi », à deux.
 - Mesuré sur 3 parties réelles de 6 tours : environ 8 minutes (jugé trop court, d'où 8 tours au minimum), dont 55 % de mini-jeux ; les 3 robots prennent 12 s par tour, et l'attente la plus longue est de 15 à 22 s.
 - Les quatre premiers à construire : Pluie de Mangues, Pile Dix, Dalles Fondantes, La Barre Folle.
 
@@ -428,12 +428,27 @@ Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 
 | `pingouin` | Glisse Pingouin | chacun pour soi, duel | lancer son pingouin près du centre et cogner les autres ; 2 manches de 3 lancers |
 | `voleur` | Le Voleur de Dodo | chacun pour soi | ramasser des gâteaux dans le noir ; un joueur éteint vole un joueur allumé |
 
+### Encore dix mini-jeux (52 en tout)
+
+| Fichier | Nom | Joueurs | Règle |
+|---|---|---|---|
+| `ombre` | À Qui l'Ombre ? | chacun pour soi, duel | une ombre tourne sur un drap ; toucher l'objet à qui elle est ; 6 manches |
+| `foule` | Trouve-Moi ! | chacun pour soi, duel | retrouver un petit monstre dans une foule de sosies ; un seul essai ; 5 manches |
+| `symbole` | Le Bon Symbole | chacun pour soi | courir sur une case qui porte le symbole appelé ; les autres tombent, de plus en plus vite |
+| `tri` | Le Tri Fou | chacun pour soi, duel | fruit d'un côté, chaussure de l'autre ; les bacs s'échangent à la moitié ; 32 s |
+| `sacs` | Course en Sac | chacun pour soi, duel | appuyer au moment de retomber fait un grand saut, trop tôt fait trébucher ; 90 m |
+| `peche` | Ça Mord ! | chacun pour soi, duel | lâcher l'hameçon sur les poissons ; 1, 2 ou 5 points, botte : -1 ; 45 s |
+| `fil` | Sur le Fil | chacun pour soi, duel | garder l'équilibre au joystick, coups de vent annoncés ; 55 m |
+| `filet` | Balle au Filet | 2 contre 2 | courir sous la balle pour la renvoyer, appuyer au bon moment pour un smash ; 45 s |
+| `camp` | Pas Chez Nous ! | 2 contre 2 | jeter les noix de coco dans l'autre camp ; en avoir le moins à la fin ; 40 s |
+| `chat` | Chat Glacé | 1 contre 3 | le chat gèle, les amis libèrent en restant à côté ; geler les trois à la fois, ou tenir 45 s |
+
 La liste des mini-jeux du menu est rangée en trois onglets : chacun pour soi, 2 contre 2, 1 contre 3.
 
 Changé par rapport à l'original : poussée du radeau plus faible et plus de répit (la partie finissait en 20 s environ), caméras reculées pour que les têtes ne passent plus sous les scores. La mort subite départage les ex aequo comme ailleurs. Essayés à 4 navigateurs, dont un à 300 ms et un coupé en route. Pas encore joués sur de vrais téléphones.
 
 ## 16. Sur Cloudflare
-Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec les 42 mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
+Le jeu a sa propre adresse, https://zinzin-party.zinzins.workers.dev, avec tous les mini-jeux, seul ou en ligne. Détails et mise à jour : `cloudflare/README.md`.
 - `server/party.js` est coupé en deux : `server/party-salons.js` (les salons, sans Node) sert à Render et à Cloudflare ; `server/party.js` garde les fichiers et les connexions de Render.
 - Mesuré depuis les États-Unis (50 envois) : aller-retour médian 119 ms chez Cloudflare, 112 ms chez Render ; les deux arbitres sont en Europe. Pas mesuré depuis la France. Render peut s'endormir : 12,6 s pour la première réponse ce jour-là.
 
@@ -460,6 +475,7 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [x] 8 quater. Quiz Éclair retiré : 27 mini-jeux
 - [x] 8 quinquies. Cinq mini-jeux repris du dépôt « zinzin » : 32 mini-jeux
 - [x] 8 sexies. Dix mini-jeux de plus : 42 mini-jeux
+- [x] 8 septies. Encore dix mini-jeux : 52 mini-jeux, et un tirage qui se souvient des parties d'avant
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

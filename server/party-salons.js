@@ -5,7 +5,7 @@
    seulement leurs choix, puis « ok » quand ils ont fini de montrer un paquet d'événements : ainsi, tout le monde avance ensemble.
    Joueur absent ou parti : un robot répond pour lui ; il peut revenir jusqu'à la fin de la partie. */
 const crypto = require('crypto');
-const { Party, CFG, LEVELS, gains, duelGains, MINIS: LISTE } = require('../shared/party'), boards = require('../party/js/boards');
+const { Party, CFG, LEVELS, gains, duelGains, together, MINIS: LISTE } = require('../shared/party'), boards = require('../party/js/boards');
 const MINIS = Object.fromEntries(LISTE.map(({ id }) => [id, require('../party/minis/' + id + '.js')]));
 const MORT = require('../party/js/mort.js'); // départage les égalités
 const T = { answer: 20000, idle: 5000, lobby: 25000, empty: 600000, margin: 4000, bot: 150, show: 1, budget: 60, rules: 20000, count: 3600, quiet: 3000, react: 1900, late: 10000, rate: 1 }; // en ms ; les tests les raccourcissent
@@ -27,7 +27,7 @@ function send(r, ev, mini) {
   if (r.ok) for (const p of present(r)) if (!r.ok.has(p.pid)) p.slow++; // deux retards de suite : on ne l'attend plus, jusqu'à son prochain « ok »
   r.n++; r.ok = new Set(); r.answerBy = 0; r.showBy = Date.now() + T.margin + ev.reduce((s, e) => s + (SHOWN[e.t] || 0), 0) * T.show;
   all(r, { t: 'ev', n: r.n, ev, mini, s: r.g.view() });
-  if (r.g.over) { r.state = 'lobby'; r.g = null; clearTimeout(r.timer); for (const p of r.players.slice()) { p.seat = null; if (!p.ws) remove(p); } if (rooms.has(r.code)) publish(r); return; }
+  if (r.g.over) { r.state = 'lobby'; r.vus = r.g.s.vus; for (const p of r.players) p.vus = null; /* la revanche part de la liste du salon */ r.g = null; clearTimeout(r.timer); for (const p of r.players.slice()) { p.seat = null; if (!p.ws) remove(p); } if (rooms.has(r.code)) publish(r); return; }
   plan(r);
 }
 // Décide de la suite : tout de suite pour un robot quand tout le monde a vu, sinon au bout du temps de réponse.
@@ -112,7 +112,7 @@ function start(r) {
   for (const p of r.players.slice()) if (!p.ws) remove(p);
   const seats = here.map((p, i) => { p.seat = p.last = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
   while (seats.length < MAX) seats.push({ id: 'j' + seats.length, name: '', racer: rest.splice(crypto.randomInt(rest.length), 1)[0], bot: r.level });
-  r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
+  r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS), vus: together([r.vus || [], ...here.map((p) => p.vus || [])]) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
   publish(r); for (const p of [...here, ...r.viewers]) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
 }
 
@@ -134,7 +134,7 @@ function enter(p, r, m) {
   if (!r.host) r.host = p.pid; out(p, { t: 'you', pid: p.pid, token: p.token, code: r.code }); publish(r);
 }
 function onMessage(p, m) {
-  const r = p.room;
+  const r = p.room; if (Array.isArray(m.vus) && ['create', 'join', 'watch'].includes(m.t)) p.vus = [...new Set(m.vus.slice(-80).filter((id) => typeof id === 'string' && Object.hasOwn(MINIS, id)))]; // ses derniers mini-jeux, pour ne pas les ressortir tout de suite
   if (m.t === 'ping') return out(p, { t: 'pong', c: m.c, s: Date.now() });
   if (m.t === 'create') {
     if (rooms.size >= 500) return out(p, { t: 'err', m: 'Trop de salons ouverts, réessaie dans un moment.' });

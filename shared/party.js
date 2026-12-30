@@ -30,6 +30,9 @@
   const LEVELS = ['tranquille', 'sport', 'zinzin'];
   const TITLES = { minijeux: 'miniCoins', marcheur: 'steps', depensier: 'spent', malchanceux: 'reds' }; // titre → compteur
 
+  // Plusieurs joueurs : une seule liste de mini-jeux déjà vus. Un jeu compte comme récent dès qu'un seul d'entre eux vient d'y jouer.
+  const together = (lists) => { const age = {}; for (const l of lists) l.forEach((id, i) => { age[id] = Math.min(age[id] ?? Infinity, l.length - i); }); return Object.keys(age).sort((a, b) => age[b] - age[a]); };
+
   // kind : 'solo' (chacun pour soi), 'team' (2 contre 2), 'giant' (1 contre 3)
   const MINIS = [
     { id: 'mangues', name: 'Pluie de Mangues', kind: 'solo' },
@@ -74,6 +77,16 @@
     { id: 'photo', name: 'Photo de Groupe', kind: 'solo' },
     { id: 'pingouin', name: 'Glisse Pingouin', kind: 'solo', duel: true },
     { id: 'voleur', name: 'Le Voleur de Dodo', kind: 'solo' },
+    { id: 'ombre', name: 'À Qui l\'Ombre ?', kind: 'solo', duel: true },
+    { id: 'foule', name: 'Trouve-Moi !', kind: 'solo', duel: true },
+    { id: 'symbole', name: 'Le Bon Symbole', kind: 'solo' },
+    { id: 'tri', name: 'Le Tri Fou', kind: 'solo', duel: true },
+    { id: 'sacs', name: 'Course en Sac', kind: 'solo', duel: true },
+    { id: 'peche', name: 'Ça Mord !', kind: 'solo', duel: true },
+    { id: 'fil', name: 'Sur le Fil', kind: 'solo', duel: true },
+    { id: 'filet', name: 'Balle au Filet', kind: 'team' },
+    { id: 'camp', name: 'Pas Chez Nous !', kind: 'team' },
+    { id: 'chat', name: 'Chat Glacé', kind: 'giant' },
   ];
 
   /* ---------- Plateau : { id, start, cases: [{ type, next: [n…], vers? }], couronnes: [n…] } ---------- */
@@ -140,7 +153,7 @@
       if (!minis.length || !minis.every((id) => MINIS.some((m) => m.id === id))) throw new Error('Liste de mini-jeux incorrecte');
       this.s = {
         v: 1, board: this.board.id, rng: (opts.seed === undefined ? Math.floor(Math.random() * 4294967296) : opts.seed) >>> 0,
-        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, shop: opts.items !== false, honey: [], minis: minis.slice(), bag: [], lastMini: null, lastDuel: null, wait: null, move: null, result: null,
+        rounds: opts.rounds, round: 1, turn: 0, order: [], crown: -1, shop: opts.items !== false, honey: [], minis: minis.slice(), bag: [], vus: (opts.vus || []).filter((id) => minis.includes(id)), lastMini: null, lastDuel: null, wait: null, move: null, result: null,
         players: P.map((p) => ({ id: p.id, name: p.name || String(p.id), racer: p.racer, bot: p.bot || null, pos: this.board.start, coins: CFG.startCoins, crowns: 0, bought: 0, miniCoins: 0, steps: 0, spent: 0, reds: 0, alone: 0, items: [], shield: false, slow: false })),
       };
       // Ordre de jeu : chacun lance un dé, les ex aequo relancent entre eux.
@@ -180,7 +193,7 @@
     }
     lasts() { const l = this.ranking(), m = Math.max(...l.map((r) => r.place)); return l.filter((r) => r.place === m).map((r) => r.id); }
     // Ce que les joueurs ont le droit de voir : tout, sauf le hasard à venir.
-    view() { const s = JSON.parse(JSON.stringify(this.s)); delete s.rng; delete s.bag; return s; }
+    view() { const s = JSON.parse(JSON.stringify(this.s)); delete s.rng; delete s.bag; delete s.vus; return s; }
 
     /* ---------- Réponses ----------
        Selon this.s.wait.t :
@@ -216,7 +229,7 @@
       } else if (w.t === 'duel') {
         if (!w.targets.includes(a.target) || !w.bets.includes(a.bet)) return null;
         const q = this.p(a.target), bet = Math.min(a.bet, p.coins, q.coins);
-        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), last = this.s.lastDuel || this.s.lastMini, duels = games.filter((m) => m.id !== last), other = duels.length ? duels : MINIS.filter((m) => m.kind === 'solo' && m.id !== last && this.s.minis.includes(m.id)), m = this.pick(other.length ? other : games.length ? games : MINIS.filter((x) => x.duel)); this.s.lastDuel = m.id;
+        const games = MINIS.filter((m) => m.duel && this.s.minis.includes(m.id)), last = this.s.lastDuel || this.s.lastMini, duels = games.filter((m) => m.id !== last), other = duels.length ? duels : MINIS.filter((m) => m.kind === 'solo' && m.id !== last && this.s.minis.includes(m.id)), pool = other.length ? other : games.length ? games : MINIS.filter((x) => x.duel), next = this.deal(pool.map((x) => x.id))[0], m = MINIS.find((x) => x.id === next); this.s.lastDuel = m.id; if (!p.bot || !q.bot) this.seen(m.id); // un duel entre deux robots ne se voit pas
         this.s.wait = { t: 'mini', duel: true, game: m.id, kind: 'solo', teams: [[p.id], [q.id]], bet };
         ev.push({ t: 'duel', id, target: q.id, bet, game: m.id });
       }
@@ -307,13 +320,16 @@
       this.s.move = null;
       if (++this.s.turn < this.s.order.length) return this.ask('roll', this.s.order[this.s.turn]);
       // Un sac : chaque mini-jeu sort une fois avant qu'un autre revienne, et jamais deux fois de suite, duels compris.
-      const fresh = (id) => id !== this.s.lastMini && id !== this.s.lastDuel; if (!this.s.bag.some(fresh)) this.s.bag.push(...this.shuffle(this.s.minis));
-      const i = Math.max(0, this.s.bag.findIndex(fresh)), game = this.s.bag.splice(i, 1)[0], m = MINIS.find((x) => x.id === game); this.s.lastMini = m.id; this.s.lastDuel = null; let ids = this.shuffle(this.s.players.map((p) => p.id)), teams;
+      const fresh = (id) => id !== this.s.lastMini && id !== this.s.lastDuel; if (!this.s.bag.some(fresh)) this.s.bag.push(...this.deal(this.s.minis));
+      const i = Math.max(0, this.s.bag.findIndex(fresh)), game = this.s.bag.splice(i, 1)[0], m = MINIS.find((x) => x.id === game); this.seen(game); this.s.lastMini = m.id; this.s.lastDuel = null; let ids = this.shuffle(this.s.players.map((p) => p.id)), teams;
       if (m.kind === 'solo') teams = ids.map((id) => [id]);
       else if (m.kind === 'team') teams = [ids.slice(0, 2), ids.slice(2)];
       else { const min = Math.min(...this.s.players.map((p) => p.alone)), one = ids.find((id) => this.p(id).alone === min); this.p(one).alone++; teams = [[one], ids.filter((id) => id !== one)]; }
       this.s.wait = { t: 'mini', duel: false, game: m.id, kind: m.kind, teams }; ev.push({ t: 'mini', game: m.id, kind: m.kind, teams });
     }
+    // Les mini-jeux déjà vus, du plus ancien au plus récent, parties d'avant comprises (opts.vus). Au tirage : d'abord les jamais vus et les plus anciens, mélangés, puis les autres, le dernier joué à la fin.
+    deal(ids) { const last = (this.s.vus || []).filter((id) => ids.includes(id)).slice(-Math.floor(ids.length * .7)); return [...this.shuffle(ids.filter((id) => !last.includes(id))), ...last]; }
+    seen(id) { this.s.vus = [...(this.s.vus || []).filter((x) => x !== id), id]; const i = this.s.bag.indexOf(id); if (i >= 0) this.s.bag.splice(i, 1); }
     /* ---------- Surprise du plateau, au début de chaque tour ----------
        Train  : il avance d'une gare ; ceux qui l'attendent montent et descendent à la gare suivante, où il reste.
        Volcan : tous les CFG.lava tours, il déborde sur la coulée annoncée ; ceux qui y sont glissent plus bas et perdent des pièces.
@@ -407,5 +423,5 @@
     }
   }
 
-  return { Party, CFG, TYPES, SURPRISES, LEVELS, TITLES, MINIS, gains, duelGains, distances, checkBoard };
+  return { Party, CFG, TYPES, SURPRISES, LEVELS, TITLES, MINIS, together, gains, duelGains, distances, checkBoard };
 });

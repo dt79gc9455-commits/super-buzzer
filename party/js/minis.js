@@ -5,15 +5,17 @@
 'use strict';
 const Minis = (() => {
   const S = Scene, app = document.getElementById('app'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STEP = 1 / 60, el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
-  const MUTE = ['tambour', 'corde', 'totem', 'chef'], CALM = ['pile-dix', 'lampe', 'coffres', 'cocos', 'crabes', 'dodo', 'gonfle', 'tresor', 'patate', 'pingouin', 'voleur'];
+  const MUTE = ['tambour', 'corde', 'totem', 'chef'], CALM = ['pile-dix', 'lampe', 'coffres', 'cocos', 'crabes', 'dodo', 'gonfle', 'tresor', 'patate', 'pingouin', 'voleur', 'ombre', 'foule'];
   const DEMO = ['sport', 'sport', 'zinzin', 'tranquille'];
 
   let part = 0; const rulesOf = (game) => (typeof game.rules === 'function' ? game.rules(part) : game.rules);
   const TEAM = [{ name: 'orange', color: '#ff8a1f' }, { name: 'bleue', color: '#2f7df0' }];
 
+  // Les mini-jeux déjà vus sur ce téléphone, du plus ancien au plus récent : le tirage garde pour plus tard ceux qu'on vient de faire.
+  const VUS = 'zinzin-party-vus', vus = () => { try { const l = JSON.parse(localStorage.getItem(VUS)); return Array.isArray(l) ? l.filter((id) => typeof id === 'string').slice(-80) : []; } catch (e) { return []; } }, note = (id) => { try { localStorage.setItem(VUS, JSON.stringify([...vus().filter((x) => x !== id), id])); } catch (e) { /* navigation privée */ } };
   // Un mini-jeu, puis une mort subite si des joueurs sont à égalité (en ligne, c'est le serveur qui la lance).
   async function run(o) {
-    const r = await play(o); if (!r || !r.tie) return r;
+    note(o.game.id); const r = await play(o); if (!r || !r.tie) return r;
     return play({ ...o, game: ZPMort, order: r.tie, skipRules: true, seed: o.seed + 77, mort: { game: o.game, kind: r.kind, ids: r.ids, teams: r.teams, points: (id) => r.sim.score(id), resolve: (m) => ZPMort.resolve(o.game, r.kind, r.sim, m) } });
   }
   // mort : cette manche est une mort subite ; il dit de quel mini-jeu elle vient et qui y jouait.
@@ -162,5 +164,5 @@ const Minis = (() => {
     }
     function leave(r) { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); removeEventListener('pointermove', slide); removeEventListener('pointerup', lift); removeEventListener('pointercancel', lift); S.stage = null; st.clear(); ui.remove(); Son.gel(false); if (Son.voulu === tune || Son.voulu === null) Son.air(before); return r; }
   }
-  return { run, rules: rulesOf, get current() { return S.stage && S.stage.sim(); }, get list() { return Object.values(window.ZPMinis || {}); } };
+  return { run, get vus() { return vus(); }, rules: rulesOf, get current() { return S.stage && S.stage.sim(); }, get list() { return Object.values(window.ZPMinis || {}); } };
 })();
