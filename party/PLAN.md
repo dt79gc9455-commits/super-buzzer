@@ -219,7 +219,7 @@ Avec ou sans objets, on achète autant de Couronnes et l'ordre de jeu ne compte 
 ## 7. La fin
 
 - **Zinzin finale :** pendant les 3 derniers tours, les cases bleues et rouges comptent double. À son début, le dernier au classement choisit un cadeau : 10 pièces, un Trio de piments ou une Bulle bouclier.
-- **2 Couronnes bonus :** deux titres différents, tirés au hasard et révélés à la fin.
+- **2 Couronnes bonus :** deux titres différents, tirés au hasard et révélés à la fin. Chaque titre est expliqué à l'écran avec le compte du gagnant, puis rappelé sous le classement.
   - Roi des mini-jeux : le plus de pièces gagnées en mini-jeu.
   - Grand marcheur : le plus de cases parcourues.
   - Dépensier : le plus de pièces dépensées en boutique.
