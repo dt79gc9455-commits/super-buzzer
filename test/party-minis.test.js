@@ -30,12 +30,14 @@ const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (
   const end = async (l, ms = 25000) => { await until(() => l.every((c) => c.all.some((m) => m.mini)), ms, 'résultat'); const res = l.map((c) => JSON.stringify(c.all.find((m) => m.mini).mini)); assert.equal(new Set(res).size, 1); for (const c of l) c.ws.close(); return JSON.parse(res[0]); };
 
   // Les 4 mini-jeux en même temps, chacun avec un téléphone à 300 ms de retard
-  let morts = 0; await Promise.all(Object.keys(G).map(async (id) => {
+  // LOT=1/3 : un tiers des jeux seulement, pour lancer les tiers en parallèle ; sans LOT, les tiers se suivent.
+  const [lot, lots] = (process.env.LOT || '0/3').split('/').map(Number), noms = process.env.JEUX ? process.env.JEUX.split(',') : Object.keys(G); let morts = 0;
+  for (let n = 1; n <= lots; n++) if (!lot || lot === n) await Promise.all(noms.filter((_, i) => i % lots === n - 1).map(async (id) => {
     const l = [await phone(40), await phone(300 / RATE), await phone(0), await phone(20)], { M } = await salon(id, l), out = await end(l); assert(out.played); if (out.mort) morts++; let refus = 0, n = 0;
     for (const c of l) { assert.deepEqual(new Set(c.all.filter((m) => m.t === 'mgo').map((m) => m.at)).size, c.mort ? 2 : 1); assert.equal(c.last('mgo').at, l[0].last('mgo').at); for (const e of c.vus) if (!['reveal'].includes(e.t) && !(id === 'paniers' && e.t === 'grab' && M.sim.own[e.i] !== undefined && M.sim.own[e.i] !== c.me) /* un fruit pris juste avant par un autre */) { n++; if (!M.log.some(([, who, x]) => x.t === e.t && (id === 'lampe' && e.t === 'pick' ? x.i === e.i && Math.abs(x.at - e.at) < 3 : /* deux ombres sur la même clochette : une seule compte */ (who === c.me || who === undefined) && (e.i === undefined || x.i === e.i)))) refus++; } }
     assert.equal(refus, 0, `${id} : ${refus} événements honnêtes refusés sur ${n}`); assert(Object.values(out.gain).every((x) => x >= 0 && x <= 10));
     for (const c of l) for (const p of l) if (id === 'dalles' || id === 'barre') assert(Math.abs((c.jeu.falls[p.me] || 0) - (M.sim.falls[p.me] || 0)) < .01, `${id} : ${JSON.stringify([c.me, c.jeu.falls, M.sim.falls, c.jeu.t, M.sim.t])}`); if (id === 'paniers') for (const c of l) assert.deepEqual(c.all.filter((m) => m.t === 'ms' && m.w).pop().w[1], M.sim.world()) /* pas ceux d'une mort subite */; if (id === 'lampe') for (const c of l) assert.deepEqual(c.jeu.picks.map((q) => [q.i, q.id, q.at.toFixed(2)]), M.sim.picks.map((q) => [q.i, q.id, q.at.toFixed(2)])); ok(`${id} : même départ, même résultat sur 4 téléphones, ${n} événements acceptés`);
-  })); console.log(`  (${morts} parties finies par une mort subite)`);
+  })); if (lot > 1 || process.env.JEUX) process.exit(0); console.log(`  (${morts} parties finies par une mort subite)`);
 
   // Tomates : seul un joueur éliminé en lance, sur quelqu'un qui joue encore, et pas trop vite ; un robot touché s'arrête un instant puis repart
   {

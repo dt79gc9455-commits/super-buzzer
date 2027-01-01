@@ -117,9 +117,11 @@ button:focus-visible{outline:4px solid #2f7df0;outline-offset:2px}button:active{
 @container jeu (max-height:480px){#menu.set{padding:9px var(--sr) 9px var(--sl)}#menu.set #tips{top:auto;bottom:12px}#setup .go2 .big{padding-top:7px;padding-bottom:7px}}
 @container jeu (max-height:480px) and (max-width:640px){.opts{column-gap:10px}.opts .seg{gap:4px}.opts .seg button{padding:0 8px;font-size:15px}.opts h2{font-size:15px}#setup .go2{margin-right:150px}}
 @container jeu (max-height:372px){#salon{padding-top:4px;padding-bottom:5px;gap:2px}#salon .code b{font-size:25px}#salon .code{font-size:19px}#salon .code button{min-height:36px}#salon .racers img{max-width:11cqh}#salon .racers button{font-size:13px;line-height:1.1}#salon #s-info{font-size:14px}#salon .opts{row-gap:4px;align-items:center}#salon .opts h2{display:none}#salon .opts .seg button{min-height:38px;height:38px}#setup .racers img{max-width:18cqh}#card h3{margin:0}.pick button{min-height:40px}}
-@container jeu (max-height:380px) and (min-width:540px){.pick{grid-template-columns:repeat(6,1fr);gap:5px}.pick button{min-height:40px;padding:0 3px;font-size:13px}}
-@container jeu (max-height:480px) and (min-width:640px){.pick{grid-template-columns:repeat(7,1fr);gap:5px}.pick button{min-height:38px;padding:0 2px;font-size:13px;line-height:1}.pick+.row{margin-top:6px}}
-@container jeu (max-height:345px) and (min-width:640px){.pick{grid-template-columns:repeat(8,1fr);gap:4px}.pick button{min-height:38px;font-size:12px}}
+/* Trop de mini-jeux pour tenir sur un écran : la liste défile au doigt, les onglets restent en haut. La dernière rangée coupée montre qu'il y en a d'autres. */
+#card-in .pick,#card-in .pick *{touch-action:pan-x pan-y}/* téléphone tenu droit : le jeu est tourné, le doigt glisse en travers */
+.pick{max-height:calc(100cqh - 190px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px}
+@container jeu (max-height:480px){.pick{max-height:calc(100cqh - 146px)}.pick+.row{margin-top:6px}}
+@container jeu (max-height:480px) and (min-width:640px){.pick button{min-height:46px;font-size:14px}}
 .voile{opacity:.35}.mini.mort[data-phase=demo] .hint{left:50%;max-width:80%;font-size:20px}.mini .paper td small{display:block;font:600 11px/1.1 Fredoka,sans-serif;color:#c3202c;white-space:nowrap}
 /* Éliminé : tomates, et « Passer » quand on joue seul */
 .mini .skip{position:absolute;left:var(--sl);bottom:18px;min-height:50px;padding:0 20px;font-size:19px}.mini .skip[hidden]{display:none}

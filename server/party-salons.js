@@ -101,7 +101,7 @@ const MINI = {
     if (!M.at || !M.ids.includes(p.seat) || m.k !== p.k || Date.now() < M.at - 500) return; if (!p.play) return rejoin(r, p); M.heard[p.pid] = Math.max(M.heard[p.pid] || 0, Date.now()); const sim = M.sim, id = p.seat, model = sim.pose(id), q = m.p;
     if (q && typeof q === 'object' && Number.isFinite(m.s) && Object.keys(model).every((k) => typeof q[k] === typeof model[k] && (typeof q[k] !== 'number' || Math.abs(q[k]) < (M.game.far || 60)))) {
       const pose = Object.fromEntries(Object.keys(model).map((k) => [k, q[k]])), s = Math.max(0, Math.min(m.s, sim.t + .6 * T.rate)), was = M.pos[id] ? M.pos[id][0] : 0;
-      if (pose.x === undefined || Math.hypot(pose.x - model.x, pose.z - model.z) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose, s); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
+      if (pose.x === undefined || Math.hypot(pose.x - model.x, (pose.z || 0) - (model.z || 0)) < 2 + 16 * Math.max(0, s - was)) { sim.setPose(id, pose, s); M.pos[id] = [r3(s), trim(pose)]; } // pas de téléportation
       const bad = M.game.cheat && !(sim.out && sim.out(id)) && !(Array.isArray(m.e) && m.e.some((e) => e && e.t === 'fall')) && M.game.cheat(sim, id, pose, s); if (bad) happen(M, id, bad);
     }
     if (Array.isArray(m.e)) for (const e of m.e.slice(0, 20)) { const c = e && typeof e === 'object' && M.game.legal(sim, id, e, T.rate); if (c) happen(M, id, c); }

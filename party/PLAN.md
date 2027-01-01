@@ -443,7 +443,43 @@ Mesuré entre 4 robots Sport sur 60 parties : chaque place gagne entre 16 et 34 
 | `camp` | Pas Chez Nous ! | 2 contre 2 | jeter les noix de coco dans l'autre camp ; en avoir le moins à la fin ; 40 s |
 | `chat` | Chat Glacé | 1 contre 3 | le chat gèle, les amis libèrent en restant à côté ; geler les trois à la fois, ou tenir 45 s |
 
-La liste des mini-jeux du menu est rangée en trois onglets : chacun pour soi, 2 contre 2, 1 contre 3.
+### Vingt-cinq mini-jeux de plus (77 en tout)
+
+Des façons de jouer absentes des 52 premiers, qui n'ont pas bougé.
+
+| Fichier | Nom | Joueurs | Règle |
+|---|---|---|---|
+| `chiffres` | Dans l'Ordre ! | chacun pour soi, duel | 9 ballons numérotés, on les éclate du plus petit au plus grand, trois fois de suite. Une erreur fait attendre. Chacun a les mêmes ballons |
+| `frein` | Freine ! | chacun pour soi, duel | un chariot file vers le vide. Un seul appui pour freiner, le plus près possible du bord. 5 essais, de plus en plus rapides, parfois sur la glace |
+| `cible` | En Plein Mille | chacun pour soi, duel | le viseur se promène tout seul sur la cible. Un appui tire la flèche. 6 flèches, et la cible finit par bouger aussi |
+| `feuilles` | De Feuille en Feuille | chacun pour soi, duel | traverser la mare en sautant. Les nénuphars vont et viennent : on saute quand le suivant est bien en face. Raté : plouf, on perd du temps. 24 sauts |
+| `balance` | Le Plus Lourd | chacun pour soi, duel | trois balances comparent quatre objets. Il faut trouver le plus lourd des quatre (ou le plus léger). 5 manches |
+| `labyrinthe` | Le Labyrinthe | chacun pour soi | cinq fruits cachés dans les couloirs. Le premier qui a touché les cinq gagne. Tout le monde part du milieu et a les mêmes fruits |
+| `couleurs` | Piège à Couleurs | chacun pour soi, duel | un nom de couleur, écrit avec une autre couleur. Parfois il faut suivre le mot, parfois la peinture. 9 manches très rapides |
+| `chute` | Chute Libre | chacun pour soi, duel | on tombe du ciel et on vise les anneaux. Violet : 1 point. Doré, plus petit : 3. 45 s. Chacun peut passer dans chaque anneau |
+| `tuyaux` | Tuyaux Tordus | chacun pour soi, duel | neuf morceaux de tuyau. On touche un morceau pour le tourner, jusqu'à ce que l'eau arrive à la fleur. 5 jardins à arroser, les mêmes pour tous |
+| `tour` | La Tour de Blocs | chacun pour soi, duel | un bloc va et vient, on appuie pour le lâcher. Ce qui dépasse est coupé, et la tour devient fine ! Bien pile : 2 points et un peu de largeur en plus. 42 s |
+| `paires` | Les Jumeaux | chacun pour soi, duel | des cartes à l'envers, on en retourne deux à la fois pour trouver les paires. Une petite table, puis une grande. Chacun a les mêmes cartes |
+| `ailes` | Bats des Ailes ! | chacun pour soi, duel | chaque appui donne un coup d'ailes, sinon on tombe. On passe dans les trous des murs : 1 point, 2 bien au milieu. Cogné : étourdi un instant. 45 s |
+| `scie` | La Grande Scie | 2 contre 2 | une scie à deux poignées. Chacun tire quand elle arrive de son côté. Plus c'est juste, plus on coupe. 38 s |
+| `drapeau` | Prends le Drapeau | 2 contre 2 | aller chercher le drapeau d'en face et le ramener chez soi. Chez l'adversaire, s'il te touche, tu es sonné et le drapeau rentre. 50 s |
+| `char` | Le Char à Deux | 2 contre 2 | l'un conduit le char, l'autre tourne le canon et tire des boules de glace. À la moitié, on échange. 50 s |
+| `pompiers` | Au Feu ! | 2 contre 2 | en bas, on remplit le seau au puits ; on le donne par-dessus la barrière ; en haut, on éteint la fenêtre qui brûle. Le seau fuit : il faut faire vite. On échange à la moitié. 46 s |
+| `quatre` | Quatre à la Suite | 2 contre 2 | chacun son tour, on lâche un jeton dans une colonne. La première équipe qui en aligne quatre gagne. Plateau plein ou temps fini : on compte les lignes de trois |
+| `bille` | La Bille Têtue | 2 contre 2 | une bille roule sur une barre. Chacun monte ou descend un bout de la barre. Il faut amener la bille dans le trou allumé, sans tomber dans les autres. 50 s |
+| `passe` | À Toi, à Moi ! | 2 contre 2 | se passer le ballon entre copains. Chaque passe réussie, d'assez loin : 1 point. Les autres essaient de l'intercepter. On ne peut pas garder le ballon plus de 3 s. 46 s |
+| `gardien` | Arrêt Magique | 1 contre 3 | le gardien est seul dans son grand but ; les trois tirent chacun leur tour. 12 tirs : il faut assez de buts pour gagner |
+| `mur` | Le Mur Troué | 1 contre 3 | un mur avance, avec un seul trou. Le maître du mur choisit où est le trou, le plus tard possible. Les trois doivent passer dedans. 3 cœurs, 45 s |
+| `piege` | Coupe le Fil ! | 1 contre 3 | quatre fils, qui valent 1 à 4 étincelles. Le piégeur en piège un en secret ; les trois en coupent chacun un, en même temps. Le fil piégé ne rapporte rien. Il faut assez d'étincelles en 6 manches |
+| `sousmarin` | Le Sous-Marin | 1 contre 3 | un sous-marin est caché sous 12 cases. À chaque manche il avance d'une case, et les trois lâchent chacun une bouée. Une bouée tout près fait des bulles orange. 3 touches en 7 manches : trouvé ! |
+| `pinata` | La Piñata | 1 contre 3 | la piñata pend au milieu. Les trois tapent avec leur bâton ; elle saute pour esquiver, mais doit souffler entre deux sauts. Assez de coups : elle craque ! 36 s |
+| `fuites` | Ça Fuit ! | 1 contre 3 | le farceur perce des trous dans le bateau ; les trois restent dessus pour les boucher. Trop d'eau : le bateau coule ! 45 s |
+
+- Testés par `test/party-25.test.js` : règles, énigmes toujours possibles, faux messages refusés, équipes à égalité de chances, et joueur seul entre 35 et 65 % de victoires sur 200 parties de robots par niveau.
+- Les 77 jeux sont joués en ligne par 4 faux téléphones, dont un à 300 ms de retard (`test/party-minis.test.js`, en trois tiers avec `LOT=1/3`, `2/3`, `3/3`).
+- Pas encore joués sur de vrais téléphones.
+
+La liste des mini-jeux du menu est rangée en trois onglets : chacun pour soi, 2 contre 2, 1 contre 3. Elle défile au doigt depuis qu'il y a 47 jeux « chacun pour soi ».
 
 Changé par rapport à l'original : poussée du radeau plus faible et plus de répit (la partie finissait en 20 s environ), caméras reculées pour que les têtes ne passent plus sous les scores. La mort subite départage les ex aequo comme ailleurs. Essayés à 4 navigateurs, dont un à 300 ms et un coupé en route. Pas encore joués sur de vrais téléphones.
 
@@ -476,6 +512,7 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - [x] 8 quinquies. Cinq mini-jeux repris du dépôt « zinzin » : 32 mini-jeux
 - [x] 8 sexies. Dix mini-jeux de plus : 42 mini-jeux
 - [x] 8 septies. Encore dix mini-jeux : 52 mini-jeux, et un tirage qui se souvient des parties d'avant
+- [x] 8 octies. Vingt-cinq mini-jeux de plus : 77 mini-jeux
 - [x] 9. Objets et surprises (C23, C24)
 - [x] 10. Dessins (G1 à G5, C25) : affiche à l'accueil et dans l'aperçu du lien, cases, icône et installation ; Couronne, pièce, dé et boutique refaits en 3D dans `party/js/board.js`
 - [x] 11. Île Mangue redécorée, Nuit Foraine et Volcan Grenadine (G6 à G8, C26 à C28)

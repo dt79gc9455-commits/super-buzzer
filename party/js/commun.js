@@ -78,6 +78,22 @@
     result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.score(id)])) }; }
     static legal(sim, id, e, x, first) { return e.t === 'fin' && sim.fin[id] === undefined && when(sim, e, x) && e.at >= first && sim.p[id].d > sim.C.len - 6 - 4 * x ? { t: 'fin', id, at: e.at } : null; }
   }
+  /* Des essais à la même heure pour tous, un seul appui par essai. C : rounds, len (s), from (s : on ne peut pas appuyer avant), make(r, m), plan(q, niveau, r) → quand appuie un robot, value(q, at) → points. */
+  class Tries {
+    constructor({ ids, seed = 1, bots = {}, mine = ids }, C) { this.C = C; this.ids = ids; this.bots = bots; this.mine = mine; this.t = 0; this.net = ''; this.time = C.rounds * C.len; const r = random(seed); this.qs = Array.from({ length: C.rounds }, (_, m) => C.make(r, m)); this.picks = this.qs.map(() => ({})); this.plan = Object.fromEntries(ids.map((id, i) => { const b = random(seed * 31 + i * 7919 + 5); return [id, this.qs.map((q) => { const s = b() * 1e9; return Object.fromEntries(['tranquille', 'sport', 'zinzin'].map((l) => [l, C.plan(q, l, random(s))])); })]; })); }
+    get over() { return this.t >= this.time; }
+    get m() { return Math.min(this.C.rounds - 1, Math.floor(this.t / this.C.len)); }
+    get k() { return this.t - this.m * this.C.len; }
+    step(dt, inputs = {}) { const ev = []; if (this.over) return ev; this.t = Math.min(this.time, this.t + dt); const m = this.m, k = this.k; if (k >= this.C.from && k < this.C.len - .6) for (const id of this.mine) if (!this.picks[m][id] && (this.bots[id] ? k >= this.plan[id][m][this.bots[id]] : (inputs[id] || {}).press)) { const e = { t: 'tap', id, i: m, at: r3(k) }; this.apply(e); ev.push(e); } return ev; }
+    apply(e) { if (e.t === 'tap' && this.picks[e.i] && !this.picks[e.i][e.id]) this.picks[e.i][e.id] = { at: e.at }; }
+    points(id, m) { const a = this.picks[m][id]; return a ? this.C.value(this.qs[m], a.at) : 0; }
+    score(id) { return this.qs.reduce((s, _, m) => s + (this.t > m * this.C.len + (this.C.seen ? this.C.seen(this.qs[m], this.picks[m][id]) : 0) ? this.points(id, m) : 0), 0); }
+    result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.qs.reduce((s, _, m) => s + this.points(id, m), 0)])) }; }
+    pose() { return {}; }
+    setPose() { /* tout vient des appuis annoncés */ }
+    static legal(sim, id, e, x = 1) { const C = sim.C; return e.t === 'tap' && Number.isInteger(e.i) && sim.picks[e.i] && !sim.picks[e.i][id] && Number.isFinite(e.at) && e.at >= C.from && e.at <= C.len - .5 && when(sim, { at: e.i * C.len + e.at }, x) ? { t: 'tap', id, i: e.i, at: e.at } : null; }
+  }
+  const pts = (n) => `${n} point${Math.abs(n) > 1 ? 's' : ''}`;
   const metres = (n) => (n > 500 ? `${(1000 - n).toFixed(1).replace('.', ',')} s` : `${Math.floor(n)} m`), rankOf = (sim, id) => `${sim.rank(id)}${sim.rank(id) === 1 ? 'er' : 'e'}`;
   const round = (R) => (p) => { const e = Math.hypot(p.x, p.z), m = R - .45; if (e > m) { p.x *= m / e; p.z *= m / e; } }, rect = (X, Z) => (p) => { p.x = clamp(p.x, -X + .45, X - .45); p.z = clamp(p.z, -Z + .45, Z - .45); }, ring = (R) => (i, n) => { const a = (i + .5) / n * 6.2832; return [Math.cos(a) * R, Math.sin(a) * R]; };
 
@@ -89,7 +105,8 @@
     for (const [k, x, z, s = 1, y = 0] of props) solid([[SCENERY[k](), '#fff']], x, y, z).scale.setScalar(s); return { add, mat, flat, disc, solid };
   }
   const HANDS = { up: [[-.6, 1.95, .2], [.6, 1.95, .2]], run: (s) => [[-.45, .95 + s * .12, .45], [.45, .95 - s * .12, .45]], hold: [[-.36, 1.25, .7], [.36, 1.25, .7]], sad: [[-.42, .62, .3], [.42, .62, .3]] };
+  const halo = (st, a, b, color, opacity = .9) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 44).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); st.scene.add(m); return m; }; // cercle au sol
   // Choisir en touchant l'objet le plus proche du doigt
   const touch = (list, up = .6) => ([x, y]) => { let best = null, d = 110; list.forEach((g, i) => { const [a, b] = Scene.project(g.position, up), l = Math.hypot(a - x, (b - y) * .8); if (l < d) { d = l; best = i; } }); return best; };
-  return { random, mix, clamp, r3, when, near, Rounds, quick, Walk, Lanes, Race, metres, rankOf, round, rect, ring, decor, HANDS, touch };
+  return { random, mix, clamp, r3, when, near, Rounds, quick, Walk, Lanes, Race, Tries, pts, halo, metres, rankOf, round, rect, ring, decor, HANDS, touch };
 });

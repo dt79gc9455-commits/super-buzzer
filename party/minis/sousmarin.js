@@ -1,0 +1,43 @@
+/* Le Sous-Marin, 1 contre 3 : un sous-marin est caché sous 12 cases. À chaque manche il avance d'une case, et les trois lâchent chacun une bouée. Une bouée tout près fait des bulles orange. 3 touches en 7 manches : trouvé ! Règles en haut, image en bas. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../js/commun')); else (root.ZPMinis = root.ZPMinis || {}).sousmarin = factory(root.ZPCommun);
+})(typeof self !== 'undefined' ? self : this, function (U) {
+  'use strict';
+  const W = 4, N = 12, LIFE = 3, BOTS = { tranquille: .52, sport: .62, zinzin: .8 }, near = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(Math.floor(a / W) - Math.floor(b / W))), step1 = (a, b) => Math.abs(a % W - b % W) + Math.abs(Math.floor(a / W) - Math.floor(b / W)) === 1;
+  const CFG = { rounds: 7, ask: 5.4, show: 2.3, look: () => .4, choices: N, make: (r) => ({ c: Math.floor(r() * N) }), plan: (q, l, r) => ({ at: 1.1 + r() * 2.2, c: Math.floor(r() * N) }), points: () => 0 };
+  class Sim extends U.Rounds {
+    constructor(o) { super(o, CFG); this.teams = [this.ids.slice(0, 1), this.ids.slice(1)]; this.boss = this.ids[0]; this.start = this.qs[0].c; this.luck = U.random((o.seed || 1) * 71 + 13); this.ready = -1; }
+    at(m) { let p = this.start; for (let i = 0; i <= m; i++) { const q = this.picks[i][this.boss]; if (q) p = q.c; } return p; } // où il est après la manche m
+    can(c) { return step1(this.at(this.round - 1), c); }
+    bombs(m) { return this.teams[1].map((id) => this.picks[m][id]).filter(Boolean).map((p) => p.c); }
+    hit(m) { return this.bombs(m).includes(this.at(m)); }
+    get hits() { let n = 0; for (let m = 0; m < CFG.rounds; m++) if (this.closed(m) && this.hit(m)) n++; return n; }
+    belief() { let s = [...Array(N).keys()]; for (let m = 0; m < this.round; m++) { s = this.spread(s); const p = this.at(m); for (const b of this.bombs(m)) s = s.filter((c) => (b === p ? c === b : near(b, p) < 2 ? near(c, b) === 1 : near(c, b) > 1)); } return this.spread(s); } // ce que les trois peuvent savoir
+    spread(s) { return [...Array(N).keys()].filter((c) => s.includes(c) || s.some((a) => step1(a, c))); }
+    step(dt, inputs = {}) {
+      if (this.ready !== this.round) { this.ready = this.round; const l = this.belief(), r = this.luck, all = [...Array(N).keys()], from = this.at(this.round - 1); for (const id of this.ids) if (this.plan[id]) for (const k in BOTS) { const q = this.plan[id][this.round][k]; if (id === this.boss) { const can = all.filter((c) => step1(from, c)), calm = can.filter((c) => !l.includes(c) || l.length > 6); const set = calm.length && r() < BOTS[k] ? calm : can; q.c = set[Math.floor(r() * set.length)]; } else q.c = r() < BOTS[k] && l.length ? l[Math.floor(r() * l.length)] : Math.floor(r() * N); } }
+      const b = inputs[this.boss]; if (b && b.pick !== undefined && b.pick !== null && !this.can(b.pick)) inputs = { ...inputs, [this.boss]: { ...b, pick: null } }; const ev = super.step(dt, inputs); if (this.kind === 'end' && this.k > CFG.show - .1 && this.hits >= LIFE) this.finished = true; return ev;
+    }
+    score(id) { return id === this.boss ? LIFE - this.hits : this.qs.reduce((s, _, m) => s + (this.closed(m) && this.picks[m][id] && this.picks[m][id].c === this.at(m) ? 1 : 0), 0); }
+    result() { return { winner: this.hits >= LIFE ? 1 : 0 }; }
+  }
+  /* ---------- Image : une baie, vue d'avion ---------- */
+  function view(sim, st) {
+    const d = U.decor(st, { sky: '#1e8fc0', ground: '#1e8fc0', props: [['palm', -9.3, -4, .9, -.7], ['palm', 9.3, -4, .9, -.7]] }), boss = st.me === sim.boss, X = (c) => (c % W - 1.5) * 2.55, Z = (c) => (Math.floor(c / W) - 1) * 2.35 - .2, tiles = [...Array(N)].map((_, c) => { const m = new THREE.Mesh(G.round(2.35, .3, 2.15, .12), new THREE.MeshLambertMaterial({ color: '#4cc3ea', transparent: true, opacity: .72 })); m.position.set(X(c), -.1, Z(c)); st.scene.add(m); return m; }); d.solid([[G.round(11.4, .5, 8.1, .3), '#136f9c', [0, -.75, -.2]], ...[-1, 1].map((s) => [G.round(4, .6, 9, .3), '#f2d79b', [s * 8, -.5, -.2]])]);
+    const sub = new THREE.Mesh(bake([[G.cap(.5, 1), '#ffc21f', [0, 0, 0], [0, 0, Math.PI / 2]], [G.cyl(.28, .32, .5, 18), '#ffc21f', [0, .55, 0]], [G.cyl(.05, .05, .6, 8), '#e8262c', [.1, 1, 0]], [G.sph(.2, 12, 8), '#bff0ff', [.55, .15, .36]], [G.sph(.2, 12, 8), '#bff0ff', [0, .15, .44]], [G.box(.1, .7, .3), '#e8262c', [-1.05, 0, 0]]]), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true })); st.scene.add(sub); const buoy = sim.teams[1].map((id) => d.add(new THREE.Mesh(bake([[G.tor(.34, .14, 20), st.info[id].kart, [0, 0, 0], [Math.PI / 2, 0, 0]], [G.cyl(.06, .06, .8, 8), '#fff', [0, .4, 0]], [G.sph(.15, 10, 8), st.info[id].kart, [0, .85, 0]]]), d.mat))), C = { hit: new THREE.Color('#ff3b3b'), near: new THREE.Color('#ff9d1f'), far: new THREE.Color('#2f86b8'), calm: new THREE.Color('#4cc3ea'), go: new THREE.Color('#8ff08f') }, ring = U.halo(st, .85, 1.02, '#ff12c4');
+    return {
+      camera: { look: [0, 0, -.95], tilt: 1.02, halfW: 8.4, halfH: 5 }, pick: U.touch(tiles, 0),
+      event(e) { if (e.t === 'pick' && e.id === st.me) st.beat(1); if (e.t !== 'show') return; const p = sim.at(e.m), hit = sim.hit(e.m); for (const id of sim.teams[1]) { const q = sim.picks[e.m][id]; if (!q) continue; const n = near(q.c, p); st.float(id, n === 0 ? 'Touché !' : n === 1 ? 'Tout près !' : 'Rien…', n > 1, { x: X(q.c), y: -1.6, z: Z(q.c) }); st.burst({ x: X(q.c), y: .4, z: Z(q.c) }, n ? 6 : 20, n ? ['#fff', n === 1 ? '#ff9d1f' : '#8fe3f5'] : ['#ffd23f', '#ff3b3b', '#fff']); } if (sim.ids.includes(st.me)) { const good = boss ? !hit : hit; st.beat(good ? 3 : 0, !good); if (hit) st.shake(.3); } },
+      update(dt, T) {
+        const m = sim.round, end = sim.kind === 'end', mine = sim.picks[m][st.me], ref = end ? m : m - 1, p = ref >= 0 ? sim.at(ref) : -1, bombs = ref >= 0 ? sim.bombs(ref) : [], see = boss || (end && sim.hit(m)) || sim.finished, from = sim.at(m - 1), pos = end || (boss && mine) ? sim.at(m) : from;
+        tiles.forEach((t, c) => { const go = boss && !end && !mine && sim.can(c), k = go ? C.go : bombs.includes(c) ? (c === p ? C.hit : near(c, p) < 2 ? C.near : C.far) : C.calm; t.material.color.lerp(k, Math.min(1, dt * 9)); t.position.y = -.1 + Math.sin(T * 2 + c * 1.7) * .05 + (go ? .1 : 0); }); sub.visible = see; sub.material.opacity = end && sim.hit(m) ? 1 : .75; if (see) { const k = Math.min(1, dt * 6), x = X(pos), z = Z(pos); if (Math.abs(x - sub.position.x) > .1) sub.scale.x = Math.sign(x - sub.position.x); sub.position.x += (x - sub.position.x) * k; sub.position.z += (z - sub.position.z) * k; sub.position.y = .45 + Math.sin(T * 3) * .07; sub.rotation.z = end && sim.hit(m) ? Math.sin(T * 20) * .2 : 0; }
+        ring.visible = !!mine && !end && !boss; if (ring.visible) ring.position.set(X(mine.c), .15, Z(mine.c)); buoy.forEach((b, i) => { const q = sim.picks[m][sim.teams[1][i]]; b.visible = end && !!q; if (b.visible) { const f = Math.min(1, sim.k / .25); b.position.set(X(q.c) + (i - 1) * .5, .15 + (1 - f) * 4, Z(q.c) + .3); } });
+        sim.ids.forEach((id) => { const b = id === sim.boss, i = sim.teams[1].indexOf(id), won = end && !b && sim.hit(m); st.place(id, b ? -7.2 : 7.2, won ? Math.abs(Math.sin(T * 9)) * .4 - .2 : -.2, b ? .4 : (i - 1) * 2, b ? .6 : -.6, 0, b && end && sim.hit(m)); st.pilots[id].hands(...(won ? U.HANDS.up : U.HANDS.run(Math.sin(T * 3 + i)))); st.tag(id, sim.picks[m][id] && !end ? 'Prêt !' : ''); });
+        st.hint(end || !sim.ids.includes(st.me) ? '' : mine ? 'Attends les autres…' : boss ? 'Avance sur une case verte !' : m === 0 ? 'Où se cache-t-il ?' : bombs.some((c) => near(c, p) < 2) ? 'Orange : il était juste à côté !' : 'Choisis une case !');
+      },
+    };
+  }
+  function legal(sim, id, e, x = 1) { const q = U.Rounds.legal(sim, id, e, x); return q && (id !== sim.boss || sim.can(q.c)) ? q : null; }
+  const boss = (r) => r === 0;
+  return { id: 'sousmarin', legal, name: 'Le Sous-Marin', pick: true, picks: N, verb: 'touche une case', keys: 'la souris', stick: false, camps: ['Le Sous-Marin gagne', 'Les Trois gagnent'], chip: (sim, id) => (id === sim.boss ? '❤'.repeat(Math.max(0, LIFE - sim.hits)) || 'Aïe' : id === sim.teams[1][0] ? `${sim.hits}/${LIFE}` : ''), left: (sim) => (sim.kind === 'ask' ? Math.max(0, Math.ceil(CFG.ask - sim.k)) : null), unit: () => '', rules: (r) => (boss(r) ? ['Tu es caché dans le sous-marin. Eux ne te voient pas !', 'À chaque tour, avance d\'une case.', 'Touché 3 fois, tu perds. Tiens 7 tours !'] : ['Un sous-marin est caché sous l\'eau. Il bouge d\'une case par tour.', 'Lâchez chacun une bouée. Orange : il est juste à côté !', 'Touchez-le 3 fois en 7 tours.']), Sim, view, BOTS };
+});
