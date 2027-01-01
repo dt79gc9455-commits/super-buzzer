@@ -2,8 +2,8 @@
    Le premier qui tape gagne ; taper avant le signal fait passer derrière tous les autres. Ce n'est pas un mini-jeu du tirage : il est rangé à part (ZPMort).
    En ligne : chaque appareil mesure la réaction de son joueur, à l'heure de sa partie ; une connexion lente ne fait donc pas perdre. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./commun')); else root.ZPMort = factory(root.ZPCommun);
-})(typeof self !== 'undefined' ? self : this, function (U) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./commun'), require('./departages')); else root.ZPMort = factory(root.ZPCommun, root.ZPDepartages);
+})(typeof self !== 'undefined' ? self : this, function (U, AUTRES) {
   'use strict';
   const FIRST = 2.6, MORE = 3.2, LIMIT = 2.5, SHOW = 3.2, TRAP = .55, AGAIN = 1.4, ROUNDS = 3; // en secondes
   const BOTS = { tranquille: { base: .52, more: .3, trap: .2 }, sport: { base: .36, more: .24, trap: .12 }, zinzin: { base: .27, more: .17, trap: .06 } };
@@ -83,5 +83,9 @@
   }
   // Contrôle du serveur : une seule tape, à une heure déjà passée.
   const legal = (sim, id, e, x = 1) => (e.t === 'tap' && sim.kind === 'play' && e.m === sim.m && sim.taps[id] === undefined && Number.isFinite(e.at) && e.at >= 0 && e.at <= sim.signs[sim.m].go + LIMIT && U.when(sim, { at: sim.from + e.at }, x) ? { t: 'tap', id, m: e.m, at: e.at } : null);
-  return { id: 'mort', legal, name: 'Mort subite !', button: 'Taper', tap: true, stick: false, clock: false, cool: (sim, id) => (sim.taps[id] === undefined ? 0 : 1), chip: (sim, id) => (sim.kind === 'end' && sim.ids.length < 4 ? sim.label(id) : ''), unit: () => '', rules: ['Attends le signal vert.', 'Tape le premier pour gagner.', 'Trop tôt : tu perds !'], Sim, view, BOTS, ties, resolve, auto };
+  // Les cinq départages. « draw » en tire un sans revoir les derniers : le sac est vidé avant d'être rempli, et jamais deux fois de suite.
+  const list = [], get = (id) => list.find((g) => g.id === id);
+  function draw(bag, rnd = Math.random) { const last = bag.last; if (!bag.length) { const l = list.map((g) => g.id); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l[l.length - 1] === last) l.unshift(l.pop()); bag.push(...l); } bag.last = bag.pop(); return get(bag.last); }
+  const self = { id: 'mort', legal, name: 'Mort subite !', button: 'Taper', tap: true, stick: false, clock: false, cool: (sim, id) => (sim.taps[id] === undefined ? 0 : 1), chip: (sim, id) => (sim.kind === 'end' && sim.ids.length < 4 ? sim.label(id) : ''), unit: () => '', rules: ['Attends le signal vert.', 'Tape le premier pour gagner.', 'Trop tôt : tu perds !'], Sim, view, BOTS, ties, resolve, auto, list, get, draw };
+  list.push(self, ...AUTRES); return self;
 });

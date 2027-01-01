@@ -16,7 +16,7 @@ const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (
     ws.on('close', () => clearInterval(c.tick)); ws.on('message', (d) => setTimeout(() => {
       const m = JSON.parse(d); c.all.push(m); if (m.t === 'go') c.me = m.me;
       if (m.t === 'mini') { // robot « Zinzin » aux commandes de son seul pilote
-        c.mini = m; c.box = []; if (!m.mort) c.vus = []; c.fini = false; c.sim = new (m.mort ? MORT : G[m.game]).Sim({ ids: m.ids, seed: m.seed, bots: { [c.me]: 'zinzin' }, mine: m.ids.includes(c.me) ? [c.me] : [] }); c.sim.net = 'ami'; if (!m.mort) c.jeu = c.sim; else c.mort = true;
+        c.mini = m; c.box = []; if (!m.mort) c.vus = []; c.fini = false; c.sim = new (m.mort ? MORT.get(m.game) : G[m.game]).Sim({ ids: m.ids, seed: m.seed, bots: { [c.me]: 'zinzin' }, mine: m.ids.includes(c.me) ? [c.me] : [] }); c.sim.net = 'ami'; if (!m.mort) c.jeu = c.sim; else c.mort = true;
         if (m.log) { c.sim.mine = []; const l = m.log.slice(), end = (Date.now() - m.at) / 1000 * m.x; while (c.sim.t < end && !c.sim.over) { while (l.length && l[0][0] <= c.sim.t) c.sim.apply(l.shift()[2]); c.sim.step(1 / 60); } for (const x of l) c.sim.apply(x[2]); c.sim.mine = m.ids.includes(c.me) ? [c.me] : []; for (const id of m.ids) c.sim.setPose(id, m.pos[id]); }
         if (!c.lent) c.send({ t: 'rdy', n: m.n });
       } if (m.t === 'mgo') Object.assign(c.mini, m); if (m.t === 'ms' && c.mini && c.mini.at) c.box.push(m);
@@ -47,11 +47,11 @@ const until = async (f, ms, quoi) => { const t = Date.now(); while (!f()) { if (
   } ok('tomates : un éliminé gêne ceux qui restent, avec une attente, et le robot touché repart');
 
   // Mort subite : lancée par le serveur pour les ex aequo présents, les autres regardent, et le résultat est le même partout
-  for (const [game, tied] of [['coffres', 2], ['paniers', 4]]) {
-    const l = [await phone(40), await phone(), await phone(300 / RATE), await phone(20)], { r, M } = await salon(game, l), ids = M.ids; await until(() => M.at, 2000, 'départ'); const pts = tied === 2 ? { [ids[0]]: 7, [ids[1]]: 7, [ids[2]]: 2, [ids[3]]: 2 } : null; M.sim.score = (id) => (pts ? pts[id] : 3); M.sim.result = () => (pts ? { scores: pts } : { winner: null });
-    await until(() => r.mini && r.mini.base, 20000, 'mort subite'); const D = r.mini; assert.deepEqual(D.ids, ids.slice(0, tied)); for (const c of l) c.send({ t: 'rdy', n: r.n }); const out = await end(l); assert.deepEqual(out.ids, ids); assert.equal(Object.keys(out.mort).length, tied); assert(l.every((c) => c.mini.mort.game === game));
-    if (pts) { assert.deepEqual([out.gain[ids[2]], out.gain[ids[3]]], [3, 3]); /* même score : mêmes pièces */ assert.deepEqual([out.gain[ids[0]], out.gain[ids[1]]].sort(), [10, 6]); } else assert.equal(new Set(ids.map((id) => out.gain[id])).size, 2); assert.equal(out.gain[D.sim.best()], Math.max(...Object.values(out.gain))); ok(`mort subite après ${game} : ${tied} joueurs départagés, même résultat partout`);
-  }
+  await Promise.all([['coffres', 2, 'mort'], ['paniers', 4, 'meche'], ['coffres', 2, 'vert'], ['paniers', 4, 'fusee'], ['paniers', 4, 'debout'], ['coffres', 2, 'debout']].map(async ([game, tied, dep]) => {
+    const l = [await phone(40), await phone(), await phone(300 / RATE), await phone(20)], { r, M } = await salon(game, l), ids = M.ids; await until(() => M.at, 2000, 'départ'); const pts = tied === 2 ? { [ids[0]]: 7, [ids[1]]: 7, [ids[2]]: 2, [ids[3]]: 2 } : null; r.ties = [dep]; M.sim.score = (id) => (pts ? pts[id] : 3); M.sim.result = () => (pts ? { scores: pts } : { winner: null });
+    await until(() => r.mini && r.mini.base, 20000, 'mort subite'); const D = r.mini; assert.equal(D.game.id, dep); assert.deepEqual(D.ids, ids.slice(0, tied)); for (const c of l) c.send({ t: 'rdy', n: r.n }); const out = await end(l); assert.deepEqual(out.ids, ids); assert.equal(Object.keys(out.mort).length, tied); assert(l.every((c) => c.mini.mort.game === game));
+    if (pts) { assert.deepEqual([out.gain[ids[2]], out.gain[ids[3]]], [3, 3]); /* même score : mêmes pièces */ assert.deepEqual([out.gain[ids[0]], out.gain[ids[1]]].sort(), [10, 6]); } else assert.equal(new Set(ids.map((id) => out.gain[id])).size, 2); assert.equal(out.gain[D.sim.best()], Math.max(...Object.values(out.gain))); ok(`${D.game.name} après ${game} : ${tied} joueurs départagés, même résultat partout`);
+  }));
 
   // Triche : scores impossibles et messages abîmés
   party.T.rate = 1;

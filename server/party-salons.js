@@ -62,7 +62,7 @@ const TICK = 33, r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 100
 const players = (r) => present(r).filter((p) => p.play && r.mini.ids.includes(p.seat));
 // base, tied : mort subite entre les joueurs « tied », après la partie « base ».
 function miniStart(r, w, base, tied) {
-  const ids = tied || w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, base, game: base ? MORT : MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0, tom: { next: {}, safe: {}, blind: {}, hit: [] } };
+  const ids = tied || w.teams.flat(), seed = crypto.randomInt(2 ** 31), M = r.mini = { w, base, game: base ? MORT.draw(r.ties || (r.ties = [])) : MINIS[w.game], ids, seed, at: 0, by: Date.now() + T.rules, rdy: new Set(), fin: new Set(), heard: {}, pos: {}, log: [], fresh: [], over: 0, tom: { next: {}, safe: {}, blind: {}, hit: [] } };
   M.sim = new M.game.Sim({ ids, seed, mine: [], bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }); M.sim.net = 'hote'; for (const p of r.players) { p.play = true; p.k = 0; }
   all(r, { t: 'mini', n: r.n, ...what(M), seed, by: M.by }); M.loop = setInterval(() => { try { miniTick(r, M); } catch (e) { console.error('party', e); clearInterval(M.loop); r.mini = null; if (r.g) miniEnd(r, w, base || M.sim); } }, TICK);
 }

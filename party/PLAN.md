@@ -508,6 +508,9 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 
 Affichage mesuré à 568 × 285, sur ordinateur ; à confirmer sur de vrais téléphones.
 
+## 19. Cinq départages
+En cas d'égalité pour la première place, un des cinq est tiré : Tape ! (`party/js/mort.js`), La Mèche, Pile au Vert, La Fusée, Le Dernier Debout (`party/js/departages.js`). Le sac est vidé avant d'être rempli, et jamais deux fois de suite (`ZPMort.draw`) ; en ligne, chaque salon a le sien (`r.ties`). Un bouton, environ 10 s (15 pour Le Dernier Debout). Entre robots seulement : calculé d'un coup avec Tape !
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)

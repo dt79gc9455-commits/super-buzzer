@@ -53,7 +53,7 @@ async function next(m) { // après un paquet : on se place, on dit « ok », pui
 let M = null, shownAt = -1; const seen = new Set();
 const send = (n) => (o) => N.send({ ...o, n });
 async function playMini(m) {
-  const { net } = m, game = m.mort ? ZPMort : ZPMinis[m.game], ids = m.mort ? m.mort.ids : m.ids, base = m.mort && ZPMinis[m.mort.game], mort = base && { game: base, kind: (MINIS.find((x) => x.id === base.id) || {}).kind, ids }; if (net.dead || net.result || !game) return; 
+  const { net } = m, game = m.mort ? ZPMort.get(m.game) || ZPMort : ZPMinis[m.game], ids = m.mort ? m.mort.ids : m.ids, base = m.mort && ZPMinis[m.mort.game], mort = base && { game: base, kind: (MINIS.find((x) => x.id === base.id) || {}).kind, ids }; if (net.dead || net.result || !game) return; 
   S.speed = TEST; $('timer').hidden = true; P.hush(); P.setMap(true); $('game').hidden = true; P.playing = game; const order = ids.includes(P.me) ? [P.me, ...ids.filter((id) => id !== P.me)] : ids;
   const r = await Minis.run({ game, me: P.me, faces: P.faces, seed: m.seed, net, mort, skipRules: !!mort || seen.has(m.game), onPause: P.pause, players: order.map((id) => ({ id, name: seatName(id), racer: P.shown[id].racer, bot: P.g.p(id).bot })) });
   if (r || net.tie) seen.add(m.game); if (r) shownAt = m.n; P.playing = null; $('game').hidden = false; P.setMap(false);

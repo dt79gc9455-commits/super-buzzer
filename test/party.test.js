@@ -297,7 +297,7 @@ const equilibre = (Sim, quoi) => { const ids = ['a', 'b', 'c', 'd'], n = 300, l 
   ok(`Cherche, Creuse ! : détecteur, trésor au premier ; Bataille de Neige : l'équipe de gauche gagne ${l.join(' / ')} % ; Feu sur le Pont ! : le Canonnier gagne ${equilibre(C.Sim, 'canon')} % des parties de robots`);
 }
 { // Chaque élément de page créé par un mini-jeu a son style : sans lui, il s'affiche en vrac et ne se touche plus
-  const fs = require('fs'), dir = __dirname + '/../party/', css = fs.readFileSync(dir + 'style.css', 'utf8'); let n = 0; for (const f of [...fs.readdirSync(dir + 'minis').map((x) => 'minis/' + x), 'js/mort.js']) for (const m of fs.readFileSync(dir + f, 'utf8').matchAll(/(?:class="|className = ')([a-z][a-z -]*)["']/g)) for (const c of m[1].split(' ')) { n++; assert(css.includes('.' + c), `${f} : .${c} n'a pas de style`); }
+  const fs = require('fs'), dir = __dirname + '/../party/', css = fs.readFileSync(dir + 'style.css', 'utf8'); let n = 0; for (const f of [...fs.readdirSync(dir + 'minis').map((x) => 'minis/' + x), 'js/mort.js', 'js/departages.js']) for (const m of fs.readFileSync(dir + f, 'utf8').matchAll(/(?:class="|className = ')([a-z][a-z -]*)["']/g)) for (const c of m[1].split(' ')) { n++; assert(css.includes('.' + c), `${f} : .${c} n'a pas de style`); }
   assert(n >= 4); assert.match(css, /\.choix \[data-pick\]\{pointer-events:auto/); ok('mini-jeux : chaque élément de page a son style');
 }
 { // Les dix nouveaux : pirogue, plateau, crepes, totem, pieuvre, chef, patate, photo, pingouin, voleur
