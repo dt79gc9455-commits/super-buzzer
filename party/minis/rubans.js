@@ -5,11 +5,11 @@
 })(typeof self !== 'undefined' ? self : this, function (U) {
   'use strict';
   const TIME = 45, R = 7.8, V = 3.9, TURN = 3.5, HOP = .55, GAP = .16, HIT = .4, START = .9, CFG = { time: TIME, speed: V, cool: 4, spot: U.ring(5.2), bound: () => {} };
-  const BOTS = { tranquille: { react: .2, see: 2.3, hop: .5, noise: .8 }, sport: { react: .13, see: 2.9, hop: .75, noise: .5 }, zinzin: { react: .07, see: 3.6, hop: .97, noise: .25 } };
+  const BOTS = { tranquille: { react: .2, see: 2.3, hop: .5, noise: 1.1, deep: 0 }, sport: { react: .13, see: 2.9, hop: .75, noise: .5, deep: .35 }, zinzin: { react: .07, see: 4.2, hop: .97, noise: .1, deep: .8 } };
   class Sim extends U.Walk {
     constructor(o) { super(o, CFG); this.falls = {}; this.trail = {}; for (const id of this.ids) { const p = this.p[id]; p.dir = Math.atan2(p.z, -p.x); p.hop = 0; p.cool = 1; this.trail[id] = []; } } // tout le monde part dans le même sens
     get over() { return this.t >= TIME || (this.done !== undefined && this.t >= this.done); }
-    get keep() { return 1.5 + this.t * .13; } // les rubans s'allongent avec le temps
+    get keep() { return 1.5 + this.t * .13 + Math.max(0, this.t - 16) * .4; } // les rubans s'allongent avec le temps
     out(id) { return this.falls[id] !== undefined; }
     lay() { for (const id of this.ids) { const l = this.trail[id], p = this.p[id]; while (l.length && l[0].t < this.t - this.keep) l.shift(); if (this.out(id) || this.t < START) continue; const q = l[l.length - 1], d = q ? Math.hypot(p.x - q.x, p.z - q.z) : 9; if (d >= GAP) { const n = d < 1.6 ? Math.max(1, Math.round(d / GAP)) : 1; for (let i = 1; i <= n; i++) l.push({ x: n > 1 ? q.x + (p.x - q.x) * i / n : p.x, z: n > 1 ? q.z + (p.z - q.z) * i / n : p.z, t: this.t, air: p.hop > 0 }); } } }
     hits(p, x, z, near) { for (const id of this.ids) for (const q of this.trail[id]) if (!q.air && !(id === p.id && q.t > this.t - .5) && Math.abs(q.x - x) < near && Math.abs(q.z - z) < near && Math.hypot(q.x - x, q.z - z) < near) return true; return false; }
@@ -30,7 +30,7 @@
     free(p, a, see) { const s = Math.sin(a), c = Math.cos(a); let l = .45; for (; l < see; l += .3) { const x = p.x + s * l, z = p.z + c * l; if (Math.hypot(x, z) > R - .4 || this.hits(p, x, z, .52)) break; } return l; }
     brain(p, dt) {
       const L = BOTS[this.bots[p.id]]; p.think -= dt; let press = false; if (p.think <= 0 || p.want === undefined) {
-        p.think = L.react * (.7 + p.r() * .6); let best = -9; for (const o of [0, .35, -.35, .75, -.75, 1.25, -1.25, 1.9, -1.9]) { const v = this.free(p, p.dir + o, L.see) - Math.abs(o) * .25 + p.r() * L.noise; if (v > best) { best = v; p.want = p.dir + o; } }
+        p.think = L.react * (.7 + p.r() * .6); let best = -9; for (const o of [0, .35, -.35, .75, -.75, 1.25, -1.25, 1.9, -1.9]) { const a = p.dir + o, l = this.free(p, a, L.see); let v = l - Math.abs(o) * .25 + p.r() * L.noise; if (L.deep) { const q = { id: p.id, x: p.x + Math.sin(a) * l * .8, z: p.z + Math.cos(a) * l * .8 }; v -= L.deep * .25 * Math.max(0, Math.hypot(q.x, q.z) - 3); for (const id of this.ids) if (id !== p.id && !this.out(id)) { const h = this.p[id], d = Math.hypot(h.x + Math.sin(h.dir) * 1.5 - q.x, h.z + Math.cos(h.dir) * 1.5 - q.z); if (d < 2.6) v -= L.deep * (2.6 - d); } v += L.deep * [-1.4, -.7, 0, .7, 1.4].map((t) => this.free(q, a + t, L.see)).sort((m, n) => n - m).slice(0, 3).reduce((m, n) => m + n, 0) / 2; /* loin du bord, pas devant le nez d'un autre, et avec plusieurs sorties */ } if (v > best) { best = v; p.want = p.dir + o; } }
         if (p.cool <= 0 && this.free(p, p.dir, 1.2) < 1 && Math.hypot(p.x + Math.sin(p.dir) * 2.3, p.z + Math.cos(p.dir) * 2.3) < R - .5 && p.r() < L.hop) press = true;
       } return { x: Math.sin(p.want), z: Math.cos(p.want), press };
     }

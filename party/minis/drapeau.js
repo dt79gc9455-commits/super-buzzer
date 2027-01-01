@@ -3,13 +3,14 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../js/commun')); else (root.ZPMinis = root.ZPMinis || {}).drapeau = factory(root.ZPCommun);
 })(typeof self !== 'undefined' ? self : this, function (U) {
   'use strict';
-  const TIME = 50, HX = 8.6, HZ = 4.7, FLAG = 7.3, HOME = 6, GRAB = 1, TAG = 1.05, STUN = 1.5, CFG = { time: TIME, speed: 5.3, cool: 2.4, spot: (i) => [(i < 2 ? -1 : 1) * 5, i % 2 ? 2 : -2], bound: U.rect(HX, HZ) }, BOTS = { tranquille: { react: .55, see: 2.2, guard: .55, pace: .9 }, sport: { react: .32, see: 2.7, guard: .8, pace: 1 }, zinzin: { react: .16, see: 3.2, guard: 1, pace: 1 } };
+  const TIME = 50, MORE = 10, HX = 8.6, HZ = 4.7, FLAG = 7.3, HOME = 6, GRAB = 1, TAG = 1.05, STUN = 1.5, CFG = { time: TIME, speed: 5.3, cool: 2.4, spot: (i) => [(i < 2 ? -1 : 1) * 5, i % 2 ? 2 : -2], bound: U.rect(HX, HZ) }, BOTS = { tranquille: { react: .55, see: 2.2, guard: .55, pace: .9 }, sport: { react: .32, see: 2.7, guard: .8, pace: 1 }, zinzin: { react: .16, see: 3.2, guard: 1, pace: 1 } };
   class Sim extends U.Walk {
     constructor(o) { super(o, CFG); this.teams = [this.ids.slice(0, 2), this.ids.slice(2)]; this.pts = [0, 0]; this.has = [null, null]; this.moved = [-9, -9]; } // has[k] : qui porte le drapeau de l'équipe k
+    get over() { return this.t >= TIME + MORE || (this.t >= TIME && this.pts[0] !== this.pts[1]); } // égalité : on continue, le prochain drapeau gagne
     side(id) { return this.ids.indexOf(id) < 2 ? 0 : 1; }
     sign(k) { return k ? 1 : -1; }
     step(dt, inputs = {}) {
-      const ev = []; if (this.over) return ev; this.t = Math.min(TIME, this.t + dt);
+      const ev = []; if (this.over) return ev; this.t = Math.min(TIME + MORE, this.t + dt);
       for (const id of this.mine) {
         const p = this.p[id], k = this.side(id), o = 1 - k, say = (e) => { this.apply(e); ev.push(e); }, carry = this.has[o] === id; this.move(p, this.bots[id] ? this.brain(p, dt) : inputs[id] || {}, dt, ev, carry ? 4.9 : CFG.speed); if (p.stun > 0) continue;
         if (this.has[o] === null && U.near(p, { x: this.sign(o) * FLAG, z: 0 }, GRAB) && this.t > this.moved[o] + .6) say({ t: 'prise', id, at: U.r3(this.t) }); if (carry && p.x * this.sign(k) > HOME) say({ t: 'retour', id, at: U.r3(this.t) });
@@ -46,7 +47,7 @@
       update(dt, T) {
         flag.forEach((g, k) => { const c = sim.has[k], p = c && sim.p[c]; g.position.set(p ? p.x - Math.sin(p.dir) * .5 : sim.sign(k) * FLAG, p ? .7 : 0, p ? p.z - Math.cos(p.dir) * .5 : 0); g.rotation.z = p ? .15 : 0; g.cloth.rotation.y = Math.sin(T * 5) * .25; base[k].material.opacity = c ? .35 : .9; });
         sim.ids.forEach((id, i) => { const p = sim.p[id]; st.place(id, p.x, 0, p.z, p.dir, Math.hypot(p.vx, p.vz) / CFG.speed, p.stun > 0); st.pilots[id].hands(...(sim.has.includes(id) ? U.HANDS.hold : U.HANDS.run(Math.sin(T * 13 + i)))); });
-        const k = st.side(st.me), me = sim.p[st.me]; st.hint(k < 0 || !me ? '' : sim.has[1 - k] === st.me ? 'Ramène-le chez toi !' : sim.has[k] ? 'Rattrape celui qui a ton drapeau !' : sim.t < 5 ? 'Va prendre le drapeau d\'en face !' : '');
+        const k = st.side(st.me), me = sim.p[st.me]; st.hint(sim.t >= TIME && !sim.over ? 'Égalité ! Le prochain drapeau gagne !' : k < 0 || !me ? '' : sim.has[1 - k] === st.me ? 'Ramène-le chez toi !' : sim.has[k] ? 'Rattrape celui qui a ton drapeau !' : sim.t < 5 ? 'Va prendre le drapeau d\'en face !' : '');
       },
     };
   }

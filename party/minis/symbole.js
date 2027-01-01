@@ -4,13 +4,13 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../js/commun')); else (root.ZPMinis = root.ZPMinis || {}).symbole = factory(root.ZPCommun);
 })(typeof self !== 'undefined' ? self : this, function (U) {
   'use strict';
-  const NX = 4, NZ = 3, S = 3.3, HX = NX * S / 2, HZ = NZ * S / 2, SAFE = [4, 3, 3, 2, 2, 2, 1, 1, 1], WAIT = [3.7, 3.2, 2.8, 2.5, 2.3, 2.1, 2.1, 1.9, 1.8], DOWN = 1.5, BREAK = .8, SIGNS = 5, NAMES = ['l\'étoile', 'le cœur', 'la lune', 'la goutte', 'l\'éclair'], CFG = { time: 60, speed: 5.7, cool: 2.4, spot: U.ring(2.4), bound: U.rect(HX + .4, HZ + .4) };
+  const NX = 4, NZ = 3, S = 3.3, HX = NX * S / 2, HZ = NZ * S / 2, SAFE = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1], WAIT = [3.7, 3.2, 2.8, 2.5, 2.3, 2.1, 2.1, 1.9, 1.8, 1.35, 1.15, .95, .85], DOWN = 1.5, BREAK = .8, SIGNS = 5, NAMES = ['l\'étoile', 'le cœur', 'la lune', 'la goutte', 'l\'éclair'], CFG = { time: 60, speed: 5.7, cool: 2.4, spot: U.ring(2.4), bound: U.rect(HX + .4, HZ + .4) };
   const BOTS = { tranquille: { react: .85, wrong: .1, dash: 0 }, sport: { react: .55, wrong: .04, dash: .05 }, zinzin: { react: .32, wrong: .015, dash: .12 } };
   const tile = (x, z) => { const i = Math.floor((x + HX) / S), j = Math.floor((z + HZ) / S); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; }, mid = (n) => [(n % NX + .5) * S - HX, (Math.floor(n / NX) + .5) * S - HZ];
   class Sim extends U.Walk {
     constructor(o) {
       super(o, CFG); const r = U.random((o.seed || 1) * 13 + 7); this.falls = {}; this.turns = []; let t = 1.4, was = [5, 6];
-      SAFE.forEach((n, k) => { const reach = (WAIT[k] - .75) * CFG.speed; let safe; for (let e = 0; e < 60; e++) { safe = U.mix([...Array(NX * NZ).keys()], r).slice(0, n); if (was.every((a) => safe.some((b) => Math.hypot(mid(a)[0] - mid(b)[0], mid(a)[1] - mid(b)[1]) < reach)) && (k < 6 || !safe.some((b) => was.includes(b)))) break; } const s = Math.floor(r() * SIGNS); this.turns.push({ s, safe, tiles: [...Array(NX * NZ)].map((_, i) => (safe.includes(i) ? s : (s + 1 + Math.floor(r() * (SIGNS - 1))) % SIGNS)), call: t, drop: t + WAIT[k], up: t + WAIT[k] + DOWN }); was = safe; t += WAIT[k] + DOWN + BREAK; }); this.time = t; // toujours une bonne case assez près
+      SAFE.forEach((n, k) => { const reach = Math.max(3.5, (WAIT[k] - .75) * CFG.speed); let safe; for (let e = 0; e < 60; e++) { safe = U.mix([...Array(NX * NZ).keys()], r).slice(0, n); if (was.every((a) => safe.some((b) => Math.hypot(mid(a)[0] - mid(b)[0], mid(a)[1] - mid(b)[1]) < reach)) && (k < 6 || !safe.some((b) => was.includes(b)))) break; } const s = Math.floor(r() * SIGNS); this.turns.push({ s, safe, tiles: [...Array(NX * NZ)].map((_, i) => (safe.includes(i) ? s : (s + 1 + Math.floor(r() * (SIGNS - 1))) % SIGNS)), call: t, drop: t + WAIT[k], up: t + WAIT[k] + DOWN }); was = safe; t += WAIT[k] + DOWN + BREAK; }); this.time = t; // toujours une bonne case assez près
     }
     out(id) { return this.falls[id] !== undefined; }
     get left() { return this.ids.filter((id) => !this.out(id)); }

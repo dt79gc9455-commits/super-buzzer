@@ -5,7 +5,7 @@
 })(typeof self !== 'undefined' ? self : this, function (U) {
   'use strict';
   const SETS = 2, THROWS = 3, AIM = 4.4, SLIDE = 3.4, SHOW = 2.2, FROM = 6.4, DEC = 4.2, VMAX = 9.6, VMIN = 4.6, PR = .5, RING = [.95, 2, 3.2], WORTH = [5, 3, 1], TICK = 1 / 60, SPAN = .5, EARLY = .4, START = .8, power = (k, n) => .5 - .5 * Math.cos(k * (2.6 + n * .35)); // la jauge va et vient, un peu plus vite à chaque lancer
-  const BOTS = { tranquille: { a: .13, v: .13 }, sport: { a: .075, v: .075 }, zinzin: { a: .035, v: .035 } };
+  const BOTS = { tranquille: { a: .13, v: .13, tries: 0 }, sport: { a: .075, v: .075, tries: 8 }, zinzin: { a: .03, v: .03, tries: 26 } };
   class Sim {
     constructor({ ids, seed = 1, bots = {}, mine = ids }) {
       this.ids = ids; this.bots = bots; this.mine = mine; this.net = ''; this.t = 0; this.n = 0; this.from = START; this.kind = 'vise'; this.birds = []; this.run = null; this.tirs = {}; this.later = []; this.sets = []; this.time = START + SETS * (THROWS * (AIM + SLIDE) + SHOW) + 4; this.p = {}; this.finished = false;
@@ -27,7 +27,7 @@
       else if (this.kind === 'compte' && this.k >= SHOW) { this.from += SHOW; if (this.set + 1 >= SETS) this.finished = true; else { this.birds = []; this.kind = 'vise'; this.next(); } }
       return ev;
     }
-    next() { this.n++; this.tirs = {}; for (const id of this.ids) { this.p[id].turn = 0; this.p[id].plan = null; } const l = this.later; this.later = []; for (const e of l) this.apply(e); }
+    next() { this.n++; this.tirs = {}; for (const id of this.ids) { this.p[id].turn = 0; this.p[id].plan = this.p[id].dream = null; } const l = this.later; this.later = []; for (const e of l) this.apply(e); }
     // Un téléphone un peu en avance sur le serveur peut déjà lancer pour le tour qui arrive : on garde son lancer.
     get soon() { return this.kind === 'glisse' ? this.n % THROWS < THROWS - 1 && SLIDE - this.k < EARLY : this.kind === 'compte' && this.set + 1 < SETS && SHOW - this.k < EARLY; }
     worth(k) { return this.birds.reduce((s, b) => { const i = b.k === k ? RING.findIndex((r) => Math.hypot(b.x, b.z) < r) : -1; return s + (i < 0 ? 0 : WORTH[i]); }, 0); }
@@ -44,8 +44,15 @@
     result() { return { scores: Object.fromEntries(this.ids.map((id) => [id, this.sets.reduce((n, o) => n + o[id], 0)])) }; }
     pose(id) { return { turn: this.p[id].turn }; }
     setPose(id, q) { this.p[id].turn = q.turn; }
+    // Un tir imaginé par un robot, si les autres visent à peu près le centre : ses points, moins une part de ceux des autres.
+    guess(p, c) {
+      const DT = 1 / 30, l = this.birds.map((b) => ({ k: b.k, x: b.x, z: b.z, vx: 0, vz: 0 })); this.ids.forEach((id, k) => { const q = this.p[id], me = q === p, a = Math.atan2(-q.x, -q.z) + (me ? c.a : (p.r() - .5) * .2), v = me ? VMIN + (VMAX - VMIN) * c.v : Math.sqrt(2 * DEC * Math.hypot(q.x, q.z)) + (p.r() - .5) * .8; l.push({ k, x: q.x, z: q.z, vx: Math.sin(a) * v, vz: Math.cos(a) * v }); });
+      for (let i = 0; i < 75; i++) { for (const b of l) { const v = Math.hypot(b.vx, b.vz), w = Math.max(0, v - DEC * DT); if (v) { b.vx *= w / v; b.vz *= w / v; } b.x += b.vx * DT; b.z += b.vz * DT; } for (let a = 0; a < l.length; a++) for (let e = a + 1; e < l.length; e++) { const q = l[a], o = l[e], dx = o.x - q.x, dz = o.z - q.z; if (Math.abs(dx) >= PR * 2 || Math.abs(dz) >= PR * 2) continue; const d = Math.hypot(dx, dz) || .01; if (d >= PR * 2) continue; const nx = dx / d, nz = dz / d, m = (PR * 2 - d) / 2, v = (q.vx - o.vx) * nx + (q.vz - o.vz) * nz; q.x -= nx * m; q.z -= nz * m; o.x += nx * m; o.z += nz * m; if (v > 0) { const j = v * .95; q.vx -= nx * j; q.vz -= nz * j; o.vx += nx * j; o.vz += nz * j; } } }
+      return l.reduce((s, b) => { const i = RING.findIndex((r) => Math.hypot(b.x, b.z) < r); return s + (i < 0 ? 0 : b.k === p.k ? WORTH[i] : -WORTH[i] * .25); }, 0);
+    }
     brain(p) { // viser le centre, ou un pingouin gênant déjà dedans
-      const L = BOTS[this.bots[p.id]], g = () => (p.r() + p.r() + p.r() - 1.5) / 1.5; if (!p.plan) { const foe = this.birds.filter((b) => b.k !== p.k && Math.hypot(b.x, b.z) < RING[1]), d = Math.hypot(p.x, p.z), q = foe.length && p.r() < .45 ? foe[Math.floor(p.r() * foe.length)] : null, x = q ? q.x : 0, z = q ? q.z : 0, l = Math.hypot(x - p.x, z - p.z) + (q ? 1.2 : 0); p.plan = { a: Math.atan2(Math.sin(Math.atan2(x - p.x, z - p.z) - Math.atan2(-p.x, -p.z)), Math.cos(Math.atan2(x - p.x, z - p.z) - Math.atan2(-p.x, -p.z))) + g() * L.a * 2, v: U.clamp((Math.sqrt(2 * DEC * l) - VMIN) / (VMAX - VMIN) + g() * L.v * 2, .03, .97), wait: .6 + p.r() * 1.4 }; }
+      const L = BOTS[this.bots[p.id]], g = () => (p.r() + p.r() + p.r() - 1.5) / 1.5; if (!p.plan && L.tries) { const s = p.dream || (p.dream = { n: 0, best: -99 }); if (s.n++ < L.tries) { const c = { a: (p.r() - .5) * .5, v: .2 + p.r() * .75 }; let w = 0; for (let i = 0; i < 2; i++) w += this.guess(p, c); if (w > s.best) { s.best = w; s.c = c; } return {}; } p.plan = { a: s.c.a + g() * L.a * 2, v: U.clamp(s.c.v + g() * L.v * 2, .03, .97), wait: .6 + p.r() * 1.4 }; p.dream = null; }
+      if (!p.plan) { const foe = this.birds.filter((b) => b.k !== p.k && Math.hypot(b.x, b.z) < RING[1]), d = Math.hypot(p.x, p.z), q = foe.length && p.r() < .45 ? foe[Math.floor(p.r() * foe.length)] : null, x = q ? q.x : 0, z = q ? q.z : 0, l = Math.hypot(x - p.x, z - p.z) + (q ? 1.2 : 0); p.plan = { a: Math.atan2(Math.sin(Math.atan2(x - p.x, z - p.z) - Math.atan2(-p.x, -p.z)), Math.cos(Math.atan2(x - p.x, z - p.z) - Math.atan2(-p.x, -p.z))) + g() * L.a * 2, v: U.clamp((Math.sqrt(2 * DEC * l) - VMIN) / (VMAX - VMIN) + g() * L.v * 2, .03, .97), wait: .6 + p.r() * 1.4 }; }
       const da = p.plan.a - p.turn, o = {}, a = Math.atan2(-p.x, -p.z); if (Math.abs(da) > .02 && this.k < 3.6) { const s = U.clamp(da * 12, -1, 1); o.x = Math.cos(a) * s; o.z = -Math.sin(a) * s; } else if (this.k > p.plan.wait && Math.abs(this.force - p.plan.v) < .05) o.press = true; return o;
     }
   }

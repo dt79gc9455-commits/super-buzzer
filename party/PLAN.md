@@ -496,6 +496,18 @@ Retour après une partie à trois : « ça a lagué un peu », surtout au Ballon
 - Téléphone sous 48 images par seconde (34 avant) : image un peu moins fine, pour rester fluide.
 - Mesuré avec 2 navigateurs et un réseau irrégulier : pilote de l'ami à 28-29 cm de sa vraie place au lieu de 30-35.
 
+## 18. Mini-jeux corrigés après mesure
+| Jeu | Avant | Après | Changement |
+|---|---|---|---|
+| Glisse Pingouin | robot Zinzin contre trois Tranquille : 27 % | environ 70 % | les bons robots essaient plusieurs tirs dans leur tête ; règles inchangées |
+| Rubans Fous | 37 % | environ 65 % | robots qui regardent après le virage ; rubans plus longs après 16 s |
+| Le Bon Symbole | égalités 44 à 60 % | 13 à 24 % | quatre derniers tours très rapides, joués seulement s'il reste au moins deux joueurs |
+| Prends le Drapeau | égalités 32 % | 1 % au plus | prolongation de 10 s : le prochain drapeau gagne |
+| La Grimpette, Sur le Fil | pilote sous le joystick | toujours visible | caméra recadrée sur son pilote |
+| tous | message jaune parfois sur le pilote | il change de bord | `clear()` dans `party/js/minis.js` |
+
+Affichage mesuré à 568 × 285, sur ordinateur ; à confirmer sur de vrais téléphones.
+
 ## Étapes
 
 - [ ] 1. Finir Zinzin Kart (test sur de vrais téléphones)
