@@ -162,10 +162,15 @@
         for (const id of ids) { r[id] = this.roll(); (rolls[id] = rolls[id] || []).push(r[id]); }
         return [...new Set(Object.values(r))].sort((a, b) => b - a).flatMap((v) => sort(ids.filter((id) => r[id] === v)));
       };
-      this.s.order = sort(P.map((p) => p.id));
+      // Ou bien (opts.debut) : un mini-jeu « chacun pour soi » en décide, sans pièces à gagner.
+      const solos = opts.debut ? MINIS.filter((m) => m.kind === 'solo' && minis.includes(m.id)).map((m) => m.id) : []; this.s.order = solos.length ? P.map((p) => p.id) : sort(P.map((p) => p.id));
       this.s.crown = this.pick(this.board.couronnes);
       if (this.board.nuit) this.s.nuit = 0; if (this.board.pingouin) this.s.ami = this.hide(this.board.start);
       if (this.board.train) this.s.train = 0; if (this.board.volcan) this.s.flow = this.int(this.board.volcan.length);
+      if (solos.length) {
+        const game = this.deal(solos)[0], teams = this.shuffle(this.s.order).map((id) => [id]); this.seen(game); this.s.lastMini = game;
+        this.s.wait = { t: 'mini', debut: true, duel: false, game, kind: 'solo', teams }; this.opening = [{ t: 'debut' }, { t: 'mini', game, kind: 'solo', teams }]; return;
+      }
       this.opening = [{ t: 'order', order: this.s.order.slice(), rolls }, { t: 'crown', to: this.s.crown }, { t: 'round', n: 1 }];
       this.ask('roll', this.s.order[0]);
     }
@@ -237,6 +242,9 @@
     }
     miniResult(result) {
       const w = this.s.wait, ev = []; if (this.over || !w || w.t !== 'mini') return null;
+      if (w.debut) { // le premier du mini-jeu commence ; deux joueurs à égalité sont départagés au hasard
+        const g = gains(w, result); this.s.order = this.shuffle(w.teams.flat()).sort((a, b) => g[b] - g[a]); ev.push({ t: 'order', order: this.s.order.slice(), debut: true }, { t: 'crown', to: this.s.crown }, { t: 'round', n: 1 }); this.ask('roll', this.s.order[0]); return ev;
+      }
       if (w.duel) {
         const g = gains(w, result), [a, b] = w.teams.flat().map((id) => this.p(id)), win = g[a.id] === g[b.id] ? null : g[a.id] > g[b.id] ? a : b, lose = win === a ? b : a;
         ev.push({ t: 'duelEnd', winner: win ? win.id : null, bet: w.bet });

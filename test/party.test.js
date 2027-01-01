@@ -23,7 +23,7 @@ for (const b of BOARDS) { // Vrais plateaux
 }
 { // La page sait montrer tout ce que le moteur raconte
   const fs = require('fs'), path = require('path'), main = fs.readFileSync(path.join(__dirname, '../party/js/main.js'), 'utf8'), shown = main.slice(main.indexOf('const SHOW'), main.indexOf('async function play')), seen = new Set(), add = (l) => l.forEach((e) => seen.add(e.t));
-  for (let seed = 1; seed <= 60; seed++) { const g = new E.Party({ board: BOARDS[seed % BOARDS.length], rounds: 12, seed, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
+  for (let seed = 1; seed <= 60; seed++) { const g = new E.Party({ board: BOARDS[seed % BOARDS.length], rounds: 12, seed, debut: seed % 2 > 0, players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, name: 'J' + i, racer: i, bot: 'sport' })) }); add(g.opening); while (!g.over) { const w = g.s.wait; add(w.t === 'mini' ? g.miniResult(w.kind === 'solo' ? { scores: Object.fromEntries(w.teams.flat().map((id, i) => [id, i])) } : { winner: 0 }) : g.act(w.id, g.botAct())); } }
   const silent = ['mini', 'miniEnd', 'end']; // montrés à part : carte du mini-jeu et fin de partie
   const { SHOWN } = require('../server/party'); for (const t of ['train', 'volcan', 'coulee', 'ami', 'glisse', 'horloge', 'minuit']) { assert(seen.has(t)); assert(SHOWN[t] > 0, `durée de « ${t} » inconnue du serveur`); }
   assert(seen.size >= 14); for (const t of seen) assert(silent.includes(t) || shown.includes(`async ${t}(`), `événement « ${t} » jamais montré`); ok(`page : les ${seen.size} sortes d'événements du moteur sont montrées`);
@@ -128,6 +128,13 @@ for (const b of BOARDS) { // Parties entières sur chaque plateau, avec sauvegar
   assert.deepEqual(together([['c', 'b', 'a'], ['a', 'b']]), ['c', 'b', 'a']); /* vu récemment par un seul : récent */ assert.deepEqual(together([]), []);
   const g = new Party({ board: BOARDS[0], rounds: 8, seed: 3, vus: ['zut', 'mangues'], players: [0, 1, 2, 3].map((i) => ({ id: 'j' + i, racer: i, bot: 'sport' })) }), st = JSON.parse(JSON.stringify(g.s)); assert.deepEqual(st.vus, ['mangues']); delete st.vus; const h = new Party({ board: BOARDS[0], state: st }); while (!h.over) { const w = h.s.wait; if (w.t === 'mini') h.miniResult({ winner: 0, scores: {} }); else h.act(w.id, h.botAct()); } // ancienne sauvegarde, sans la liste
   ok(`tirage d'une partie à l'autre : au moins ${pire} mini-jeux avant de revoir le même, ${Math.round(tout)} jeux différents sur les ${nb + 14} premiers`);
+}
+{ // Un mini-jeu décide qui commence
+  const places = [0, 0, 0, 0]; for (let seed = 1; seed <= 200; seed++) {
+    let g = new E.Party({ board: BOARDS[seed % BOARDS.length], rounds: 8, seed, debut: true, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, racer: i, bot: 'sport' })) }); const w = g.s.wait; assert(w.debut && !w.duel && E.MINIS.find((m) => m.id === w.game).kind === 'solo'); assert.deepEqual(g.opening.map((e) => e.t), ['debut', 'mini']); assert.equal(g.act('a', {}), null); g = new E.Party({ board: BOARDS[seed % BOARDS.length], state: JSON.parse(JSON.stringify(g.s)) });
+    const ev = g.miniResult({ scores: seed % 2 ? { a: 1, b: 4, c: 2, d: 3 } : { a: 5, b: 1, c: 1, d: 1 } }); assert.deepEqual(ev.map((e) => e.t), ['order', 'crown', 'round']); assert(g.s.players.every((p) => p.coins === E.CFG.startCoins && !p.miniCoins)); assert.deepEqual([g.s.wait.t, g.s.wait.id, g.s.round], ['roll', g.s.order[0], 1]);
+    if (seed % 2) assert.equal(g.s.order.join(''), 'bdca'); else { assert.equal(g.s.order[0], 'a'); places[g.s.order.indexOf('b')]++; } let n = 0, last = w.game; while (!g.over) { const q = g.s.wait; if (q.t === 'mini') { assert.notEqual(q.game, last); last = q.game; n += !q.duel; g.miniResult({ winner: 0, scores: {} }); } else g.act(q.id, g.botAct()); } assert.equal(n, 8);
+  } assert(places.slice(1).every((n) => n > 15)); ok('un mini-jeu sans pièces décide qui commence, puis les 8 tours ont chacun le leur ; ex aequo tirés au sort');
 }
 { // Dalles Fondantes
   const { Sim } = require('../party/minis/dalles'), ids = ['a', 'b', 'c', 'd'], go = (s, sec, inp = {}) => { const ev = []; for (let n = 0; n < sec * 60; n++) ev.push(...s.step(1 / 60, inp)); return ev; };

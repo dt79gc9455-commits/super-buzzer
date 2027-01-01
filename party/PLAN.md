@@ -24,7 +24,7 @@ Les chiffres sont un point de départ. L'étape 3 les vérifie avec des milliers
 | Places vides | robots, niveau Tranquille, Sport ou Zinzin |
 | Durée | 8, 12 ou 15 tours (8 par défaut) : environ 11, 16 et 20 minutes |
 | Départ | 10 pièces, 0 Couronne, 0 objet, tous sur la case Départ |
-| Ordre de jeu | chacun lance un dé au début ; égalité : on relance. L'ordre reste le même toute la partie |
+| Ordre de jeu | un mini-jeu « chacun pour soi », sans pièces à gagner, ouvre la partie : le classement donne l'ordre, et deux joueurs à égalité sont départagés au hasard (à la première place : mort subite). Il s'ajoute aux mini-jeux des tours. L'ordre reste le même toute la partie |
 
 Un tour : les 4 joueurs jouent l'un après l'autre, puis tout le monde fait un mini-jeu.
 

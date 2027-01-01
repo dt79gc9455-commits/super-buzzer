@@ -21,7 +21,7 @@ const publish = (r) => all(r, { t: 'room', code: r.code, host: r.host, state: r.
 
 /* ---------- Partie ---------- */
 // Temps qu'un téléphone met au plus à montrer un événement : au-delà, on n'attend plus les retardataires.
-const SHOWN = { order: 5400, crown: 3800, round: 1100, final: 4400, gift: 1700, dice: 5200, item: 1600, use: 4200, stuck: 1700, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 5200, train: 7600, volcan: 6800, coulee: 2800, ami: 1600, glisse: 2400, horloge: 2600, minuit: 9000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
+const SHOWN = { debut: 5400, order: 5400, crown: 3800, round: 1100, final: 4400, gift: 1700, dice: 5200, item: 1600, use: 4200, stuck: 1700, step: 700, land: 500, jump: 1500, coins: 1000, surprise: 5200, train: 7600, volcan: 6800, coulee: 2800, ami: 1600, glisse: 2400, horloge: 2600, minuit: 9000, buy: 3600, duel: 2000, duelEnd: 1500, miniEnd: 9000 };
 const seated = (r, id) => r.players.find((p) => p.seat === id), present = (r) => r.players.filter((p) => p.ws && p.seat);
 function send(r, ev, mini) {
   if (r.ok) for (const p of present(r)) if (!r.ok.has(p.pid)) p.slow++; // deux retards de suite : on ne l'attend plus, jusqu'à son prochain « ok »
@@ -53,7 +53,7 @@ function settle(r, w, sim, played) {
   const game = MINIS[w.game], ids = MORT.ties(game, w.kind, sim); if (!ids) return miniEnd(r, w, sim, played); if (played && ids.some((id) => (seated(r, id) || {}).ws)) return miniStart(r, w, sim, ids);
   miniEnd(r, w, sim, played, MORT.auto({ ids, seed: crypto.randomInt(2 ** 31), bots: Object.fromEntries(ids.map((id) => [id, r.g.p(id).bot || 'sport'])) }));
 }
-function miniEnd(r, w, sim, played, mort) { const result = MORT.resolve(MINIS[w.game], w.kind, sim, mort); send(r, r.g.miniResult(result), { game: w.game, duel: w.duel, ids: sim.ids, played: !!played, gain: (w.duel ? duelGains : gains)(w, result), show: Object.fromEntries(sim.ids.map((id) => [id, sim.score(id)])), mort: mort ? mort.labels() : undefined }); }
+function miniEnd(r, w, sim, played, mort) { const result = MORT.resolve(MINIS[w.game], w.kind, sim, mort); send(r, r.g.miniResult(result), { game: w.game, duel: w.duel, debut: w.debut, ids: sim.ids, played: !!played, gain: (w.duel ? duelGains : gains)(w, result), show: Object.fromEntries(sim.ids.map((id) => [id, sim.score(id)])), mort: mort ? mort.labels() : undefined }); }
 
 /* ---------- Mini-jeu en ligne ----------
    Le serveur est l'arbitre : il fait tourner la même partie, joue les robots et les absents, vérifie les événements reçus, les relaie, puis donne le résultat.
@@ -112,7 +112,7 @@ function start(r) {
   for (const p of r.players.slice()) if (!p.ws) remove(p);
   const seats = here.map((p, i) => { p.seat = p.last = 'j' + i; p.missed = p.slow = 0; return { id: p.seat, name: p.name, racer: p.racer, bot: null }; });
   while (seats.length < MAX) seats.push({ id: 'j' + seats.length, name: '', racer: rest.splice(crypto.randomInt(rest.length), 1)[0], bot: r.level });
-  r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS), vus: together([r.vus || [], ...here.map((p) => p.vus || [])]) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
+  r.g = new Party({ board: boards.get(r.board), players: seats, rounds: r.rounds, seed: crypto.randomInt(2 ** 32), minis: Object.keys(MINIS), debut: true, vus: together([r.vus || [], ...here.map((p) => p.vus || [])]) }); r.state = 'game'; r.n = 0; r.ok = null; r.emptyAt = 0;
   publish(r); for (const p of [...here, ...r.viewers]) out(p, { t: 'go', me: p.seat, n: 0, s: r.g.view() }); send(r, r.g.opening);
 }
 

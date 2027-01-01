@@ -44,7 +44,7 @@ const seatName = (id) => (P.shown[id] ? P.shown[id].name : ''), away = () => { c
 const push = (m) => { queue.push(m); if (queue.length > 1) S.speed = TEST * 8; wake(); }; // en retard, par exemple au retour d'une autre application : on rattrape vite
 async function dismiss() { for (let i = 0; asking && i < 40; i++) { asking.old = true; P.unask(); await wait(15); } }
 async function next(m) { // après un paquet : on se place, on dit « ok », puis on joue ou on attend
-  const w = m.s.wait; if (!w) return; if (w.t === 'mini') { if (!w.duel) P.setMap(true); await P.say(`${w.duel ? 'Duel' : 'Mini-jeu'} : ${MINIS.find((x) => x.id === w.game).name}`, 1200, true); } else await P.intro(w);
+  const w = m.s.wait; if (!w) return; if (w.t === 'mini') { if (!w.duel) P.setMap(true); await P.say(`${w.duel ? 'Duel' : w.debut ? 'Qui commence ?' : 'Mini-jeu'}${w.debut ? '' : ' :'} ${MINIS.find((x) => x.id === w.game).name}`, 1200, true); } else await P.intro(w);
   N.send({ t: 'ok', n: cur }); if (queue.length || w.t === 'mini') return;
   if (w.id !== P.me) { if (!m.s.players.find((p) => p.id === w.id).bot && !away().has(w.id)) P.say(`Au tour de ${seatName(w.id)}…`, 0); return; }
   const a = asking = { n: cur, old: false }; P.human(w).then((v) => { if (!a.old) { N.send({ t: 'act', n: a.n, a: v }); P.pace(P.me); } asking = null; });
@@ -63,8 +63,8 @@ N.on.mgo = (m) => { if (M && M.n === m.n) { M.x = m.x; M.at = m.at; } }; N.on.ms
 N.on.tom = (m) => { if (M && M.n === m.n && M.tom.length < 8) M.tom.push(m); };
 const stopMini = () => { if (M) M.dead = true; M = null; };
 async function miniTable(m) { // résultat d'un mini-jeu qu'on n'a pas vu jusqu'au bout
-  const { game, duel, gain, ids } = m.mini; if (duel || shownAt === m.n - 1) return; const name = MINIS.find((x) => x.id === game).name; let done = false;
-  const c = P.card(`<h3>${name}</h3><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === P.me ? 'me' : ''}"><td><img src="${P.faces[P.shown[id].racer]}" alt=""></td><td>${P.esc(seatName(id))}</td><td>${gain[id] > 0 ? '+' : ''}${gain[id]} ${P.COIN}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`).then(() => { done = true; });
+  const { game, duel, debut, gain, ids } = m.mini; if (duel || shownAt === m.n - 1) return; const name = MINIS.find((x) => x.id === game).name; let done = false;
+  const c = P.card(`<h3>${name}</h3><table>${ids.slice().sort((a, b) => gain[b] - gain[a]).map((id) => `<tr class="${id === P.me ? 'me' : ''}"><td><img src="${P.faces[P.shown[id].racer]}" alt=""></td><td>${P.esc(seatName(id))}</td><td>${debut ? '' : `${gain[id] > 0 ? '+' : ''}${gain[id]} ${P.COIN}`}</td></tr>`).join('')}</table><div class="row"><button class="big">Continuer</button></div>`).then(() => { done = true; });
   await Promise.race([c, S.wait(4500)]); if (!done) P.unask();
 }
 async function loop() {
